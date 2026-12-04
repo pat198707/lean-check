@@ -1,4 +1,14 @@
-import OMAStatements.S_oeis_a254337
+import Mathlib
+
+namespace OMA.S_oeis_a254337
+def IsValid (a : ℕ → ℕ) : Prop :=
+  Function.Injective a ∧
+  ∀ i j : ℕ, i ≤ j → ¬ Nat.Prime (∑ k ∈ Finset.Icc i j, a k)
+def IsLexEarliest (a : ℕ → ℕ) : Prop :=
+  IsValid a ∧
+  ∀ n m : ℕ, m < a n →
+    (∃ k < n, a k = m) ∨ ∃ i ≤ n, Nat.Prime ((∑ k ∈ Finset.Ico i n, a k) + m)
+end OMA.S_oeis_a254337
 
 namespace A254337Work
 open OMA.S_oeis_a254337
