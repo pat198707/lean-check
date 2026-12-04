@@ -1,4 +1,25 @@
-import OMAStatements.S_oeis_a300002
+import Mathlib
+
+namespace OMA.S_oeis_a300002
+
+
+/-- No `k + 2` distinct points `(i, a i)` lie on a polynomial of degree at most `k`. -/
+def NoPolyCollision (a : ℕ → ℕ) : Prop :=
+  ∀ (k : ℕ) (P : Polynomial ℚ) (S : Finset ℕ),
+    P.natDegree ≤ k → S.card = k + 2 → ¬ ∀ i ∈ S, P.eval (i : ℚ) = (a i : ℚ)
+
+/-- `a` is the lexicographically earliest sequence of positive integers satisfying
+`NoPolyCollision`. -/
+def IsLexEarliest (a : ℕ → ℕ) : Prop :=
+  (∀ n : ℕ, 1 ≤ a n) ∧
+  NoPolyCollision a ∧
+  ∀ n m : ℕ, 1 ≤ m → m < a n →
+    ∃ (k : ℕ) (P : Polynomial ℚ) (S : Finset ℕ),
+      P.natDegree ≤ k ∧ S.card = k + 1 ∧ (∀ i ∈ S, i < n) ∧
+      P.eval (n : ℚ) = (m : ℚ) ∧ ∀ i ∈ S, P.eval (i : ℚ) = (a i : ℚ)
+
+end OMA.S_oeis_a300002
+
 
 open Polynomial
 
@@ -60,7 +81,9 @@ theorem frequently_unblocked (a : ℕ → ℕ) (ha : OMA.S_oeis_a300002.IsLexEar
 
 end A300002Work
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a300002.main := by
+theorem OMA.solution :
+    ∀ a : ℕ → ℕ, OMA.S_oeis_a300002.IsLexEarliest a →
+      Function.Injective a ∧ ∀ y : ℕ, 1 ≤ y → ∃ n : ℕ, a n = y := by
   intro a ha
   exact ⟨A300002Work.inj_of a ha.2.1, fun y hy =>
     A300002Work.appears_of_frequently a ha y hy (A300002Work.frequently_unblocked a ha y hy)⟩
