@@ -36,22 +36,33 @@ jobs:
         working-directory: fc
         run: t0=$(date +%s); lake exe cache get 2>&1 | tail -2; echo "cache $(( $(date +%s)-t0 ))s"
       - name: compile
+        # Owner 4 Dec: a rejected proof is a RESULT, not a failure. This step exits 0 for accepted/rejected/Lean errors and
+        # writes results.jsonl (one JSON per file: file, rc, seconds, verdict, log) as artifact "results"; only infrastructure
+        # faults (checker verdict "fault", timeout, missing file) fail the job.
         run: |
-          set +e; rc=0; FC=$PWD/fc
-          # check/<kind>/<file>.lean (kind = proofs|reductions|statements) -> tools/check.sh like tools/oma.sh check;
-          # check/scratch/*.lean -> plain lake env lean (exact?/apply? output); check/upstream.txt -> upstream paths to re-check
+          set +e; infra=0; FC=$PWD/fc; : > results.jsonl
           list=$(cd check && find . -name '*.lean' | sed 's#^\./##'); [ -f check/upstream.txt ] && list="$list $(cat check/upstream.txt)"
           for f in $list; do
-            t0=$(date +%s)
+            t0=$(date +%s); v=
             if [[ $f == scratch/* ]]; then out=$(cd fc && timeout 1500 lake env lean "$GITHUB_WORKSPACE/check/$f" 2>&1); r=$?
             else
               [ -f "check/$f" ] && { mkdir -p "up/$(dirname "$f")"; cp "check/$f" "up/$f"; }
               [ -f "up/$f" ] || (cd up && git sparse-checkout add "$(dirname "$f")" >/dev/null 2>&1)
+              rm -f "$RUNNER_TEMP/verdict.json"
               out=$(cd up && OMA_FC=$FC timeout 1500 tools/check.sh "$f" "$RUNNER_TEMP/verdict.json" 2>&1); r=$?
-              out+=$'\n'"VERDICT $(cat "$RUNNER_TEMP/verdict.json" 2>/dev/null)"
+              v=$(cat "$RUNNER_TEMP/verdict.json" 2>/dev/null); out+=$'\n'"VERDICT $v"
             fi
-            echo "::group::RESULT $f rc=$r $(( $(date +%s)-t0 ))s"; echo "$out" | tail -200; echo "::endgroup::"
-            echo "RESULT $f rc=$r $(( $(date +%s)-t0 ))s"
-            [ $r = 0 ] || rc=1
+            s=$(( $(date +%s)-t0 ))
+            echo "::group::RESULT $f rc=$r ${s}s"; echo "$out" | tail -200; echo "::endgroup::"
+            echo "RESULT $f rc=$r ${s}s"
+            python3 -I -c 'import json,sys; f,r,s,v,log=sys.argv[1:6]; v=json.loads(v) if v.strip().startswith("{") else None; print(json.dumps({"file":f,"rc":int(r),"seconds":int(s),"verdict":v,"log":log[-6000:]},ensure_ascii=False))' "$f" "$r" "$s" "$v" "$out" >> results.jsonl
+            if [ "$r" = 124 ] || { [[ $f != scratch/* ]] && ! grep -q '"verdict": *"\(accepted\|rejected\)"' <<<"$v"; }; then infra=1; echo "::error::infrastructure fault on $f (rc=$r)"; fi
           done
-          exit $rc
+          echo "results: $(wc -l < results.jsonl) files, infra=$infra" >> "$GITHUB_STEP_SUMMARY"
+          exit $infra
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: results.jsonl
+          retention-days: 3
