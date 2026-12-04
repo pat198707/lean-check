@@ -49,8 +49,7 @@ jobs:
               [ -f "check/$f" ] && { mkdir -p "up/$(dirname "$f")"; cp "check/$f" "up/$f"; }
               [ -f "up/$f" ] || (cd up && git sparse-checkout add "$(dirname "$f")" >/dev/null 2>&1)
               out=$(cd up && OMA_FC=$FC timeout 1500 tools/check.sh "$f" "$RUNNER_TEMP/verdict.json" 2>&1); r=$?
-              out="$out
-VERDICT $(cat "$RUNNER_TEMP/verdict.json" 2>/dev/null)"
+              out+=$'\n'"VERDICT $(cat "$RUNNER_TEMP/verdict.json" 2>/dev/null)"
             fi
             echo "::group::RESULT $f rc=$r $(( $(date +%s)-t0 ))s"; echo "$out" | tail -200; echo "::endgroup::"
             echo "RESULT $f rc=$r $(( $(date +%s)-t0 ))s"
