@@ -4,47 +4,56 @@ on:
     branches: [main]
     paths: ['check/**', '.github/workflows/check.yml']
   workflow_dispatch:
-    inputs:
-      upstream_files:
-        description: 'space-separated paths inside lefttosolve2/open-math-agents to compile as well'
-        default: ''
 concurrency: { group: check, cancel-in-progress: false }
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: upstream project (shallow)
+      - name: upstream tools + statements (sparse)
         run: |
           t0=$(date +%s)
-          for i in 1 2 3 4 5; do git clone -q --depth 1 --filter=blob:none --sparse https://github.com/lefttosolve2/open-math-agents up && break; sleep $((i*20)); done
-          cd up && git sparse-checkout set --no-cone '/*' '!/statements/' '!/proofs/' '!/reductions/' && git sparse-checkout add $INPUT_FILES || true
-          ls; cat lean-toolchain; echo "clone $(( $(date +%s)-t0 ))s"
-        env: { INPUT_FILES: '${{ inputs.upstream_files }}' }
+          for i in 1 2 3 4 5; do git clone -q --depth 1 --filter=blob:none --sparse https://github.com/lefttosolve2/open-math-agents up && break; rm -rf up; sleep $((i*20)); done
+          cd up && git sparse-checkout set tools data statements reductions
+          git log -1 --format='upstream %h %ci'; echo "clone $(( $(date +%s)-t0 ))s"
+          echo "WANT=$(python3 -I -c 'import json;print(json.load(open("data/catalog.json"))["meta"]["upstreamCommit"])')" >> $GITHUB_ENV
+          sed -n '1,60p' tools/check.sh
       - name: elan
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: formal-conjectures at pinned commit
+        run: |
+          mkdir fc && cd fc && git init -q && git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$WANT" && git checkout -q FETCH_HEAD && cat lean-toolchain
       - uses: actions/cache@v4
         with:
           path: |
             ~/.elan
-            up/.lake
-          key: lake-${{ hashFiles('up/lake-manifest.json', 'up/lean-toolchain') }}
+            fc/.lake
+          key: fc-${{ env.WANT }}
       - name: mathlib cache
-        working-directory: up
-        run: t0=$(date +%s); lake exe cache get 2>&1 | tail -3; echo "cache $(( $(date +%s)-t0 ))s"
+        working-directory: fc
+        run: t0=$(date +%s); lake exe cache get 2>&1 | tail -2; echo "cache $(( $(date +%s)-t0 ))s"
       - name: compile
-        working-directory: up
         run: |
-          set +e; rc=0
-          files="$(cd .. && ls check/*.lean 2>/dev/null) ${{ inputs.upstream_files }}"
-          for f in $files; do
-            [ -f "../$f" ] && { mkdir -p "$(dirname "$f")"; cp "../$f" "$f"; }
-            t0=$(date +%s); out=$(timeout 1200 lake env lean "$f" 2>&1); r=$?
-            echo "::group::RESULT $f rc=$r $(( $(date +%s)-t0 ))s"; echo "$out"; echo "::endgroup::"
-            echo "RESULT $f rc=$r sorry=$(grep -c "declaration uses 'sorry'" <<<"$out") $(( $(date +%s)-t0 ))s"
+          set +e; rc=0; FC=$PWD/fc
+          # check/<kind>/<file>.lean (kind = proofs|reductions|statements) -> tools/check.sh like tools/oma.sh check;
+          # check/scratch/*.lean -> plain lake env lean (exact?/apply? output); check/upstream.txt -> upstream paths to re-check
+          list=$(cd check && find . -name '*.lean' | sed 's#^\./##'); [ -f check/upstream.txt ] && list="$list $(cat check/upstream.txt)"
+          for f in $list; do
+            t0=$(date +%s)
+            if [[ $f == scratch/* ]]; then out=$(cd fc && timeout 1500 lake env lean "$GITHUB_WORKSPACE/check/$f" 2>&1); r=$?
+            else
+              [ -f "check/$f" ] && { mkdir -p "up/$(dirname "$f")"; cp "check/$f" "up/$f"; }
+              [ -f "up/$f" ] || (cd up && git sparse-checkout add "$(dirname "$f")" >/dev/null 2>&1)
+              out=$(cd up && OMA_FC=$FC timeout 1500 tools/check.sh "$f" "$RUNNER_TEMP/verdict.json" 2>&1); r=$?
+              out="$out
+VERDICT $(cat "$RUNNER_TEMP/verdict.json" 2>/dev/null)"
+            fi
+            echo "::group::RESULT $f rc=$r $(( $(date +%s)-t0 ))s"; echo "$out" | tail -200; echo "::endgroup::"
+            echo "RESULT $f rc=$r $(( $(date +%s)-t0 ))s"
             [ $r = 0 ] || rc=1
           done
           exit $rc
