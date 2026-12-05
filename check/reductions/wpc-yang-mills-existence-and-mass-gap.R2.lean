@@ -89,10 +89,7 @@ lemma projection_ne_zero_of_diagonal {H : HilbertSpace} (E : EnergyMomentumMeasu
   exact ((ENNReal.toReal_eq_zero_iff _).mp hid).resolve_right (measure_ne_top _ _)
 
 lemma spatial_continuous : Continuous spatial := by
-  first
-  | exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => PiLp.continuous_apply 2 _ _)
-  | (unfold spatial; fun_prop)
-  | (unfold spatial; continuity)
+  exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => PiLp.continuous_apply 2 _ _)
 
 lemma forwardCone_measurable : MeasurableSet forwardCone :=
   (isClosed_le spatial_continuous.norm time_continuous).measurableSet
@@ -105,7 +102,10 @@ lemma eq_zero_of_cone {p : Spacetime} (hpc : p ∈ forwardCone) (ht : time p ≤
   have hall : ∀ i : Axis, p i = 0 := by
     intro i
     refine Fin.lastCases ?_ (fun j => ?_) i
-    · simpa [time] using ht0
+    · first
+      | exact ht0
+      | (simp only [time] at ht0; exact ht0)
+      | (simp only [time, timeAxis] at ht0; simpa using ht0)
     · have := congrArg (fun v : Space => v j) hs0
       simpa [spatial] using this
   first
