@@ -266,4 +266,89 @@ theorem integrable_of_boundary_ne_zero {g : GaugeGroup} {C : WilsonFamily g} (T 
   obtain ⟨r, hr1, hr2⟩ := (hc.and_eventually hb).exists
   exact hr2 (integral_undef hr1)
 
+/-! Session 14 scratch lemmas (not part of the reduction): slot additivity and the slot extension. -/
+
+lemma vector_cons14 {H : HilbertSpace} {L : FieldLabels} (F : FieldSystem H L)
+    (a : L.carrier × TestFunction) (w : List (L.carrier × TestFunction)) :
+    F.vector (a :: w) = F.field a.1 a.2 (F.vector w) := by
+  first
+  | rfl
+  | simp [FieldSystem.vector]
+
+lemma vector_ofFn_add14 {H : HilbertSpace} {L : FieldLabels} (F : FieldSystem H L) :
+    ∀ (n : ℕ) (lab : Fin n → L.carrier) (t1 t2 t3 : Fin n → TestFunction) (j : Fin n),
+      (∀ i, i ≠ j → t1 i = t3 i) → (∀ i, i ≠ j → t2 i = t3 i) → t3 j = t1 j + t2 j →
+      F.vector (List.ofFn fun i => (lab i, t3 i)) =
+        F.vector (List.ofFn fun i => (lab i, t1 i)) + F.vector (List.ofFn fun i => (lab i, t2 i)) := by
+  intro n
+  induction n with
+  | zero => intro _ _ _ _ j; exact j.elim0
+  | succ n ih =>
+    intro lab t1 t2 t3 j h1 h2 h3
+    simp only [List.ofFn_succ, vector_cons14]
+    rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
+    · have e1 : ∀ i : Fin n, t1 i.succ = t3 i.succ := fun i => h1 _ (Fin.succ_ne_zero i)
+      have e2 : ∀ i : Fin n, t2 i.succ = t3 i.succ := fun i => h2 _ (Fin.succ_ne_zero i)
+      simp only [e1, e2, h3, map_add, LinearMap.add_apply]
+    · have hih : F.vector (List.ofFn fun i : Fin n => (lab i.succ, t3 i.succ)) =
+          F.vector (List.ofFn fun i : Fin n => (lab i.succ, t1 i.succ)) +
+            F.vector (List.ofFn fun i : Fin n => (lab i.succ, t2 i.succ)) :=
+        ih (fun i => lab i.succ) (fun i => t1 i.succ) (fun i => t2 i.succ) (fun i => t3 i.succ) j'
+          (fun i hi => h1 _ (fun h => hi (Fin.succ_injective _ h)))
+          (fun i hi => h2 _ (fun h => hi (Fin.succ_injective _ h))) h3
+      rw [h1 0 (Fin.succ_ne_zero j').symm, h2 0 (Fin.succ_ne_zero j').symm, hih, map_add]
+
+/-- VERIFIED target: `vacuumExpectation` is additive in one test slot. -/
+lemma vacuumExpectation_slot_add14 {H : HilbertSpace} {L : FieldLabels} (F : FieldSystem H L)
+    {n : ℕ} (lab : Fin n → L.carrier) (t1 t2 t3 : Fin n → TestFunction) (j : Fin n)
+    (h1 : ∀ i, i ≠ j → t1 i = t3 i) (h2 : ∀ i, i ≠ j → t2 i = t3 i) (h3 : t3 j = t1 j + t2 j) :
+    F.vacuumExpectation lab t3 = F.vacuumExpectation lab t1 + F.vacuumExpectation lab t2 := by
+  unfold FieldSystem.vacuumExpectation
+  rw [vector_ofFn_add14 F n lab t1 t2 t3 j h1 h2 h3, Submodule.coe_add, inner_add_right]
+
+lemma tensorTest_slot_add14 {n : ℕ} (t1 t2 t3 : Fin n → TestFunction) (j : Fin n)
+    (h1 : ∀ i, i ≠ j → t1 i = t3 i) (h2 : ∀ i, i ≠ j → t2 i = t3 i) (h3 : t3 j = t1 j + t2 j)
+    (x : Points n) :
+    Hierarchy.tensorTest t3 x = Hierarchy.tensorTest t1 x + Hierarchy.tensorTest t2 x := by
+  unfold Hierarchy.tensorTest
+  have e1 : ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t1 i (x.ofLp i) =
+      ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t3 i (x.ofLp i) :=
+    Finset.prod_congr rfl fun i hi => by rw [h1 i (by simpa using hi)]
+  have e2 : ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t2 i (x.ofLp i) =
+      ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t3 i (x.ofLp i) :=
+    Finset.prod_congr rfl fun i hi => by rw [h2 i (by simpa using hi)]
+  rw [Fintype.prod_eq_mul_prod_compl j, Fintype.prod_eq_mul_prod_compl j,
+    Fintype.prod_eq_mul_prod_compl j, e1, e2, h3]
+  first
+  | (rw [SchwartzMap.add_apply]; ring)
+  | (simp only [SchwartzMap.add_apply]; ring)
+  | (simp; ring)
+
+open Filter Topology in
+/-- Session 14 slot extension: if ONE test in slot `j` (others fixed) has nonzero Wightman value,
+then the smeared continuation integrand is eventually integrable for EVERY test in slot `j`. -/
+theorem integrable_slot_extension14 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (height : Fin n → ℝ)
+    (hh : StrictMono height) (tests tg : Fin n → TestFunction) (j : Fin n)
+    (hoff : ∀ i, i ≠ j → tg i = tests i)
+    (hne : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tg ≠ 0) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), Integrable (fun x : Points n =>
+      T.continuation v (Hierarchy.complexShift r height x) (Hierarchy.spatialPoints x) *
+        Hierarchy.tensorTest tests x) := by
+  by_cases h0 : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests = 0
+  · set s : Fin n → TestFunction := Function.update tests j (tests j + tg j) with hsdef
+    have s1 : ∀ i, i ≠ j → tests i = s i := fun i hi => by simp [hsdef, Function.update_apply, hi]
+    have s2 : ∀ i, i ≠ j → tg i = s i := fun i hi => by
+      rw [hoff i hi]; simp [hsdef, Function.update_apply, hi]
+    have s3 : s j = tests j + tg j := by simp [hsdef]
+    have hs : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) s ≠ 0 := by
+      rw [vacuumExpectation_slot_add14 _ _ tests tg s j s1 s2 s3, h0, zero_add]; exact hne
+    filter_upwards [integrable_of_boundary_ne_zero T hR v height hh s hs,
+      integrable_of_boundary_ne_zero T hR v height hh tg hne] with r is ig
+    refine (is.sub ig).congr (ae_of_all _ fun x => ?_)
+    simp only [Pi.sub_apply]
+    rw [tensorTest_slot_add14 tests tg s j s1 s2 s3 x]
+    ring
+  · exact integrable_of_boundary_ne_zero T hR v height hh tests h0
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
