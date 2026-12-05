@@ -237,20 +237,33 @@ theorem n1_boundary_exact {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C
     (∫ x : Points 1, T.continuation v (fun i => ((time (x.ofLp i) : ℝ) : ℂ))
         (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) =
       T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests := by
-  have h := hR.boundary v (fun _ => 0) (Subsingleton.strictMono _) tests
-  have h0 : (fun r : ℝ => ∫ x : Points 1,
-        T.continuation v (Hierarchy.complexShift r (fun _ => 0) x) (Hierarchy.spatialPoints x) *
-          Hierarchy.tensorTest tests x) =
-      fun _ => ∫ x : Points 1, T.continuation v (fun i => ((time (x.ofLp i) : ℝ) : ℂ))
-        (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x := by
-    funext r
-    congr 1
-    funext x
+  have hcs : ∀ (r : ℝ) (x : Points 1), Hierarchy.complexShift r (fun _ => (0 : ℝ)) x =
+      fun i => ((time (x.ofLp i) : ℝ) : ℂ) := by
+    intro r x
+    funext i
     first
-    | simp only [Hierarchy.complexShift, mul_zero, Complex.ofReal_zero, zero_mul, add_zero]
-    | simp [Hierarchy.complexShift]
-  first
-  | (rw [h0] at h; exact tendsto_const_nhds_iff.mp h)
-  | exact tendsto_const_nhds_iff.mp (by simpa only [h0] using h)
+    | (unfold Hierarchy.complexShift; simp)
+    | (simp [Hierarchy.complexShift])
+    | (show _ + _ = _; simp)
+  have h := hR.boundary v (fun _ => 0) (Subsingleton.strictMono _) tests
+  simp only [hcs] at h
+  exact tendsto_const_nhds_iff.mp h
+
+open Filter Topology in
+/-- Session 13 scratch lemma (not part of the reduction): if the Wightman value is nonzero, the
+smeared continuation integrand in `Reconstructed.boundary` is integrable for all small `r > 0`
+(otherwise its Bochner integral is junk `0` frequently, contradicting the nonzero limit). -/
+theorem integrable_of_boundary_ne_zero {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (height : Fin n → ℝ)
+    (hh : StrictMono height) (tests : Fin n → TestFunction)
+    (hne : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests ≠ 0) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), Integrable (fun x : Points n =>
+      T.continuation v (Hierarchy.complexShift r height x) (Hierarchy.spatialPoints x) *
+        Hierarchy.tensorTest tests x) := by
+  by_contra hc
+  rw [Filter.not_eventually] at hc
+  have hb := (hR.boundary v height hh tests).eventually_ne hne
+  obtain ⟨r, hr1, hr2⟩ := (hc.and_eventually hb).exists
+  exact hr2 (integral_undef hr1)
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
