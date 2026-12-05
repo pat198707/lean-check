@@ -33,6 +33,8 @@ theorem one_le_n (g : GaugeGroup) (hg : g.IsSimple) : 1 ≤ g.n := by
     subst hm
     intro X Y
     ext i j
+    obtain rfl : i = 0 := Subsingleton.elim _ _
+    obtain rfl : j = 0 := Subsingleton.elim _ _
     simp [Matrix.mul_apply, mul_comm]
   exact key g.n h0 X Y
 
