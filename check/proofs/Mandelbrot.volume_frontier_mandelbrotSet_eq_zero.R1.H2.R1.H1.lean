@@ -3,7 +3,7 @@ import OMAReductions.R_Mandelbrot_volume_frontier_mandelbrotSet_eq_zero_R1_H2_R1
 -- Step Mandelbrot.volume_frontier_mandelbrotSet_eq_zero.R1.H2.R1.H1: hypothesis H1 of reduction Mandelbrot.volume_frontier_mandelbrotSet_eq_zero.R1.H2.R1
 -- Credit: @pat198707
 -- Centres z i = -2 + i/n on the real axis; for x take i = floor(n*(x.re+2)), then
--- |x.re - z i| <= 1/n and |x.im| <= 1/n, so dist x (z i) <= |re| + |im| <= 2/n.
+-- we get |x.re - z i| <= 1/n and |x.im| <= 1/n, so dist x (z i) <= |re| + |im| <= 2/n.
 
 theorem OMA.solution : OMA.R_Mandelbrot_volume_frontier_mandelbrotSet_eq_zero_R1_H2_R1.H1 := by
   intro n hn
