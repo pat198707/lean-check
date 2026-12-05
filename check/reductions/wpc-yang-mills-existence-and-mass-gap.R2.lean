@@ -1,9 +1,9 @@
 import OMAStatements.S_wpc_yang_mills_existence_and_mass_gap
 
 /-!
-# R2-v2 (not submitted): Yang–Mills existence and mass gap in four hypotheses
+# R2-v2 (not submitted): Yang–Mills existence and mass gap in two hypotheses
 
-The owner's five parts map onto three hypotheses (revised 5 Dec 2026 after the Q2 attack; v1 had four):
+The owner's five parts map onto two hypotheses (v1 had four; Q2 fix gave three; Q3 proved old H3):
 
 * old H1 (`IsSimple → 1 ≤ n`): proved inline as the lemma `simple_one_le_n`, so it is not a hypothesis.
 * `H1` := owner's H2a ∧ H2b for ONE hierarchy. H2a: every simple gauge group has a regular Wilson family,
@@ -17,9 +17,9 @@ The owner's five parts map onto three hypotheses (revised 5 Dec 2026 after the Q
   limit, so the `selected` phase is only weakly constrained by the lattice data.
 * `H2` := spectral-measure form. Clustering at rate `m` implies that every diagonal spectral measure,
   pushed forward by `time`, gives zero mass to `(0, m)`.
-* `H3` := unique vacuum plus a nonzero trace vector. Under `Properties` (W0: spectrum in the forward cone,
-  unique vacuum; TraceTest.centered) a nonzero trace vector has spectral mass at some finite positive
-  energy. (Q2 found a paper proof of this from the statement's definitions; it is not yet formalised.)
+* old `H3` (unique vacuum + nonzero trace vector ⇒ spectral mass at finite positive energy) is now
+  PROVED inline (Q3, 5 Dec 2026) as `positive_energy_of_centered`, from W0 (spectral representation,
+  positive energy, unique vacuum), W1's normalised vacuum and `TraceTest.centered`. So two hypotheses.
 
 The pure lemmas `projection_eq_zero_of_diagonal` and `projection_ne_zero_of_diagonal` turn the
 spectral-measure statements into the projection statements of `PositiveFiniteMassGap`.
@@ -88,6 +88,94 @@ lemma projection_ne_zero_of_diagonal {H : HilbertSpace} (E : EnergyMomentumMeasu
   rw [Measure.real] at hid
   exact ((ENNReal.toReal_eq_zero_iff _).mp hid).resolve_right (measure_ne_top _ _)
 
+lemma spatial_continuous : Continuous spatial := by
+  first
+  | exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => PiLp.continuous_apply 2 _ _)
+  | (unfold spatial; fun_prop)
+  | (unfold spatial; continuity)
+
+lemma forwardCone_measurable : MeasurableSet forwardCone :=
+  (isClosed_le spatial_continuous.norm time_continuous).measurableSet
+
+lemma eq_zero_of_cone {p : Spacetime} (hpc : p ∈ forwardCone) (ht : time p ≤ 0) : p = 0 := by
+  have hpc' : ‖spatial p‖ ≤ time p := hpc
+  have hn : ‖spatial p‖ = 0 := le_antisymm (hpc'.trans ht) (norm_nonneg _)
+  have ht0 : time p = 0 := le_antisymm ht (le_trans (norm_nonneg _) hpc')
+  have hs0 : spatial p = 0 := norm_eq_zero.mp hn
+  have hall : ∀ i : Axis, p i = 0 := by
+    intro i
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · simpa [time] using ht0
+    · have := congrArg (fun v : Space => v j) hs0
+      simpa [spatial] using this
+  first
+  | (ext i; simpa using hall i)
+  | (apply PiLp.ext; intro i; simpa using hall i)
+
+/-- Old H3, proved (Q3): under W0 and a normalised vacuum, a nonzero vector orthogonal to the
+vacuum has spectral mass at some finite positive energy. -/
+lemma positive_energy_of_centered {H : HilbertSpace} {L : FieldLabels} (θ : WightmanTheory H L)
+    (hW : θ.W0) (hΩ : ‖θ.fields.vacuum.1‖ = 1) (ψ : H.carrier)
+    (hc : inner ℂ θ.fields.vacuum.1 ψ = 0) (hψ : ψ ≠ 0) :
+    ∃ cutoff : ℝ, 0 < cutoff ∧
+      (θ.energyMomentum.diagonal ψ).map time (Ioo 0 cutoff) ≠ 0 := by
+  by_contra hcon
+  push_neg at hcon
+  have hpos : ∀ c : ℝ, 0 < c → (θ.energyMomentum.diagonal ψ) (time ⁻¹' Ioo 0 c) = 0 := fun c hc' => by
+    rw [← Measure.map_apply time_continuous.measurable measurableSet_Ioo]; exact hcon c hc'
+  have hIoi : (θ.energyMomentum.diagonal ψ) (time ⁻¹' Ioi 0) = 0 := by
+    have hU : time ⁻¹' Ioi (0:ℝ) = ⋃ n : ℕ, time ⁻¹' Ioo 0 ((n:ℝ) + 1) := by
+      ext p
+      simp only [mem_preimage, mem_Ioi, mem_iUnion, mem_Ioo]
+      constructor
+      · intro h
+        obtain ⟨n, hn⟩ := exists_nat_gt (time p)
+        exact ⟨n, h, by linarith⟩
+      · rintro ⟨n, h, -⟩; exact h
+    rw [hU]
+    exact measure_iUnion_null fun n => hpos _ (by positivity)
+  have hcone : (θ.energyMomentum.diagonal ψ) forwardConeᶜ = 0 := by
+    have hid := θ.energyMomentum.diagonalIdentity forwardCone_measurable.compl ψ
+    rw [hW.positiveEnergy] at hid
+    simp only [ContinuousLinearMap.zero_apply, inner_zero_right, Complex.ofReal_eq_zero] at hid
+    rw [Measure.real] at hid
+    exact ((ENNReal.toReal_eq_zero_iff _).mp hid).resolve_right (measure_ne_top _ _)
+  have hae : ∀ᵐ p ∂(θ.energyMomentum.diagonal ψ), p = 0 := by
+    rw [ae_iff]
+    refine measure_mono_null ?_ (measure_union_null hcone hIoi)
+    intro p hp
+    by_contra hq
+    simp only [mem_union, mem_compl_iff, not_or, not_not, mem_preimage, mem_Ioi, not_lt] at hq
+    exact hp (eq_zero_of_cone hq.1 hq.2)
+  have hchar : ∀ x, charFun (θ.energyMomentum.diagonal ψ) x = charFun (θ.energyMomentum.diagonal ψ) 0 := by
+    intro x
+    simp only [charFun_apply]
+    apply integral_congr_ae
+    filter_upwards [hae] with p hp
+    subst hp
+    simp
+  have hfix : ∀ x, θ.translations.operator x ψ = ψ := by
+    intro x
+    have hx := hW.spectralRepresentation ψ x
+    have h0 := hW.spectralRepresentation ψ 0
+    rw [θ.translations.identity] at h0
+    have h1 : inner ℂ ψ (θ.translations.operator x ψ) = inner ℂ ψ ψ := by
+      rw [← hx, hchar x, h0]; simp
+    have h2 : inner ℂ (θ.translations.operator x ψ) (θ.translations.operator x ψ) =
+        inner ℂ ψ ψ := by
+      rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, θ.translations.unitary]
+    have h3 : inner ℂ (θ.translations.operator x ψ) ψ = inner ℂ ψ ψ := by
+      rw [← inner_conj_symm, h1, inner_conj_symm]
+    have h4 : inner ℂ (θ.translations.operator x ψ - ψ) (θ.translations.operator x ψ - ψ) =
+        (0 : ℂ) := by
+      simp only [inner_sub_left, inner_sub_right]
+      rw [h1, h2, h3]; ring
+    exact sub_eq_zero.mp (inner_self_eq_zero.mp h4)
+  obtain ⟨s, hs⟩ := hW.uniqueVacuum ψ hfix
+  rw [← hs, inner_smul_right, inner_self_eq_norm_sq_to_K, hΩ] at hc
+  simp at hc
+  exact hψ (by rw [← hs, hc, zero_smul])
+
 /-- Owner's H2a ∧ H2b for ONE hierarchy: existence (with a nonzero trace vector) and, for that same
 hierarchy, uniform smeared clustering in Euclidean time with one common rate `m`
 (constant `K` may depend on the vector). Existential, not universal: see header (Q2 fix, 5 Dec). -/
@@ -133,21 +221,12 @@ def H2 : Prop :=
           K * Real.exp (-m * r)) →
     ∀ ψ : T.H.carrier, (T.theory.energyMomentum.diagonal ψ).map time (Ioo 0 m) = 0
 
-/-- Unique vacuum (in `Properties`, via `W0`) and a nonzero trace vector give finite positive energy. -/
-def H3 : Prop :=
-  ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
-    T.Properties order → ∀ f : YangMills.TestFunction,
-    (T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1 ≠ 0 →
-    ∃ cutoff : ℝ, 0 < cutoff ∧
-      (T.theory.energyMomentum.diagonal
-        (T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1).map time
-          (Ioo 0 cutoff) ≠ 0
-
-theorem main : H1 → H2 → H3 → type_of% @OMA.S_wpc_yang_mills_existence_and_mass_gap.main := by
-  intro h1 h2 h3 g hg
+theorem main : H1 → H2 → type_of% @OMA.S_wpc_yang_mills_existence_and_mass_gap.main := by
+  intro h1 h2 g hg
   obtain ⟨C, hC, order, ho, T, hP, hCur, hS, ⟨f, hf⟩, m, hm, hcl⟩ := h1 g hg
   have hgap := h2 g C order T hP m hm hcl
-  obtain ⟨c, hc, hne⟩ := h3 g C order T hP f hf
+  obtain ⟨c, hc, hne⟩ := positive_energy_of_centered T.theory hP.reconstruction.wightman.w0
+    hP.reconstruction.wightman.w1.domain.normalizedVacuum _ (hP.nonfree.centered f) hf
   exact ⟨C, hC, order, ho, T, hP, hCur, hS, m, c, hm, hc,
     projection_eq_zero_of_diagonal _ m hgap, projection_ne_zero_of_diagonal _ c _ hne⟩
 
