@@ -3,24 +3,23 @@ import OMAStatements.S_wpc_yang_mills_existence_and_mass_gap
 /-!
 # R2-v2 (not submitted): Yang–Mills existence and mass gap in four hypotheses
 
-The owner's five parts map onto the four allowed hypotheses as follows (5 Dec 2026):
+The owner's five parts map onto three hypotheses (revised 5 Dec 2026 after the Q2 attack; v1 had four):
 
 * old H1 (`IsSimple → 1 ≤ n`): proved inline as the lemma `simple_one_le_n`, so it is not a hypothesis.
-* `H1` := owner's H2a, existence. Every simple gauge group has a regular Wilson family, an ordered
-  continuum limit and a hierarchy with `Properties`, curvature field content and a stress tensor.
-  It also has a nonzero trace vector `φ_trace(f) Ω`, which is normalisable because it lies in the Hilbert space.
-* `H2` := owner's H2b, uniform clustering in Euclidean time. It holds for every hierarchy built from a
-  regular Wilson family. There is one common rate `m > 0`. Correlations are only ever **smeared**,
-  against continuous, compactly supported test functions:
-  - `f` is supported in strictly time-ordered negative-time configurations;
-  - `h` is supported in strictly time-ordered positive-time configurations.
-  After the shift by `r ≥ 0`, the joint configuration is strictly time-ordered. So no correlation is ever
-  evaluated at coinciding points (this fixes Session 1 finding 1). The constant `K` may depend on the
-  labels and on `f` and `h` (the "vector").
-* `H3` := spectral-measure form. Clustering at rate `m` implies that every diagonal spectral measure,
+* `H1` := owner's H2a ∧ H2b for ONE hierarchy. H2a: every simple gauge group has a regular Wilson family,
+  an ordered continuum limit and a hierarchy `T` with `Properties`, curvature field content, a stress tensor
+  and a nonzero trace vector `φ_trace(f) Ω`. H2b, for that same `T`: uniform clustering in Euclidean time,
+  one common rate `m > 0`, correlations only ever SMEARED against continuous compactly supported tests,
+  `f` in strictly time-ordered negative-time configurations, `h` in strictly time-ordered positive-time
+  ones, shift `r ≥ 0`, so no coinciding points; `K` may depend on labels, `f`, `h` (the "vector").
+  Q2 fix: v1 stated H2b universally over EVERY hierarchy with `Properties`. That is strictly stronger
+  than needed and plausibly false, because `Properties` ties only the `none` mixture to the Wilson
+  limit, so the `selected` phase is only weakly constrained by the lattice data.
+* `H2` := spectral-measure form. Clustering at rate `m` implies that every diagonal spectral measure,
   pushed forward by `time`, gives zero mass to `(0, m)`.
-* `H4` := unique vacuum plus a nonzero trace vector. Under `Properties` (whose `W0` contains uniqueness of
-  the vacuum), a nonzero trace vector has spectral mass at some finite positive energy.
+* `H3` := unique vacuum plus a nonzero trace vector. Under `Properties` (W0: spectrum in the forward cone,
+  unique vacuum; TraceTest.centered) a nonzero trace vector has spectral mass at some finite positive
+  energy. (Q2 found a paper proof of this from the statement's definitions; it is not yet formalised.)
 
 The pure lemmas `projection_eq_zero_of_diagonal` and `projection_ne_zero_of_diagonal` turn the
 spectral-measure statements into the projection statements of `PositiveFiniteMassGap`.
@@ -89,20 +88,17 @@ lemma projection_ne_zero_of_diagonal {H : HilbertSpace} (E : EnergyMomentumMeasu
   rw [Measure.real] at hid
   exact ((ENNReal.toReal_eq_zero_iff _).mp hid).resolve_right (measure_ne_top _ _)
 
-/-- Owner's H2a: existence, with a nonzero (hence normalisable, nonzero) trace vector. -/
+/-- Owner's H2a ∧ H2b for ONE hierarchy: existence (with a nonzero trace vector) and, for that same
+hierarchy, uniform smeared clustering in Euclidean time with one common rate `m`
+(constant `K` may depend on the vector). Existential, not universal: see header (Q2 fix, 5 Dec). -/
 def H1 : Prop :=
   ∀ g : GaugeGroup, g.IsSimple →
     ∃ C : WilsonFamily g, WilsonRegularity C ∧
     ∃ order : ℕ → ℕ, StrictMono order ∧
     ∃ T : Hierarchy C, T.Properties order ∧ HasCurvatureFieldContent T ∧
       HasTranslationStressTensor T ∧
-      ∃ f : YangMills.TestFunction,
-        (T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1 ≠ 0
-
-/-- Owner's H2b: uniform smeared clustering in Euclidean time, one rate `m`, constant depending on the vector. -/
-def H2 : Prop :=
-  ∀ g : GaugeGroup, g.IsSimple → ∀ C : WilsonFamily g, WilsonRegularity C →
-  ∀ order : ℕ → ℕ, StrictMono order → ∀ T : Hierarchy C, T.Properties order →
+      (∃ f : YangMills.TestFunction,
+        (T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1 ≠ 0) ∧
     ∃ m : ℝ, 0 < m ∧
     ∀ (n k : ℕ) (a : Fin n → T.Tag) (b : Fin k → T.Tag) (f : Points n → ℂ) (h : Points k → ℂ),
       Continuous f → HasCompactSupport f →
@@ -119,7 +115,7 @@ def H2 : Prop :=
           K * Real.exp (-m * r)
 
 /-- Spectral-measure form: smeared clustering at rate `m` empties `(0, m)` in every diagonal measure. -/
-def H3 : Prop :=
+def H2 : Prop :=
   ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
     T.Properties order → ∀ m : ℝ, 0 < m →
     (∀ (n k : ℕ) (a : Fin n → T.Tag) (b : Fin k → T.Tag) (f : Points n → ℂ) (h : Points k → ℂ),
@@ -138,7 +134,7 @@ def H3 : Prop :=
     ∀ ψ : T.H.carrier, (T.theory.energyMomentum.diagonal ψ).map time (Ioo 0 m) = 0
 
 /-- Unique vacuum (in `Properties`, via `W0`) and a nonzero trace vector give finite positive energy. -/
-def H4 : Prop :=
+def H3 : Prop :=
   ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
     T.Properties order → ∀ f : YangMills.TestFunction,
     (T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1 ≠ 0 →
@@ -147,12 +143,11 @@ def H4 : Prop :=
         (T.theory.fields.field (T.toLabel 4 T.centeredTrace) f T.theory.fields.vacuum).1).map time
           (Ioo 0 cutoff) ≠ 0
 
-theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_wpc_yang_mills_existence_and_mass_gap.main := by
-  intro h1 h2 h3 h4 g hg
-  obtain ⟨C, hC, order, ho, T, hP, hCur, hS, f, hf⟩ := h1 g hg
-  obtain ⟨m, hm, hcl⟩ := h2 g hg C hC order ho T hP
-  have hgap := h3 g C order T hP m hm hcl
-  obtain ⟨c, hc, hne⟩ := h4 g C order T hP f hf
+theorem main : H1 → H2 → H3 → type_of% @OMA.S_wpc_yang_mills_existence_and_mass_gap.main := by
+  intro h1 h2 h3 g hg
+  obtain ⟨C, hC, order, ho, T, hP, hCur, hS, ⟨f, hf⟩, m, hm, hcl⟩ := h1 g hg
+  have hgap := h2 g C order T hP m hm hcl
+  obtain ⟨c, hc, hne⟩ := h3 g C order T hP f hf
   exact ⟨C, hC, order, ho, T, hP, hCur, hS, m, c, hm, hc,
     projection_eq_zero_of_diagonal _ m hgap, projection_ne_zero_of_diagonal _ c _ hne⟩
 
