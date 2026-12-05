@@ -231,17 +231,26 @@ theorem main : H1 → H2 → type_of% @OMA.S_wpc_yang_mills_existence_and_mass_g
     projection_eq_zero_of_diagonal _ m hgap, projection_ne_zero_of_diagonal _ c _ hne⟩
 
 /-- Session 12 scratch lemma (not part of the reduction): for n = 1 `Reconstructed.boundary` with
-height 0 is an exact identity, no limit needed. -/
+height 0 is an exact identity, no limit needed. Fix after check 3: names live in `Hierarchy`. -/
 theorem n1_boundary_exact {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
     (hR : T.Reconstructed) (v : Fin 1 → T.Tag) (tests : Fin 1 → TestFunction) :
-    (∫ x : Points 1, T.continuation v (fun i => ((time (x.ofLp i) : ℝ) : ℂ)) (spatialPoints x) *
-        tensorTest tests x) =
+    (∫ x : Points 1, T.continuation v (fun i => ((time (x.ofLp i) : ℝ) : ℂ))
+        (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) =
       T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests := by
   have h := hR.boundary v (fun _ => 0) (Subsingleton.strictMono _) tests
-  have h' := h.congr (fun r => by
+  have h0 : (fun r : ℝ => ∫ x : Points 1,
+        T.continuation v (Hierarchy.complexShift r (fun _ => 0) x) (Hierarchy.spatialPoints x) *
+          Hierarchy.tensorTest tests x) =
+      fun _ => ∫ x : Points 1, T.continuation v (fun i => ((time (x.ofLp i) : ℝ) : ℂ))
+        (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x := by
+    funext r
     congr 1
     funext x
-    simp [complexShift])
-  exact Filter.tendsto_const_nhds_iff.mp h'
+    first
+    | simp only [Hierarchy.complexShift, mul_zero, Complex.ofReal_zero, zero_mul, add_zero]
+    | simp [Hierarchy.complexShift]
+  first
+  | (rw [h0] at h; exact tendsto_const_nhds_iff.mp h)
+  | exact tendsto_const_nhds_iff.mp (by simpa only [h0] using h)
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
