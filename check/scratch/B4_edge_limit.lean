@@ -38,7 +38,7 @@ theorem tendsto_line_integral {a b c : ℝ} (hab : a ≤ b) (hc : 0 < c) {F : �
     exact hFc.mul (hψ.comp continuous_snd)
   have hcont := intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
     (μ := volume) hHc a b
-  have hlim := (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
+  have hlim := (hcont.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0:ℝ)))
   have heq : ∀ y ∈ Icc 0 c,
       ∫ x in a..b, F (((max a (min b x) : ℝ) : ℂ) + ((max 0 (min c y) : ℝ) : ℂ) * I) * ψ x =
         ∫ x in a..b, F (x + y * I) * ψ x := by
