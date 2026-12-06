@@ -1550,4 +1550,105 @@ theorem q42_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarch
 
 end Q42
 
+
+/-! ## Q9b (Session 44): revised candidate R2.H2.R1-v2 as lint-compliant theorems.
+(A) = WEAKER growth hypothesis than Q9's: measurability in space on the tube (as Q9 after the Q10 fix) plus a
+locally uniform LOCAL-L1-in-space bound, polynomial in the inverse imaginary separation δ (Q9 asked a pointwise bound).
+`q9b_pointwise_imp_L1` proves Q9's clause ⇒ (A), so (A) is implied by Q9's H2extra.
+(B) = the analytic step "(A) ⇒ this file's H2". Conclusion of `q9b_R1v2_main`: this file's `H2`. -/
+section Q9b
+open MeasureTheory
+
+theorem q9b_R1v2_main
+    (hA : ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
+      T.Properties order →
+    ∀ (n : ℕ) (v : Fin n → T.Tag),
+          (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
+          ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+            (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+            IntegrableOn (fun s : (Fin n → YangMills.Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+            ∫ s in {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hB : ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
+      T.Properties order →
+      (∀ (n : ℕ) (v : Fin n → T.Tag),
+          (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
+          ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+            (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+            IntegrableOn (fun s : (Fin n → YangMills.Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+            ∫ s in {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) →
+      ∀ m : ℝ, 0 < m →
+    (∀ (n k : ℕ) (a : Fin n → T.Tag) (b : Fin k → T.Tag) (f : Points n → ℂ) (h : Points k → ℂ),
+        Continuous f → HasCompactSupport f →
+        tsupport f ⊆ {x | StrictMono (fun i => time (x i)) ∧ ∀ i, time (x i) < 0} →
+        Continuous h → HasCompactSupport h →
+        tsupport h ⊆ {y | StrictMono (fun i => time (y i)) ∧ ∀ i, 0 < time (y i)} →
+        ∃ K : ℝ, ∀ r : ℝ, 0 ≤ r →
+          ‖(∫ x : Points n, ∫ y : Points k,
+              T.correlation (some T.selected) (Fin.append a b)
+                (WithLp.toLp 2 (Fin.append x.ofLp
+                  (fun i => y.ofLp i + EuclideanSpace.single timeAxis r))) * f x * h y) -
+            (∫ x : Points n, T.correlation (some T.selected) a x * f x) *
+            (∫ y : Points k, T.correlation (some T.selected) b y * h y)‖ ≤
+            K * Real.exp (-m * r)) →
+      ∀ ψ : T.H.carrier, (T.theory.energyMomentum.diagonal ψ).map time (Ioo 0 m) = 0) :
+    H2 := by
+  intro g C order T hP m hm hcl
+  exact hB g C order T hP (hA g C order T hP) m hm hcl
+
+/-- (A) is WEAKER than Q9's pointwise clause (same T, n, v). -/
+theorem q9b_pointwise_imp_L1 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (n : ℕ) (v : Fin n → T.Tag) :
+    (          (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
+          ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+            (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+            ∀ s : (Fin n → YangMills.Space), (∀ i, ‖s i‖ ≤ R) → ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) →
+    (          (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
+          ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+            (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+            IntegrableOn (fun s : (Fin n → YangMills.Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+            ∫ s in {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) := by
+  rintro ⟨hmeas, hb⟩
+  refine ⟨hmeas, fun R => ?_⟩
+  obtain ⟨K, N, hK⟩ := hb R
+  have hBm : MeasurableSet {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R} := by
+    have hc : IsClosed {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R} := by
+      rw [Set.setOf_forall]
+      exact isClosed_iInter fun i => isClosed_le (by fun_prop) continuous_const
+    exact hc.measurableSet
+  have hBf : volume {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R} < ⊤ := by
+    refine lt_of_le_of_lt (measure_mono (s := {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R})
+      (t := Metric.closedBall (0 : Fin n → YangMills.Space) |R|) ?_) measure_closedBall_lt_top
+    intro s hs
+    rw [mem_closedBall_zero_iff]
+    exact (pi_norm_le_iff_of_nonneg (abs_nonneg R)).2 fun i => (hs i).trans (le_abs_self R)
+  refine ⟨max K 0 * volume.real {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R}, N, ?_⟩
+  intro δ hδ hδ1 z hz hsep
+  have hmono : StrictMono (fun i => (z i).im) := fun i j hij => by
+    have := hsep i j hij
+    show (z i).im < (z j).im
+    linarith
+  have hbd : ∀ s ∈ {s : Fin n → YangMills.Space | ∀ i, ‖s i‖ ≤ R},
+      ‖T.continuation v z s‖ ≤ max K 0 * δ ^ (-N) := fun s hs =>
+    (hK δ hδ hδ1 z hz hsep s hs).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg hδ.le _))
+  have hint : IntegrableOn (fun s : (Fin n → YangMills.Space) => T.continuation v z s)
+      {s | ∀ i, ‖s i‖ ≤ R} :=
+    Measure.integrableOn_of_bounded hBf.ne (hmeas z hmono).aestronglyMeasurable
+      (ae_restrict_of_forall_mem hBm hbd)
+  refine ⟨hint, ?_⟩
+  have hconst : IntegrableOn (fun _ : (Fin n → YangMills.Space) => max K 0 * δ ^ (-N))
+      {s | ∀ i, ‖s i‖ ≤ R} := integrableOn_const hBf.ne
+  refine (setIntegral_mono_on hint.norm hconst hBm hbd).trans (le_of_eq ?_)
+  rw [setIntegral_const, smul_eq_mul]
+  ring
+
+/-- Non-vacuity at n = 0: (A) holds for every hierarchy (from Q9's `q9_growth_n0`). -/
+theorem q9b_A_n0 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 0 → T.Tag) :
+    (          (∀ z : Fin 0 → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin 0 → YangMills.Space) => T.continuation v z s)) ∧
+          ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 0 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+            (∀ i j : Fin 0, i < j → δ ≤ (z j).im - (z i).im) →
+            IntegrableOn (fun s : (Fin 0 → YangMills.Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+            ∫ s in {s : Fin 0 → YangMills.Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) :=
+  q9b_pointwise_imp_L1 T 0 v (q9_growth_n0 T v)
+end Q9b
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
