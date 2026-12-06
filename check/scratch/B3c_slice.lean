@@ -9,6 +9,8 @@ No density of tensor products is used: Fubini + Mathlib's
 -/
 
 open MeasureTheory
+open scoped ContDiff
+set_option linter.unusedSectionVars false
 
 namespace B3c
 
@@ -26,10 +28,10 @@ theorem integrable_smul_snd (H : E × F → V) (hH : Integrable H (μ.prod ν))
     (Filter.Eventually.of_forall fun p => hC p.2)
 
 theorem ae_slice_zero (H : E × F → V) (hH : Integrable H (μ.prod ν))
-    (h : ∀ f : E → ℝ, ContDiff ℝ ⊤ f → HasCompactSupport f →
-      ∀ g : F → ℝ, ContDiff ℝ ⊤ g → HasCompactSupport g →
+    (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+      ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
         ∫ p, (f p.1 * g p.2) • H p ∂(μ.prod ν) = 0)
-    (g : F → ℝ) (hg : ContDiff ℝ ⊤ g) (hgc : HasCompactSupport g) :
+    (g : F → ℝ) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
     ∀ᵐ x ∂μ, ∫ y, g y • H (x, y) ∂ν = 0 := by
   have hHg := integrable_smul_snd H hH g hg.continuous hgc
   have hloc : LocallyIntegrable (fun x => ∫ y, g y • H (x, y) ∂ν) μ :=
