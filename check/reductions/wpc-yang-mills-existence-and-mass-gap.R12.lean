@@ -1311,6 +1311,94 @@ theorem q41_n1_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hiera
   have h0 := q41_imag_zero _ hdiff (fun t => sub_eq_zero.mpr (key t)) z
   exact sub_eq_zero.mp h0
 
+/-- Any n: equal selected Euclidean correlations (at time-ordered points) give equal
+continuations at every Euclidean point (purely imaginary ordered times, any spatial config). -/
+theorem q41_euclid_eq {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
+    (hR : T.Reconstructed) (hR' : T'.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (v' : Fin n → T'.Tag)
+    (hE : ∀ x : Points n, StrictMono (fun i => time (x.ofLp i)) →
+      T.correlation (some T.selected) v x = T'.correlation (some T'.selected) v' x)
+    (t : Fin n → ℝ) (ht : StrictMono t) (s : Fin n → Space) :
+    T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
+      T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s := by
+  obtain ⟨ψL, hψ⟩ := q7_psiL
+  let x : Points n := WithLp.toLp 2 (fun i => ψL.symm (t i, s i))
+  have hts : ∀ i, time (x.ofLp i) = t i ∧ spatial (x.ofLp i) = s i := by
+    intro i
+    have hp := hψ (ψL.symm (t i, s i))
+    rw [ψL.apply_symm_apply] at hp
+    exact ⟨(congrArg Prod.fst hp).symm, (congrArg Prod.snd hp).symm⟩
+  have hmono : StrictMono (fun i => time (x.ofLp i)) := by
+    intro i j hij
+    show time (x.ofLp i) < time (x.ofLp j)
+    rw [(hts i).1, (hts j).1]
+    exact ht hij
+  have e1 : Hierarchy.imaginaryTimes x = fun i => (t i : ℂ) * Complex.I := by
+    funext i
+    show ((time (x.ofLp i) : ℝ) : ℂ) * Complex.I = _
+    rw [(hts i).1]
+  have e2 : Hierarchy.spatialPoints x = s := by
+    funext i
+    show spatial (x.ofLp i) = _
+    rw [(hts i).2]
+  rw [← e1, ← e2, hR.root v x (by
+      intro i j hij
+      show time (x.ofLp i) < time (x.ofLp j)
+      exact hmono hij),
+    hR'.root v' x (by
+      intro i j hij
+      show time (x.ofLp i) < time (x.ofLp j)
+      exact hmono hij)]
+  exact hE x hmono
+
+/-- n = 2: equal selected Euclidean 2-point correlations force equal continuations on the whole
+ordered tube (identity theorem in shear coordinates, via `q8_tube_zero`). -/
+theorem q41_n2_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
+    (hR : T.Reconstructed) (hR' : T'.Reconstructed) (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hE : ∀ x : Points 2, StrictMono (fun i => time (x.ofLp i)) →
+      T.correlation (some T.selected) v x = T'.correlation (some T'.selected) v' x)
+    (s : Fin 2 → Space) :
+    ∀ z ∈ Hierarchy.orderedTube 2, T.continuation v z s = T'.continuation v' z s := by
+  have hH : DifferentiableOn ℂ (fun z => T.continuation v z s - T'.continuation v' z s)
+      (Hierarchy.orderedTube 2) := (hR.analytic v s).sub (hR'.analytic v' s)
+  have h0 := q8_tube_zero _ hH (by
+    intro ζ w hζ hw hwim
+    have hpt : (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) =
+        fun i => (((![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) i : ℝ) : ℂ) * Complex.I := by
+      funext i
+      fin_cases i <;> apply Complex.ext <;> simp [hζ, hw]
+    have hm : StrictMono (![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) := by
+      rw [Fin.strictMono_iff_lt_succ]
+      intro i
+      fin_cases i
+      first
+        | (simp; linarith)
+        | (show ζ.im - w.im < ζ.im + w.im; linarith)
+    show T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) s -
+      T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) s = 0
+    rw [hpt, sub_eq_zero]
+    exact q41_euclid_eq T T' hR hR' v v' hE _ hm s)
+  intro z hz
+  have h01 : (z 0).im < (z 1).im := hz (show (0 : Fin 2) < 1 by decide)
+  have hz' : z = fun i => (z 0 + z 1) / 2 + (![-1, 1] : Fin 2 → ℂ) i * ((z 1 - z 0) / 2) := by
+    funext i
+    fin_cases i
+    · first
+        | (simp; ring)
+        | ring
+        | (show z 0 = (z 0 + z 1) / 2 + (-1) * ((z 1 - z 0) / 2); ring)
+    · first
+        | (simp; ring)
+        | ring
+        | (show z 1 = (z 0 + z 1) / 2 + 1 * ((z 1 - z 0) / 2); ring)
+  have hw : 0 < ((z 1 - z 0) / 2).im := by
+    first
+      | (simp; linarith)
+      | (rw [Complex.div_ofNat_im, Complex.sub_im]; linarith)
+      | (norm_num; linarith)
+  have h1 := h0 ((z 0 + z 1) / 2) ((z 1 - z 0) / 2) hw
+  rw [← hz'] at h1
+  exact sub_eq_zero.mp h1
+
 end Q41
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
