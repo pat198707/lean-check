@@ -100,12 +100,14 @@ theorem step_bound {A B c A' B' c' α K : ℝ} {G g : ℂ → ℂ}
   have hcont : ContinuousOn (fun x : ℝ => G (x + c' * I)) (Icc A' B') := by
     intro x hx
     have := (hG _ (mem_rect (hxR x hx) hc')).continuousAt
-    exact (this.comp (by fun_prop : Continuous fun x : ℝ => (x : ℂ) + c' * I).continuousAt).continuousWithinAt
+    exact ContinuousAt.continuousWithinAt
+      (ContinuousAt.comp (g := G) (f := fun x : ℝ => (x : ℂ) + c' * I) this (by fun_prop))
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
   set C' := max C 0
   have hC'0 : 0 ≤ C' := le_max_right _ _
   have hd : 0 < α - 1 := by linarith
-  refine ⟨C' * c' ^ (α - 1) + K / (α - 1), by positivity, fun x hx y hy => ?_⟩
+  refine ⟨C' * c' ^ (α - 1) + K / (α - 1),
+    add_nonneg (mul_nonneg hC'0 (Real.rpow_nonneg hc'.1.le _)) (div_nonneg hK hd.le), fun x hx y hy => ?_⟩
   have hy' : y ∈ Ioo 0 c := ⟨hy.1, lt_of_le_of_lt hy.2 hc'.2⟩
   set P := y ^ (-(α - 1)) with hPdef
   have hP1 : 1 ≤ c' ^ (α - 1) * P := by
