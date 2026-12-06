@@ -27,13 +27,63 @@ theorem slice_taylor (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fu
     | exact Complex.taylorSeries_eq_of_entire' (c := 0) (z := z) (hG s)
     | exact?
 
-/-- (ii-b) MISSING PIECE A: Taylor coefficients are continuous in space. Paper: c_m(s) = (-i)^m ∂_t^m S(0,s)
-with S(t,s) = G(t I, s) jointly C^∞. Needs: complex iterated derivative of an entire function equals
-(-i)^m times the real iterated derivative along the imaginary axis (restrictScalars + composition with t ↦ t I). -/
+/-- A1 (Session 28): real-line iterated derivatives of an entire function agree with the complex ones. -/
+theorem iteratedDeriv_ofReal_entire (f : ℂ → ℂ) (hf : Differentiable ℂ f) (k : ℕ) :
+    iteratedDeriv k (fun t : ℝ => f t) = fun t : ℝ => iteratedDeriv k f t := by
+  induction k with
+  | zero => simp only [iteratedDeriv_zero]
+  | succ k ih =>
+    rw [iteratedDeriv_succ, ih]
+    funext t
+    have hd : HasDerivAt (iteratedDeriv k f) (iteratedDeriv (k + 1) f t) (t : ℂ) := by
+      rw [iteratedDeriv_succ]
+      exact (hf.contDiff.differentiable_iteratedDeriv' k).differentiableAt.hasDerivAt
+    exact hd.comp_ofReal.deriv
+
+/-- A2 (Session 28): t-derivatives of a jointly smooth function stay jointly smooth. -/
+theorem param_iteratedDeriv_contDiff (S : ℝ × E → ℂ) (hS : ContDiff ℝ ∞ S) (k : ℕ) :
+    ContDiff ℝ ∞ (fun p : ℝ × E => iteratedDeriv k (fun t : ℝ => S (t, p.2)) p.1) := by
+  induction k with
+  | zero => simpa only [iteratedDeriv_zero] using hS
+  | succ k ih =>
+    rw [contDiff_infty]
+    intro N
+    have hu : ContDiff ℝ ∞ (Function.uncurry fun (p : ℝ × E) (t : ℝ) =>
+        iteratedDeriv k (fun t : ℝ => S (t, p.2)) t) :=
+      ih.comp (contDiff_snd.prodMk (contDiff_snd.comp contDiff_fst))
+    have hu' : ContDiff ℝ ((N + 1 : ℕ) : WithTop ℕ∞) (Function.uncurry fun (p : ℝ × E) (t : ℝ) =>
+        iteratedDeriv k (fun t : ℝ => S (t, p.2)) t) := contDiff_infty.1 hu (N + 1)
+    have h2 := hu'.fderiv (contDiff_fst (n := (N : WithTop ℕ∞)))
+      (by first | exact le_of_eq (Nat.cast_succ N).symm | (push_cast; exact le_rfl) | norm_cast)
+    have h3 := h2.clm_apply (contDiff_const (c := (1 : ℝ)))
+    simp only [iteratedDeriv_succ]
+    exact h3
+
+/-- PIECE A (Session 28): Taylor coefficients are continuous in space. c_m(s) = (I^m)⁻¹ ∂_t^m S(0,s). -/
 theorem coeff_continuous (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
     (hS : ContDiff ℝ ∞ (fun p : ℝ × E => G ((p.1 : ℂ) * I) p.2)) (m : ℕ) :
     Continuous (coeff G m) := by
-  sorry
+  have hR := param_iteratedDeriv_contDiff (fun p : ℝ × E => G ((p.1 : ℂ) * I) p.2) hS m
+  have hRc : Continuous (fun s : E => iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0) :=
+    hR.continuous.comp (continuous_const.prodMk continuous_id)
+  have hkey : ∀ s, iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0 = I ^ m * coeff G m s := by
+    intro s
+    have hgI : Differentiable ℂ (fun z => G (z * I) s) := (hG s).comp (differentiable_id.mul_const I)
+    have h1 : iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0
+        = iteratedDeriv m (fun z => G (z * I) s) ((0 : ℝ) : ℂ) :=
+      congrFun (iteratedDeriv_ofReal_entire (fun z => G (z * I) s) hgI m) 0
+    have h2 : iteratedDeriv m (fun x => G (I * x) s) 0 = I ^ m * iteratedDeriv m (fun z => G z s) (I * 0) :=
+      congrFun (iteratedDeriv_comp_const_mul (f := fun z => G z s) ((hG s).contDiff) I) 0
+    have hfun : (fun z : ℂ => G (z * I) s) = fun x => G (I * x) s := by
+      funext z; rw [mul_comm]
+    rw [h1, Complex.ofReal_zero, hfun, h2, mul_zero]
+    rfl
+  have hI : (I ^ m : ℂ) ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
+  have heq : coeff G m = fun s => (I ^ m)⁻¹ * iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0 := by
+    funext s
+    rw [hkey s, ← mul_assoc, inv_mul_cancel₀ hI, one_mul]
+  rw [heq]
+  exact continuous_const.mul hRc
 
 /-- (ii-c) PIECE B (Session 28 attempt, Mathlib Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le): Cauchy estimate for iterated derivatives of an entire function
 (|f^(m)(0)| ≤ m! M_ρ / ρ^m with M_ρ = max on the circle |z| = ρ). Gives that the good sets cover. -/
@@ -109,17 +159,20 @@ theorem real_slice_measurable (G : ℂ → E → ℂ) (hG : ∀ s, Differentiabl
     (f := fun M (p : ℝ × E) => ∑ m ∈ Finset.range M, (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m)
     (fun M => ?_) ?_
   · apply Continuous.measurable
-    exact continuous_finset_sum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
+    exact continuous_finsetSum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
       (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)
   · rw [tendsto_pi_nhds]
     intro p
     have hs : HasSum (fun m : ℕ => (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m) (G (p.1 : ℂ) p.2) := by
       have h0 := Complex.hasSum_taylorSeries_of_entire (hG p.2) 0 (p.1 : ℂ)
       simp only [smul_eq_mul] at h0
-      unfold coeff
-      convert h0 using 1
-      funext m
-      ring
+      have hterms : (fun m : ℕ => (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m)
+          = fun n : ℕ => (n ! : ℂ)⁻¹ * (((p.1 : ℂ) - 0) ^ n * iteratedDeriv n (fun z => G z p.2) 0) := by
+        funext m
+        unfold coeff
+        ring
+      rw [hterms]
+      exact h0
     exact hs.tendsto_sum_nat
 
 /-- (iii-a) Mathlib (du Bois-Reymond): a locally integrable function on an open set that integrates to 0
