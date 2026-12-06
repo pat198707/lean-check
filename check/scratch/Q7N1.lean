@@ -35,11 +35,24 @@ theorem coeff_continuous (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ
     Continuous (coeff G m) := by
   sorry
 
-/-- (ii-c) MISSING PIECE B: Cauchy estimate for iterated derivatives of an entire function
+/-- (ii-c) PIECE B (Session 28 attempt, Mathlib Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le): Cauchy estimate for iterated derivatives of an entire function
 (|f^(m)(0)| ≤ m! M_ρ / ρ^m with M_ρ = max on the circle |z| = ρ). Gives that the good sets cover. -/
 theorem goodSet_cover (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s)) (ρ : ℝ) (hρ : 0 < ρ) :
     (⋃ N : ℕ, goodSet G ρ N) = univ := by
-  sorry
+  refine eq_univ_of_forall fun s => ?_
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) ρ).exists_bound_of_continuousOn
+    (hG s).continuous.continuousOn
+  obtain ⟨N, hN⟩ := exists_nat_ge C
+  refine mem_iUnion.2 ⟨N, fun m => ?_⟩
+  unfold coeff
+  have hρm : (0 : ℝ) < ρ ^ m := pow_pos hρ m
+  have hf : (0 : ℝ) ≤ (m ! : ℝ) := by positivity
+  calc ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ (m ! : ℝ) * C / ρ ^ m :=
+        Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le m hρ (hG s).diffContOnCl hC
+    _ ≤ (m ! : ℝ) * N / ρ ^ m := by
+        apply div_le_div_of_nonneg_right _ hρm.le
+        exact mul_le_mul_of_nonneg_left hN hf
+    _ = N * (m ! : ℝ) / ρ ^ m := by ring
 
 /-- (ii-d) PROVED: each good set is closed (coefficients continuous). -/
 theorem goodSet_closed (G : ℂ → E → ℂ) (hc : ∀ m, Continuous (coeff G m)) (ρ : ℝ) (N : ℕ) :
@@ -55,18 +68,59 @@ theorem good_dense (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fun 
   dense_iUnion_interior_of_closed (fun N => goodSet_closed G (coeff_continuous G hG hS) ρ N)
     (goodSet_cover G hG ρ hρ)
 
-/-- (ii-f) MISSING PIECE C (elementary): on a good set the slice is bounded on the disc of radius ρ/2
+/-- (ii-f) PIECE C (Session 28 attempt): on a good set the slice is bounded on the disc of radius ρ/2
 (geometric series in the Taylor expansion `slice_taylor`). -/
 theorem bound_on_good (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s)) (ρ : ℝ) (hρ : 0 < ρ)
     (N : ℕ) (s : E) (hs : s ∈ goodSet G ρ N) (z : ℂ) (hz : ‖z‖ ≤ ρ / 2) : ‖G z s‖ ≤ 2 * N := by
-  sorry
+  have hterm : ∀ m : ℕ, ‖(m ! : ℂ)⁻¹ * coeff G m s * (z - 0) ^ m‖ ≤ (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+    intro m
+    rw [sub_zero, norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_natCast]
+    have hfp : (0 : ℝ) < (m ! : ℝ) := by exact_mod_cast Nat.factorial_pos m
+    have hρm : (0 : ℝ) < ρ ^ m := pow_pos hρ m
+    have hzm : ‖z‖ ^ m ≤ (ρ / 2) ^ m := pow_le_pow_left₀ (norm_nonneg z) hz m
+    have hcm : ‖coeff G m s‖ ≤ N * (m ! : ℝ) / ρ ^ m := hs m
+    have hNn : (0 : ℝ) ≤ N * (m ! : ℝ) / ρ ^ m := by positivity
+    calc (m ! : ℝ)⁻¹ * ‖coeff G m s‖ * ‖z‖ ^ m
+        ≤ (m ! : ℝ)⁻¹ * (N * (m ! : ℝ) / ρ ^ m) * (ρ / 2) ^ m := by
+          apply mul_le_mul (mul_le_mul_of_nonneg_left hcm (by positivity)) hzm (by positivity)
+          positivity
+      _ = (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+          rw [div_pow, one_div_pow]
+          field_simp
+  have hsum : Summable (fun m : ℕ => (N : ℝ) * ((1 : ℝ) / 2) ^ m) := summable_geometric_two.mul_left _
+  have hsn : Summable (fun m : ℕ => ‖(m ! : ℂ)⁻¹ * coeff G m s * (z - 0) ^ m‖) :=
+    hsum.of_nonneg_of_le (fun _ => norm_nonneg _) hterm
+  calc ‖G z s‖ = ‖∑' m : ℕ, (m ! : ℂ)⁻¹ * coeff G m s * (z - 0) ^ m‖ := by
+        rw [slice_taylor G hG z s]
+    _ ≤ ∑' m : ℕ, ‖(m ! : ℂ)⁻¹ * coeff G m s * (z - 0) ^ m‖ := norm_tsum_le_tsum_norm hsn
+    _ ≤ ∑' m : ℕ, (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+        first
+          | exact hsn.tsum_le_tsum hterm hsum
+          | exact tsum_le_tsum hterm hsn hsum
+    _ = 2 * N := by rw [tsum_mul_left, tsum_geometric_two]; ring
 
-/-- (ii-g) MISSING PIECE D: the real slice is jointly measurable (pointwise limit of the continuous
+/-- (ii-g) PIECE D (Session 28 attempt, modulo A): the real slice is jointly measurable (pointwise limit of the continuous
 Taylor partial sums Σ_{m ≤ M} c_m(s) t^m / m!, using A). -/
 theorem real_slice_measurable (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
     (hS : ContDiff ℝ ∞ (fun p : ℝ × E => G ((p.1 : ℂ) * I) p.2)) :
     Measurable (fun p : ℝ × E => G (p.1 : ℂ) p.2) := by
-  sorry
+  have hc := coeff_continuous G hG hS
+  refine measurable_of_tendsto_metrizable
+    (f := fun M (p : ℝ × E) => ∑ m ∈ Finset.range M, (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m)
+    (fun M => ?_) ?_
+  · apply Continuous.measurable
+    exact continuous_finset_sum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
+      (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)
+  · rw [tendsto_pi_nhds]
+    intro p
+    have hs : HasSum (fun m : ℕ => (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m) (G (p.1 : ℂ) p.2) := by
+      have h0 := Complex.hasSum_taylorSeries_of_entire (hG p.2) 0 (p.1 : ℂ)
+      simp only [smul_eq_mul] at h0
+      unfold coeff
+      convert h0 using 1
+      funext m
+      ring
+    exact hs.tendsto_sum_nat
 
 /-- (iii-a) Mathlib (du Bois-Reymond): a locally integrable function on an open set that integrates to 0
 against every smooth compactly supported test inside it vanishes a.e. there. -/
