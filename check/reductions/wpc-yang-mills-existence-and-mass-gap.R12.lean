@@ -553,4 +553,344 @@ theorem q7_smooth_slice {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
   rw [heq]
   exact hsm.comp hL
 
+/-! Session 32 (Q7 step (c)): the abstract n = 1 uniqueness argument, with helper defs inlined. -/
+section Q7N1
+open Filter Topology Complex
+open scoped Nat ContDiff
+theorem q7n1_slice_taylor (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s)) (z : ℂ) (s : Space) :
+    ∑' m, (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z s) 0) * (z - 0) ^ m = G z s := by
+  first
+    | exact Complex.taylorSeries_eq_of_entire' 0 z (hG s)
+    | exact Complex.taylorSeries_eq_of_entire' (c := 0) (z := z) (hG s)
+
+theorem q7n1_iteratedDeriv_ofReal_entire (f : ℂ → ℂ) (hf : Differentiable ℂ f) (k : ℕ) :
+    iteratedDeriv k (fun t : ℝ => f t) = fun t : ℝ => iteratedDeriv k f t := by
+  induction k with
+  | zero => simp only [iteratedDeriv_zero]
+  | succ k ih =>
+    rw [iteratedDeriv_succ, ih]
+    funext t
+    have hd : HasDerivAt (iteratedDeriv k f) (iteratedDeriv (k + 1) f t) (t : ℂ) := by
+      rw [iteratedDeriv_succ]
+      exact (hf.contDiff.differentiable_iteratedDeriv' k).differentiableAt.hasDerivAt
+    exact hd.comp_ofReal.deriv
+
+theorem q7n1_param_iteratedDeriv_contDiff (S : ℝ × Space → ℂ) (hS : ContDiff ℝ ∞ S) (k : ℕ) :
+    ContDiff ℝ ∞ (fun p : ℝ × Space => iteratedDeriv k (fun t : ℝ => S (t, p.2)) p.1) := by
+  induction k with
+  | zero => simpa only [iteratedDeriv_zero] using hS
+  | succ k ih =>
+    rw [contDiff_infty]
+    intro N
+    have hu : ContDiff ℝ ∞ (Function.uncurry fun (p : ℝ × Space) (t : ℝ) =>
+        iteratedDeriv k (fun t : ℝ => S (t, p.2)) t) :=
+      ih.comp (contDiff_snd.prodMk (contDiff_snd.comp contDiff_fst))
+    have hu' : ContDiff ℝ ((N + 1 : ℕ) : WithTop ℕ∞) (Function.uncurry fun (p : ℝ × Space) (t : ℝ) =>
+        iteratedDeriv k (fun t : ℝ => S (t, p.2)) t) := contDiff_infty.1 hu (N + 1)
+    have h2 := hu'.fderiv (contDiff_fst (n := (N : WithTop ℕ∞)))
+      (by first | exact le_of_eq (Nat.cast_succ N).symm | (push_cast; exact le_rfl) | norm_cast)
+    have h3 := h2.clm_apply (contDiff_const (c := (1 : ℝ)))
+    simp only [iteratedDeriv_succ]
+    exact h3
+
+theorem q7n1_coeff_continuous (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => G ((p.1 : ℂ) * I) p.2)) (m : ℕ) :
+    Continuous ((fun s => iteratedDeriv m (fun z => G z s) 0)) := by
+  have hR := q7n1_param_iteratedDeriv_contDiff (fun p : ℝ × Space => G ((p.1 : ℂ) * I) p.2) hS m
+  have hRc : Continuous (fun s : Space => iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0) :=
+    hR.continuous.comp (continuous_const.prodMk continuous_id)
+  have hkey : ∀ s, iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0 = I ^ m * (iteratedDeriv m (fun z => G z s) 0) := by
+    intro s
+    have hgI : Differentiable ℂ (fun z => G (z * I) s) := (hG s).comp (differentiable_id.mul_const I)
+    have h1 : iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0
+        = iteratedDeriv m (fun z => G (z * I) s) ((0 : ℝ) : ℂ) :=
+      congrFun (q7n1_iteratedDeriv_ofReal_entire (fun z => G (z * I) s) hgI m) 0
+    have h2 : iteratedDeriv m (fun x => G (I * x) s) 0 = I ^ m * iteratedDeriv m (fun z => G z s) (I * 0) :=
+      congrFun (iteratedDeriv_comp_const_mul (f := fun z => G z s) ((hG s).contDiff) I) 0
+    have hfun : (fun z : ℂ => G (z * I) s) = fun x => G (I * x) s := by
+      funext z; rw [mul_comm]
+    rw [h1, Complex.ofReal_zero, hfun, h2, mul_zero]
+    rfl
+  have hI : (I ^ m : ℂ) ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
+  have heq : (iteratedDeriv m (fun z => G z =) 0) fun s => (I ^ m)⁻¹ * iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0 := by
+    funext s
+    rw [hkey s, ← mul_assoc, inv_mul_cancel₀ hI, one_mul]
+  rw [heq]
+  exact continuous_const.mul hRc
+
+theorem q7n1_goodSet_cover (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s)) (ρ : ℝ) (hρ : 0 < ρ) :
+    (⋃ N : ℕ, ({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / ρ ^ m})) = univ := by
+  refine eq_univ_of_forall fun s => ?_
+  obtain ⟨C, hC⟩ := (isCompact_sphere (0 : ℂ) ρ).exists_bound_of_continuousOn
+    (hG s).continuous.continuousOn
+  obtain ⟨N, hN⟩ := exists_nat_ge C
+  refine mem_iUnion.2 ⟨N, fun m => ?_⟩
+  have hρm : (0 : ℝ) < ρ ^ m := pow_pos hρ m
+  have hf : (0 : ℝ) ≤ (m ! : ℝ) := by positivity
+  calc ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ (m ! : ℝ) * C / ρ ^ m :=
+        Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le m hρ (hG s).diffContOnCl hC
+    _ ≤ (m ! : ℝ) * N / ρ ^ m := by
+        apply div_le_div_of_nonneg_right _ hρm.le
+        exact mul_le_mul_of_nonneg_left hN hf
+    _ = N * (m ! : ℝ) / ρ ^ m := by ring
+
+theorem q7n1_goodSet_closed (G : ℂ → Space → ℂ) (hc : ∀ m, Continuous ((fun s => iteratedDeriv m (fun z => G z s) 0))) (ρ : ℝ) (N : ℕ) :
+    IsClosed (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / ρ ^ m})) := by
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun m => isClosed_le (hc m).norm continuous_const
+
+theorem q7n1_good_dense (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => G ((p.1 : ℂ) * I) p.2)) (ρ : ℝ) (hρ : 0 < ρ) :
+    Dense (⋃ N : ℕ, interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / ρ ^ m}))) :=
+  dense_iUnion_interior_of_closed (fun N => q7n1_goodSet_closed G (q7n1_coeff_continuous G hG hS) ρ N)
+    (q7n1_goodSet_cover G hG ρ hρ)
+
+theorem q7n1_bound_on_good (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s)) (ρ : ℝ) (hρ : 0 < ρ)
+    (N : ℕ) (s : Space) (hs : s ∈ ({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / ρ ^ m})) (z : ℂ) (hz : ‖z‖ ≤ ρ / 2) : ‖G z s‖ ≤ 2 * N := by
+  have hterm : ∀ m : ℕ, ‖(m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z s) 0) * (z - 0) ^ m‖ ≤ (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+    intro m
+    rw [sub_zero, norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_natCast]
+    have hfp : (0 : ℝ) < (m ! : ℝ) := by exact_mod_cast Nat.factorial_pos m
+    have hρm : (0 : ℝ) < ρ ^ m := pow_pos hρ m
+    have hzm : ‖z‖ ^ m ≤ (ρ / 2) ^ m := pow_le_pow_left₀ (norm_nonneg z) hz m
+    have hcm : ‖(iteratedDeriv m (fun z => G z s) 0)‖ ≤ N * (m ! : ℝ) / ρ ^ m := hs m
+    have hNn : (0 : ℝ) ≤ N * (m ! : ℝ) / ρ ^ m := by positivity
+    calc (m ! : ℝ)⁻¹ * ‖(iteratedDeriv m (fun z => G z s) 0)‖ * ‖z‖ ^ m
+        ≤ (m ! : ℝ)⁻¹ * (N * (m ! : ℝ) / ρ ^ m) * (ρ / 2) ^ m := by
+          apply mul_le_mul (mul_le_mul_of_nonneg_left hcm (by positivity)) hzm (by positivity)
+          positivity
+      _ = (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+          rw [div_pow, one_div_pow]
+          field_simp
+  have hsum : Summable (fun m : ℕ => (N : ℝ) * ((1 : ℝ) / 2) ^ m) := summable_geometric_two.mul_left _
+  have hsn : Summable (fun m : ℕ => ‖(m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z s) 0) * (z - 0) ^ m‖) :=
+    hsum.of_nonneg_of_le (fun _ => norm_nonneg _) hterm
+  calc ‖G z s‖ = ‖∑' m : ℕ, (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z s) 0) * (z - 0) ^ m‖ := by
+        rw [q7n1_slice_taylor G hG z s]
+    _ ≤ ∑' m : ℕ, ‖(m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z s) 0) * (z - 0) ^ m‖ := norm_tsum_le_tsum_norm hsn
+    _ ≤ ∑' m : ℕ, (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+        first
+          | exact hsn.tsum_le_tsum hterm hsum
+          | exact tsum_le_tsum hterm hsn hsum
+    _ = 2 * N := by rw [tsum_mul_left, tsum_geometric_two]; ring
+
+theorem q7n1_real_slice_measurable (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => G ((p.1 : ℂ) * I) p.2)) :
+    Measurable (fun p : ℝ × Space => G (p.1 : ℂ) p.2) := by
+  have hc := q7n1_coeff_continuous G hG hS
+  refine measurable_of_tendsto_metrizable
+    (f := fun M (p : ℝ × Space) => ∑ m ∈ Finset.range M, (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z p.2) 0) * ((p.1 : ℂ) - 0) ^ m)
+    (fun M => ?_) ?_
+  · apply Continuous.measurable
+    exact continuous_finsetSum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
+      (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)
+  · rw [tendsto_pi_nhds]
+    intro p
+    have hs : HasSum (fun m : ℕ => (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z p.2) 0) * ((p.1 : ℂ) - 0) ^ m) (G (p.1 : ℂ) p.2) := by
+      have h0 := Complex.hasSum_taylorSeries_of_entire (hG p.2) 0 (p.1 : ℂ)
+      simp only [smul_eq_mul] at h0
+      have hterms : (fun m : ℕ => (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z p.2) 0) * ((p.1 : ℂ) - 0) ^ m)
+          = fun n : ℕ => (n ! : ℂ)⁻¹ * (((p.1 : ℂ) - 0) ^ n * iteratedDeriv n (fun z => G z p.2) 0) := by
+        funext m
+        ring
+      rw [hterms]
+      exact h0
+    exact hs.tendsto_sum_nat
+
+theorem q7n1_zero_ae_of_tests (f : ℝ × Space → ℂ) (U : Set (ℝ × Space)) (hU : IsOpen U)
+    (hf : LocallyIntegrableOn f U volume)
+    (h : ∀ g : ℝ × Space → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ U → ∫ p, g p • f p = 0) :
+    ∀ᵐ p ∂volume, p ∈ U → f p = 0 := by
+  first
+    | exact hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero hf h
+    | exact IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero hU hf h
+    | exact ae_eq_zero_of_integral_contDiff_smul_eq_zero hU hf h
+
+theorem q7n1_slice_zero_of_interval (g : ℂ → ℂ) (hg : Differentiable ℂ g) (a b : ℝ) (hab : a < b)
+    (h : ∀ t : ℝ, a < t → t < b → g t = 0) : g = 0 := by
+  have hA : AnalyticOnNhd ℂ g univ := fun z _ => hg.analyticAt z
+  have hmid : ((a + b) / 2 : ℝ) ∈ Ioo a b := ⟨by linarith, by linarith⟩
+  set c : ℂ := (((a + b) / 2 : ℝ) : ℂ)
+  have hfreq : ∃ᶠ z in 𝓝[≠] c, g z = 0 := by
+    have hT : Tendsto (fun x : ℝ => (x : ℂ)) (𝓝[≠] ((a + b) / 2)) (𝓝[≠] c) := by
+      apply tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within
+      · exact (Complex.continuous_ofReal.tendsto _).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with x hx
+        first
+          | (simp only [mem_compl_iff, mem_singleton_iff] at hx ⊢
+             exact fun h' => hx (Complex.ofReal_injective h'))
+          | simpa [c] using hx
+    apply hT.frequently
+    have hev : ∀ᶠ x : ℝ in 𝓝[≠] ((a + b) / 2 : ℝ), g (x : ℂ) = 0 := by
+      have hm : Ioo a b ∈ 𝓝[≠] ((a + b) / 2 : ℝ) := nhdsWithin_le_nhds (Ioo_mem_nhds hmid.1 hmid.2)
+      filter_upwards [hm] with x hx using h x hx.1 hx.2
+    exact hev.frequently
+  funext z
+  exact hA.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ (mem_univ c) hfreq
+    (mem_univ z)
+
+theorem q7n1_n1_unique_of_dense (F F' : ℂ → Space → ℂ)
+    (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => F ((p.1 : ℂ) * I) p.2))
+    (hS' : ContDiff ℝ ∞ (fun p : ℝ × Space => F' ((p.1 : ℂ) * I) p.2))
+    (D : Set Space) (hD : Dense D)
+    (h : ∀ s ∈ D, ∃ a b : ℝ, a < b ∧ ∀ t : ℝ, a < t → t < b → F t s = F' t s) : F = F' := by
+  have hDz : ∀ s ∈ D, ∀ z, F z s = F' z s := by
+    intro s hs z
+    obtain ⟨a, b, hab, hz⟩ := h s hs
+    have hd : Differentiable ℂ (fun z => F z s - F' z s) := (hF s).sub (hF' s)
+    have h0 := q7n1_slice_zero_of_interval (fun z => F z s - F' z s) hd a b hab
+      (fun t h1 h2 => by simp only [hz t h1 h2, sub_self])
+    have h1 := congrFun h0 z
+    simpa [sub_eq_zero] using h1
+  have himag : ∀ (t : ℝ) (s : Space), F ((t : ℂ) * I) s = F' ((t : ℂ) * I) s := by
+    intro t
+    have hc : Continuous (fun s : Space => F ((t : ℂ) * I) s) :=
+      hS.continuous.comp (continuous_const.prodMk continuous_id)
+    have hc' : Continuous (fun s : Space => F' ((t : ℂ) * I) s) :=
+      hS'.continuous.comp (continuous_const.prodMk continuous_id)
+    intro s
+    exact congrFun (Continuous.ext_on hD hc hc' (fun s hs => hDz s hs _)) s
+  funext w s
+  have hA : Differentiable ℂ (fun z => F (z * I) s) := (hF s).comp (differentiable_id.mul_const I)
+  have hB : Differentiable ℂ (fun z => F' (z * I) s) := (hF' s).comp (differentiable_id.mul_const I)
+  have hd : Differentiable ℂ (fun z => F (z * I) s - F' (z * I) s) := hA.sub hB
+  have h0 := q7n1_slice_zero_of_interval (fun z => F (z * I) s - F' (z * I) s) hd 0 1 one_pos
+    (fun t _ _ => by simp only [himag t s, sub_self])
+  have h1 := congrFun h0 (-(w * I))
+  have hw : -(w * I) * I = w := by
+    first
+      | rw [neg_mul, mul_assoc, Complex.I_mul_I, mul_neg_one, neg_neg]
+      | (ring_nf; simp [Complex.I_sq])
+  simp only [Pi.zero_apply, sub_eq_zero, hw] at h1
+  exact h1
+
+theorem q7n1_term_le (G : ℂ → Space → ℂ) (ρ : ℝ) (hρ : 0 < ρ) (N : ℕ) (s : Space) (hs : s ∈ ({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / ρ ^ m}))
+    (z : ℂ) (hz : ‖z‖ ≤ ρ / 2) (m : ℕ) :
+    ‖(m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z s) 0) * (z - 0) ^ m‖ ≤ (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+  rw [sub_zero, norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_natCast]
+  have hfp : (0 : ℝ) < (m ! : ℝ) := by exact_mod_cast Nat.factorial_pos m
+  have hρm : (0 : ℝ) < ρ ^ m := pow_pos hρ m
+  have hzm : ‖z‖ ^ m ≤ (ρ / 2) ^ m := pow_le_pow_left₀ (norm_nonneg z) hz m
+  have hcm : ‖(iteratedDeriv m (fun z => G z s) 0)‖ ≤ N * (m ! : ℝ) / ρ ^ m := hs m
+  have hNn : (0 : ℝ) ≤ N * (m ! : ℝ) / ρ ^ m := by positivity
+  calc (m ! : ℝ)⁻¹ * ‖(iteratedDeriv m (fun z => G z s) 0)‖ * ‖z‖ ^ m
+      ≤ (m ! : ℝ)⁻¹ * (N * (m ! : ℝ) / ρ ^ m) * (ρ / 2) ^ m := by
+        apply mul_le_mul (mul_le_mul_of_nonneg_left hcm (by positivity)) hzm (by positivity)
+        positivity
+    _ = (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+        rw [div_pow, one_div_pow]
+        field_simp
+
+theorem q7n1_cont_on_good (G : ℂ → Space → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => G ((p.1 : ℂ) * I) p.2)) (N : ℕ) :
+    ContinuousOn (fun p : ℝ × Space => G (p.1 : ℂ) p.2) (Ioo (-1 : ℝ) 1 ×ˢ ({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) := by
+  have hc := q7n1_coeff_continuous G hG hS
+  have hu : Summable (fun m : ℕ => (N : ℝ) * ((1 : ℝ) / 2) ^ m) := summable_geometric_two.mul_left _
+  have hb : ∀ (m : ℕ) (p : ℝ × Space), p ∈ Ioo (-1 : ℝ) 1 ×ˢ ({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m}) →
+      ‖(m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z p.2) 0) * ((p.1 : ℂ) - 0) ^ m‖ ≤ (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+    intro m p hp
+    have ha : |p.1| < 1 := abs_lt.2 ⟨hp.1.1, hp.1.2⟩
+    have hz : ‖(p.1 : ℂ)‖ ≤ 2 / 2 := by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+      first | linarith | (norm_num; linarith)
+    exact q7n1_term_le G 2 two_pos N p.2 hp.2 (p.1 : ℂ) hz m
+  have hT := tendstoUniformlyOn_tsum_nat
+    (f := fun (m : ℕ) (p : ℝ × Space) => (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z p.2) 0) * ((p.1 : ℂ) - 0) ^ m) hu hb
+  have hpc : ∀ M : ℕ, ContinuousOn
+      (fun p : ℝ × Space => ∑ m ∈ Finset.range M, (m ! : ℂ)⁻¹ * (iteratedDeriv m (fun z => G z p.2) 0) * ((p.1 : ℂ) - 0) ^ m)
+      (Ioo (-1 : ℝ) 1 ×ˢ ({s : Space | ∀ m, ‖iteratedDeriv m (fun z => G z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) := fun M =>
+    (continuous_finsetSum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
+      (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)).continuousOn
+  have hcont := hT.continuousOn (Filter.Eventually.of_forall hpc).frequently
+  refine hcont.congr fun p _ => ?_
+  exact (q7n1_slice_taylor G hG (p.1 : ℂ) p.2).symm
+
+theorem q7n1_integrable_mul_of_tsupport (f : ℝ × Space → ℂ) (U : Set (ℝ × Space)) (hf : ContinuousOn f U)
+    (g : ℝ × Space → ℂ) (hg : Continuous g) (hgc : HasCompactSupport g) (hsub : tsupport g ⊆ U) :
+    Integrable (fun p => f p * g p) := by
+  have h1 : IntegrableOn (fun p => f p * g p) (tsupport g) :=
+    ((hf.mono hsub).mul hg.continuousOn).integrableOn_compact hgc
+  refine (integrableOn_iff_integrable_of_support_subset ?_).1 h1
+  exact fun p hp => subset_tsupport g (fun h0 => hp (by simp only [h0, mul_zero]))
+
+theorem q7n1_n1_dense_agree (F F' : ℂ → Space → ℂ)
+    (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => F ((p.1 : ℂ) * I) p.2))
+    (hS' : ContDiff ℝ ∞ (fun p : ℝ × Space => F' ((p.1 : ℂ) * I) p.2))
+    (h : ∀ g : ℝ × Space → ℂ, ContDiff ℝ ∞ g → HasCompactSupport g →
+      ∫ p, F (p.1 : ℂ) p.2 * g p = ∫ p, F' (p.1 : ℂ) p.2 * g p) :
+    ∃ D : Set Space, Dense D ∧ ∀ s ∈ D, ∃ a b : ℝ, a < b ∧ ∀ t : ℝ, a < t → t < b → F t s = F' t s := by
+  have hW1o : IsOpen (⋃ N : ℕ, interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m}))) := isOpen_iUnion fun _ => isOpen_interior
+  refine ⟨(⋃ N : ℕ, interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m}))) ∩ (⋃ N : ℕ, interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m}))),
+    (q7n1_good_dense F hF hS 2 two_pos).inter_of_isOpen_left (q7n1_good_dense F' hF' hS' 2 two_pos) hW1o, ?_⟩
+  rintro s ⟨hs1, hs2⟩
+  obtain ⟨N, hN⟩ := mem_iUnion.1 hs1
+  obtain ⟨N', hN'⟩ := mem_iUnion.1 hs2
+  have hUo : IsOpen (Ioo (-1 : ℝ) 1 ×ˢ (interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) ∩ interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N' * (m ! : ℝ) / 2 ^ m})))) :=
+    isOpen_Ioo.prod (isOpen_interior.inter isOpen_interior)
+  have hcF : ContinuousOn (fun p : ℝ × Space => F (p.1 : ℂ) p.2)
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) ∩ interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N' * (m ! : ℝ) / 2 ^ m})))) :=
+    (q7n1_cont_on_good F hF hS N).mono (prod_mono subset_rfl (fun x hx => interior_subset hx.1))
+  have hcF' : ContinuousOn (fun p : ℝ × Space => F' (p.1 : ℂ) p.2)
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) ∩ interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N' * (m ! : ℝ) / 2 ^ m})))) :=
+    (q7n1_cont_on_good F' hF' hS' N').mono (prod_mono subset_rfl (fun x hx => interior_subset hx.2))
+  have hcf : ContinuousOn (fun p : ℝ × Space => F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2)
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) ∩ interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N' * (m ! : ℝ) / 2 ^ m})))) := hcF.sub hcF'
+  have hae := q7n1_zero_ae_of_tests (fun p : ℝ × Space => F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2) _ hUo
+    (hcf.locallyIntegrableOn hUo.measurableSet) (by
+      intro g hg hgc hsub
+      have hgcd : ContDiff ℝ ∞ (fun p => ((g p : ℝ) : ℂ)) := by
+        first
+          | exact Complex.ofRealCLM.contDiff.comp hg
+          | fun_prop
+      have hgcc : HasCompactSupport (fun p => ((g p : ℝ) : ℂ)) := hgc.comp_left Complex.ofReal_zero
+      have hts : tsupport (fun p => ((g p : ℝ) : ℂ)) ⊆ _ :=
+        (tsupport_comp_subset Complex.ofReal_zero g).trans hsub
+      have i1 := q7n1_integrable_mul_of_tsupport _ _ hcF _ hgcd.continuous hgcc hts
+      have i2 := q7n1_integrable_mul_of_tsupport _ _ hcF' _ hgcd.continuous hgcc hts
+      have heq := h _ hgcd hgcc
+      have hfun : (fun p : ℝ × Space => g p • (F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2))
+          = fun p => F (p.1 : ℂ) p.2 * ((g p : ℝ) : ℂ) - F' (p.1 : ℂ) p.2 * ((g p : ℝ) : ℂ) := by
+        funext p
+        rw [Complex.real_smul]
+        ring
+      rw [hfun, integral_sub i1 i2, heq, sub_self])
+  have hz : EqOn (fun p : ℝ × Space => F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2) 0
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) ∩ interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N' * (m ! : ℝ) / 2 ^ m})))) := by
+    first
+      | exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hUo.measurableSet).2 hae) hUo hcf
+          continuousOn_const
+  refine ⟨-1, 1, by norm_num, fun t ht1 ht2 => ?_⟩
+  have h1 := hz (show ((t, s) : ℝ × Space) ∈ Ioo (-1 : ℝ) 1 ×ˢ (interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F z s) 0‖ ≤ N * (m ! : ℝ) / 2 ^ m})) ∩
+    interior (({s : Space | ∀ m, ‖iteratedDeriv m (fun z => F' z s) 0‖ ≤ N' * (m ! : ℝ) / 2 ^ m}))) from ⟨⟨ht1, ht2⟩, hN, hN'⟩)
+  simpa [sub_eq_zero] using h1
+
+theorem q7n1_n1_unique (F F' : ℂ → Space → ℂ)
+    (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × Space => F ((p.1 : ℂ) * I) p.2))
+    (hS' : ContDiff ℝ ∞ (fun p : ℝ × Space => F' ((p.1 : ℂ) * I) p.2))
+    (h : ∀ g : ℝ × Space → ℂ, ContDiff ℝ ∞ g → HasCompactSupport g →
+      ∫ p, F (p.1 : ℂ) p.2 * g p = ∫ p, F' (p.1 : ℂ) p.2 * g p) :
+    F = F' := by
+  obtain ⟨D, hD, hDa⟩ := q7n1_n1_dense_agree F F' hF hF' hS hS' h
+  exact q7n1_n1_unique_of_dense F F' hF hF' hS hS' D hD hDa
+
+/-- Q7 conclusion for n = 1: two reconstructed hierarchies with the same one-point Wightman data
+have the same analytic continuation, as a function of complex time and space. -/
+theorem q7_n1_continuation_eq {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
+    (hR : T.Reconstructed) (hR' : T'.Reconstructed) (v : Fin 1 → T.Tag) (v' : Fin 1 → T'.Tag)
+    (hW : ∀ tests : Fin 1 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    (fun (z : ℂ) (s : Space) => T.continuation v (fun _ => z) (fun _ => s)) =
+      (fun (z : ℂ) (s : Space) => T'.continuation v' (fun _ => z) (fun _ => s)) :=
+  q7n1_n1_unique (fun (z : ℂ) (s : Space) => T.continuation v (fun _ => z) (fun _ => s))
+    (fun (z : ℂ) (s : Space) => T'.continuation v' (fun _ => z) (fun _ => s))
+    (fun s => q7_entire_slice T hR v s) (fun s => q7_entire_slice T' hR' v' s)
+    (q7_smooth_slice T hR v) (q7_smooth_slice T' hR' v')
+    (fun g0 hg hc => q7_n1_smeared T T' hR hR' v v' hW g0 hg hc)
+
+end Q7N1
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
