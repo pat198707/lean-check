@@ -964,4 +964,77 @@ theorem q8_complexShift_im (r : ℝ) (x : Hierarchy.OPEPoints 2) :
 
 end Q8D1
 
+/-! ### Q8 (Session 33), step S5: Euclidean vanishing ⇒ vanishing on the whole n = 2 tube,
+via two ONE-variable identity theorems in the shear coordinates (no several-variable identity
+theorem needed). -/
+section Q8S5
+open Filter Topology
+
+theorem q8_freq_vertical (f : ℂ → ℂ) (c : ℂ)
+    (h : ∀ ρ : ℝ, 0 < ρ → ρ < 1 → f (c + (ρ : ℂ) * Complex.I) = 0) :
+    ∃ᶠ z in 𝓝[≠] c, f z = 0 := by
+  have h1 : Tendsto (fun n : ℕ => (1 : ℝ) / n) atTop (𝓝 0) :=
+    tendsto_const_div_atTop_nhds_zero_nat 1
+  have h3 : Tendsto (fun n : ℕ => c + (((1 : ℝ) / n : ℝ) : ℂ) * Complex.I) atTop
+      (𝓝 (c + ((0 : ℝ) : ℂ) * Complex.I)) :=
+    (((Complex.continuous_ofReal.tendsto 0).comp h1).mul_const Complex.I).const_add c
+  have ht : Tendsto (fun n : ℕ => c + (((1 : ℝ) / n : ℝ) : ℂ) * Complex.I) atTop (𝓝[≠] c) := by
+    apply tendsto_nhdsWithin_iff.2
+    constructor
+    · convert h3 using 2
+      simp
+    · refine eventually_atTop.2 ⟨1, fun n hn => ?_⟩
+      show c + (((1 : ℝ) / n : ℝ) : ℂ) * Complex.I ≠ c
+      intro heq
+      have h0 : (((1 : ℝ) / n : ℝ) : ℂ) * Complex.I = 0 := by linear_combination heq
+      have hn' : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+      have hpos : (0 : ℝ) < 1 / n := div_pos one_pos hn'
+      rcases mul_eq_zero.1 h0 with h | h
+      · exact absurd (Complex.ofReal_eq_zero.1 h) hpos.ne'
+      · exact Complex.I_ne_zero h
+  refine ht.frequently (Eventually.frequently (eventually_atTop.2 ⟨2, fun n hn => ?_⟩))
+  show f (c + (((1 : ℝ) / n : ℝ) : ℂ) * Complex.I) = 0
+  have hn' : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  exact h _ (div_pos one_pos hn') ((div_lt_one hn').2 (by exact_mod_cast (by omega : 1 < n)))
+
+/-- S5: a function holomorphic on `orderedTube 2` that vanishes at all purely imaginary
+(Euclidean) ordered points vanishes on the whole tube (stated in shear coordinates
+z = (ζ - w, ζ + w); Euclidean points are exactly ζ, w ∈ iℝ, Im w > 0). -/
+theorem q8_tube_zero (H : (Fin 2 → ℂ) → ℂ) (hH : DifferentiableOn ℂ H (Hierarchy.orderedTube 2))
+    (h0 : ∀ ζ w : ℂ, ζ.re = 0 → w.re = 0 → 0 < w.im →
+      H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) = 0) :
+    ∀ ζ w : ℂ, 0 < w.im → H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) = 0 := by
+  -- Step A: for imaginary `w`, the entire function of `ζ` vanishes on `iℝ`, hence everywhere.
+  have hA : ∀ w : ℂ, w.re = 0 → 0 < w.im → ∀ ζ : ℂ,
+      H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) = 0 := by
+    intro w hwre hwim
+    have hd : DifferentiableOn ℂ
+        (fun ζ : ℂ => H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)) Set.univ :=
+      hH.comp (q8_shear_differentiable_zeta w).differentiableOn
+        (fun ζ _ => q8_mem_orderedTube2 ζ w hwim)
+    have hfreq : ∃ᶠ z in 𝓝[≠] (0 : ℂ),
+        (fun ζ : ℂ => H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)) z = 0 :=
+      q8_freq_vertical _ 0 (fun ρ _ _ => h0 _ w (by simp) hwre hwim)
+    have hEq := (hd.analyticOnNhd isOpen_univ).eqOn_zero_of_preconnected_of_frequently_eq_zero
+      isPreconnected_univ (Set.mem_univ 0) hfreq
+    intro ζ
+    exact hEq (Set.mem_univ ζ)
+  -- Step B: for fixed `ζ`, the function of `w` on the upper half plane vanishes on `i(1, 2)`.
+  intro ζ w hw
+  have hU : IsOpen {w : ℂ | 0 < w.im} := isOpen_lt continuous_const Complex.continuous_im
+  have hd : DifferentiableOn ℂ
+      (fun w : ℂ => H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)) {w : ℂ | 0 < w.im} :=
+    hH.comp (q8_shear_differentiable_w ζ).differentiableOn
+      (fun w hw => q8_mem_orderedTube2 ζ w hw)
+  have hfreq : ∃ᶠ z in 𝓝[≠] Complex.I,
+      (fun w : ℂ => H (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)) z = 0 := by
+    refine q8_freq_vertical _ Complex.I (fun ρ hρ _ => hA _ ?_ ?_ ζ)
+    · simp
+    · simp <;> linarith
+  have hEq := (hd.analyticOnNhd hU).eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (Complex.convex_halfSpace_im_gt 0).isPreconnected (by simp) hfreq
+  exact hEq hw
+
+end Q8S5
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
