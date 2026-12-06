@@ -1160,4 +1160,40 @@ theorem q8_boundary_diff_integrand {g : GaugeGroup} {C : WilsonFamily g} (T : Hi
 
 end Q8S2
 
+/-! Session 35: S4′ core. An entire function vanishing at almost every real point vanishes
+everywhere; and the Fubini glue: a.e. (s, a) ⇒ a.e. s, all z. -/
+section Q8S4p
+open Filter Topology MeasureTheory
+
+theorem q8_entire_zero_of_ae_real (f : ℂ → ℂ) (hf : Differentiable ℂ f)
+    (h : ∀ᵐ a : ℝ, f a = 0) : ∀ z, f z = 0 := by
+  have hc : Continuous (fun a : ℝ => f a) := hf.continuous.comp Complex.continuous_ofReal
+  have hE := (hc.ae_eq_iff_eq volume continuous_const).1 h
+  have hreal : ∀ a : ℝ, f a = 0 := fun a => congrFun hE a
+  have hfreq : ∃ᶠ z in 𝓝[≠] (0 : ℂ), f z = 0 := by
+    have h0 : Tendsto (fun k : ℕ => (1 : ℂ) / ((k : ℂ) + 1)) atTop (𝓝 0) :=
+      tendsto_one_div_add_atTop_nhds_zero_nat
+    have hne : ∀ k : ℕ, (1 : ℂ) / ((k : ℂ) + 1) ≠ 0 := by
+      intro k
+      have : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
+      exact one_div_ne_zero this
+    have ht : Tendsto (fun k : ℕ => (1 : ℂ) / ((k : ℂ) + 1)) atTop (𝓝[≠] 0) :=
+      tendsto_nhdsWithin_iff.2 ⟨h0, Eventually.of_forall fun k => hne k⟩
+    refine ht.frequently (Frequently.of_forall fun k => ?_)
+    have hk : (1 : ℂ) / ((k : ℂ) + 1) = (((1 : ℝ) / ((k : ℝ) + 1) : ℝ) : ℂ) := by first | (push_cast; done) | (push_cast; ring) | simp
+    rw [hk]
+    exact hreal _
+  have hEq := (hf.differentiableOn.analyticOnNhd isOpen_univ).eqOn_zero_of_preconnected_of_frequently_eq_zero
+    isPreconnected_univ (Set.mem_univ 0) hfreq
+  exact fun z => hEq (Set.mem_univ z)
+
+theorem q8_entire_zero_ae_param {S : Type*} [MeasurableSpace S] (μ : Measure S)
+    (G : ℂ → S → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
+    (h : ∀ᵐ p ∂(μ.prod (volume : Measure ℝ)), G (p.2 : ℂ) p.1 = 0) :
+    ∀ᵐ s ∂μ, ∀ z, G z s = 0 := by
+  filter_upwards [Measure.ae_ae_of_ae_prod h] with s hs
+  exact q8_entire_zero_of_ae_real (fun z => G z s) (hG s) hs
+
+end Q8S4p
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
