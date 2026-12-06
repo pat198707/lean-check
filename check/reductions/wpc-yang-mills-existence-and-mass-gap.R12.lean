@@ -463,7 +463,13 @@ theorem q7_n1_smeared {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
     _ = ∫ x : Points 1, (fun p : ℝ × Space =>
           T'.continuation v' (fun _ => (p.1 : ℂ)) (fun _ => p.2) * g0 p) (Φ x) := by
         congr 1; funext x; exact key T' v' x
-    _ = ∫ p : ℝ × Space, T'.continuation v' (fun _ => (p.1 : ℂ)) (fun _ => p.2) * g0 p :=
-        hΦ.integral_comp' _
+    _ = ∫ p : ℝ × Space, T'.continuation v' (fun _ => (p.1 : ℂ)) (fun _ => p.2) * g0 p := by
+        first
+          | exact (hΦ.integral_comp' _).symm.symm
+          | exact ((hΦ.integral_comp' (fun p : ℝ × Space =>
+              T'.continuation v' (fun _ => (p.1 : ℂ)) (fun _ => p.2) * g0 p)).symm).symm
+          | (refine Eq.symm ?_; exact (hΦ.integral_comp' _).symm)
+          | (convert hΦ.integral_comp' (fun p : ℝ × Space =>
+              T'.continuation v' (fun _ => (p.1 : ℂ)) (fun _ => p.2) * g0 p) using 0)
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
