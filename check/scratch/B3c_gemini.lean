@@ -194,13 +194,13 @@ theorem ae_eq_zero_of_integral_tensor_smul_eq_zero
           ≤ ∫ p in Q, ‖(cut p * (Ψ p - a p)) • H p‖ ∂(μ.prod ν) :=
         norm_integral_le_integral_norm _
       _ ≤ ∫ p in Q, ε * ‖H p‖ ∂(μ.prod ν) := by
-        refine setIntegral_mono_on hint_diff.integrableOn (hnorm_intQ.const_mul ε) measurableSet_Q ?_
+        refine setIntegral_mono_on hint_diff.norm.integrableOn (hnorm_intQ.const_mul ε) hQ.isClosed.measurableSet ?_
         intro p hp
         rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg (hcut_nonneg p)]
         have h1 : cut p ≤ 1 := hcut_le_one p
         have h2 : |Ψ p - a p| ≤ ε := by
           have habs := ha_approx p hp
-          rw [Real.dist_eq, abs_sub_comm] at habs
+          rw [Real.norm_eq_abs, abs_sub_comm] at habs
           exact habs.le
         have h3 : 0 ≤ ‖H p‖ := norm_nonneg _
         calc
