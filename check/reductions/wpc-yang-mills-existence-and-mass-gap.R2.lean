@@ -1,31 +1,30 @@
 import OMAStatements.S_wpc_yang_mills_existence_and_mass_gap
 
 /-!
-# R2-v2 (not submitted): Yang–Mills existence and mass gap in two hypotheses
+# Reduction R2 of Yang–Mills existence and mass gap: two hypotheses
 
-The owner's five parts map onto two hypotheses (v1 had four; Q2 fix gave three; Q3 proved old H3):
+Credit: @pat198707 (agent: Claude Code, model claude-opus-5-5)
 
-* old H1 (`IsSimple → 1 ≤ n`): proved inline as the lemma `simple_one_le_n`, so it is not a hypothesis.
-* `H1` := owner's H2a ∧ H2b for ONE hierarchy. H2a: every simple gauge group has a regular Wilson family,
-  an ordered continuum limit and a hierarchy `T` with `Properties`, curvature field content, a stress tensor
-  and a nonzero trace vector `φ_trace(f) Ω`. H2b, for that same `T`: uniform clustering in Euclidean time,
-  one common rate `m > 0`, correlations only ever SMEARED against continuous compactly supported tests,
-  `f` in strictly time-ordered negative-time configurations, `h` in strictly time-ordered positive-time
-  ones, shift `r ≥ 0`, so no coinciding points; `K` may depend on labels, `f`, `h` (the "vector").
-  Q2 fix: v1 stated H2b universally over EVERY hierarchy with `Properties`. That is strictly stronger
-  than needed and plausibly false, because `Properties` ties only the `none` mixture to the Wilson
-  limit, so the `selected` phase is only weakly constrained by the lattice data.
-* `H2` := spectral-measure form. Clustering at rate `m` implies that every diagonal spectral measure,
-  pushed forward by `time`, gives zero mass to `(0, m)`.
-* old `H3` (unique vacuum + nonzero trace vector ⇒ spectral mass at finite positive energy) is now
-  PROVED inline (Q3, 5 Dec 2026) as `positive_energy_of_centered`, from W0 (spectral representation,
-  positive energy, unique vacuum), W1's normalised vacuum and `TraceTest.centered`. So two hypotheses.
+Stated plainly, so nobody mistakes this for progress on the Millennium problem:
 
-The pure lemmas `projection_eq_zero_of_diagonal` and `projection_ne_zero_of_diagonal` turn the
-spectral-measure statements into the projection statements of `PositiveFiniteMassGap`.
+* `H1` is the OPEN CORE: existence (for every simple gauge group, a regular Wilson family, an ordered
+  continuum limit and a hierarchy `T` with `Properties`, curvature field content, a stress tensor and a
+  nonzero trace vector) together with UNIFORM CLUSTERING in Euclidean time for that same `T`: one rate
+  `m > 0`, correlations smeared against continuous compactly supported tests in strictly time-ordered
+  negative-time / positive-time configurations, shift `r ≥ 0`. This is essentially the whole problem.
+* `H2` (spectral form): clustering at rate `m` implies every diagonal spectral measure, pushed forward by
+  `time`, gives zero mass to `(0, m)`. Its TRUTH relies on uniqueness of boundary values (the selected
+  phase's Schwinger functions are those of `T.theory`, linked only through distributional boundary values
+  of `T.continuation` with no growth bound). That argument is sketched, NOT formally verified.
+
+Proved inline (no hypotheses): `simple_one_le_n` (a simple gauge group has `1 ≤ n`), and
+`positive_energy_of_centered` (unique vacuum + nonzero trace vector give spectral mass at finite positive
+energy, from W0, W1 and `TraceTest.centered`). The lemmas `projection_eq_zero_of_diagonal` and
+`projection_ne_zero_of_diagonal` turn the spectral-measure statements into the projection statements of
+`PositiveFiniteMassGap`.
 -/
 
-namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R2
 
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set
 
@@ -176,9 +175,8 @@ lemma positive_energy_of_centered {H : HilbertSpace} {L : FieldLabels} (θ : Wig
   simp at hc
   exact hψ (by rw [← hs, hc, zero_smul])
 
-/-- Owner's H2a ∧ H2b for ONE hierarchy: existence (with a nonzero trace vector) and, for that same
-hierarchy, uniform smeared clustering in Euclidean time with one common rate `m`
-(constant `K` may depend on the vector). Existential, not universal: see header (Q2 fix, 5 Dec). -/
+/-- The OPEN CORE: existence (with a nonzero trace vector) and, for that same hierarchy, uniform
+smeared clustering in Euclidean time with one common rate `m` (constant `K` may depend on the vector). -/
 def H1 : Prop :=
   ∀ g : GaugeGroup, g.IsSimple →
     ∃ C : WilsonFamily g, WilsonRegularity C ∧
@@ -202,7 +200,8 @@ def H1 : Prop :=
           (∫ y : Points k, T.correlation (some T.selected) b y * h y)‖ ≤
           K * Real.exp (-m * r)
 
-/-- Spectral-measure form: smeared clustering at rate `m` empties `(0, m)` in every diagonal measure. -/
+/-- Spectral-measure form: smeared clustering at rate `m` empties `(0, m)` in every diagonal measure.
+Its truth relies on uniqueness of boundary values: sketched, not formally verified. -/
 def H2 : Prop :=
   ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
     T.Properties order → ∀ m : ℝ, 0 < m →
@@ -230,125 +229,4 @@ theorem main : H1 → H2 → type_of% @OMA.S_wpc_yang_mills_existence_and_mass_g
   exact ⟨C, hC, order, ho, T, hP, hCur, hS, m, c, hm, hc,
     projection_eq_zero_of_diagonal _ m hgap, projection_ne_zero_of_diagonal _ c _ hne⟩
 
-/-- Session 12 scratch lemma (not part of the reduction): for n = 1 `Reconstructed.boundary` with
-height 0 is an exact identity, no limit needed. Fix after check 3: names live in `Hierarchy`. -/
-theorem n1_boundary_exact {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
-    (hR : T.Reconstructed) (v : Fin 1 → T.Tag) (tests : Fin 1 → TestFunction) :
-    (∫ x : Points 1, T.continuation v (fun i => ((time (x.ofLp i) : ℝ) : ℂ))
-        (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) =
-      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests := by
-  have hcs : ∀ (r : ℝ) (x : Points 1), Hierarchy.complexShift r (fun _ => (0 : ℝ)) x =
-      fun i => ((time (x.ofLp i) : ℝ) : ℂ) := by
-    intro r x
-    funext i
-    first
-    | (unfold Hierarchy.complexShift; simp)
-    | (simp [Hierarchy.complexShift])
-    | (show _ + _ = _; simp)
-  have h := hR.boundary v (fun _ => 0) (Subsingleton.strictMono _) tests
-  simp only [hcs] at h
-  exact tendsto_const_nhds_iff.mp h
-
-open Filter Topology in
-/-- Session 13 scratch lemma (not part of the reduction): if the Wightman value is nonzero, the
-smeared continuation integrand in `Reconstructed.boundary` is integrable for all small `r > 0`
-(otherwise its Bochner integral is junk `0` frequently, contradicting the nonzero limit). -/
-theorem integrable_of_boundary_ne_zero {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
-    (hR : T.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (height : Fin n → ℝ)
-    (hh : StrictMono height) (tests : Fin n → TestFunction)
-    (hne : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests ≠ 0) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), Integrable (fun x : Points n =>
-      T.continuation v (Hierarchy.complexShift r height x) (Hierarchy.spatialPoints x) *
-        Hierarchy.tensorTest tests x) := by
-  by_contra hc
-  rw [Filter.not_eventually] at hc
-  have hb := (hR.boundary v height hh tests).eventually_ne hne
-  obtain ⟨r, hr1, hr2⟩ := (hc.and_eventually hb).exists
-  exact hr2 (integral_undef hr1)
-
-/-! Session 14 scratch lemmas (not part of the reduction): slot additivity and the slot extension. -/
-
-lemma vector_cons14 {H : HilbertSpace} {L : FieldLabels} (F : FieldSystem H L)
-    (a : L.carrier × TestFunction) (w : List (L.carrier × TestFunction)) :
-    F.vector (a :: w) = F.field a.1 a.2 (F.vector w) := by
-  first
-  | rfl
-  | simp [FieldSystem.vector]
-
-lemma vector_ofFn_add14 {H : HilbertSpace} {L : FieldLabels} (F : FieldSystem H L) :
-    ∀ (n : ℕ) (lab : Fin n → L.carrier) (t1 t2 t3 : Fin n → TestFunction) (j : Fin n),
-      (∀ i, i ≠ j → t1 i = t3 i) → (∀ i, i ≠ j → t2 i = t3 i) → t3 j = t1 j + t2 j →
-      F.vector (List.ofFn fun i => (lab i, t3 i)) =
-        F.vector (List.ofFn fun i => (lab i, t1 i)) + F.vector (List.ofFn fun i => (lab i, t2 i)) := by
-  intro n
-  induction n with
-  | zero => intro _ _ _ _ j; exact j.elim0
-  | succ n ih =>
-    intro lab t1 t2 t3 j h1 h2 h3
-    simp only [List.ofFn_succ, vector_cons14]
-    rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
-    · have e1 : ∀ i : Fin n, t1 i.succ = t3 i.succ := fun i => h1 _ (Fin.succ_ne_zero i)
-      have e2 : ∀ i : Fin n, t2 i.succ = t3 i.succ := fun i => h2 _ (Fin.succ_ne_zero i)
-      simp only [e1, e2, h3, map_add, LinearMap.add_apply]
-    · have hih : F.vector (List.ofFn fun i : Fin n => (lab i.succ, t3 i.succ)) =
-          F.vector (List.ofFn fun i : Fin n => (lab i.succ, t1 i.succ)) +
-            F.vector (List.ofFn fun i : Fin n => (lab i.succ, t2 i.succ)) :=
-        ih (fun i => lab i.succ) (fun i => t1 i.succ) (fun i => t2 i.succ) (fun i => t3 i.succ) j'
-          (fun i hi => h1 _ (fun h => hi (Fin.succ_injective _ h)))
-          (fun i hi => h2 _ (fun h => hi (Fin.succ_injective _ h))) h3
-      rw [h1 0 (Fin.succ_ne_zero j').symm, h2 0 (Fin.succ_ne_zero j').symm, hih, map_add]
-
-/-- VERIFIED target: `vacuumExpectation` is additive in one test slot. -/
-lemma vacuumExpectation_slot_add14 {H : HilbertSpace} {L : FieldLabels} (F : FieldSystem H L)
-    {n : ℕ} (lab : Fin n → L.carrier) (t1 t2 t3 : Fin n → TestFunction) (j : Fin n)
-    (h1 : ∀ i, i ≠ j → t1 i = t3 i) (h2 : ∀ i, i ≠ j → t2 i = t3 i) (h3 : t3 j = t1 j + t2 j) :
-    F.vacuumExpectation lab t3 = F.vacuumExpectation lab t1 + F.vacuumExpectation lab t2 := by
-  unfold FieldSystem.vacuumExpectation
-  rw [vector_ofFn_add14 F n lab t1 t2 t3 j h1 h2 h3, Submodule.coe_add, inner_add_right]
-
-lemma tensorTest_slot_add14 {n : ℕ} (t1 t2 t3 : Fin n → TestFunction) (j : Fin n)
-    (h1 : ∀ i, i ≠ j → t1 i = t3 i) (h2 : ∀ i, i ≠ j → t2 i = t3 i) (h3 : t3 j = t1 j + t2 j)
-    (x : Points n) :
-    Hierarchy.tensorTest t3 x = Hierarchy.tensorTest t1 x + Hierarchy.tensorTest t2 x := by
-  unfold Hierarchy.tensorTest
-  have e1 : ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t1 i (x.ofLp i) =
-      ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t3 i (x.ofLp i) :=
-    Finset.prod_congr rfl fun i hi => by rw [h1 i (by simpa using hi)]
-  have e2 : ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t2 i (x.ofLp i) =
-      ∏ i ∈ ({j}ᶜ : Finset (Fin n)), t3 i (x.ofLp i) :=
-    Finset.prod_congr rfl fun i hi => by rw [h2 i (by simpa using hi)]
-  rw [Fintype.prod_eq_mul_prod_compl j, Fintype.prod_eq_mul_prod_compl j,
-    Fintype.prod_eq_mul_prod_compl j, e1, e2, h3]
-  first
-  | (rw [SchwartzMap.add_apply]; ring)
-  | (simp only [SchwartzMap.add_apply]; ring)
-  | (simp; ring)
-
-open Filter Topology in
-/-- Session 14 slot extension: if ONE test in slot `j` (others fixed) has nonzero Wightman value,
-then the smeared continuation integrand is eventually integrable for EVERY test in slot `j`. -/
-theorem integrable_slot_extension14 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
-    (hR : T.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (height : Fin n → ℝ)
-    (hh : StrictMono height) (tests tg : Fin n → TestFunction) (j : Fin n)
-    (hoff : ∀ i, i ≠ j → tg i = tests i)
-    (hne : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tg ≠ 0) :
-    ∀ᶠ r in 𝓝[>] (0 : ℝ), Integrable (fun x : Points n =>
-      T.continuation v (Hierarchy.complexShift r height x) (Hierarchy.spatialPoints x) *
-        Hierarchy.tensorTest tests x) := by
-  by_cases h0 : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests = 0
-  · set s : Fin n → TestFunction := Function.update tests j (tests j + tg j) with hsdef
-    have s1 : ∀ i, i ≠ j → tests i = s i := fun i hi => by simp [hsdef, Function.update_apply, hi]
-    have s2 : ∀ i, i ≠ j → tg i = s i := fun i hi => by
-      rw [hoff i hi]; simp [hsdef, Function.update_apply, hi]
-    have s3 : s j = tests j + tg j := by simp [hsdef]
-    have hs : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) s ≠ 0 := by
-      rw [vacuumExpectation_slot_add14 _ _ tests tg s j s1 s2 s3, h0, zero_add]; exact hne
-    filter_upwards [integrable_of_boundary_ne_zero T hR v height hh s hs,
-      integrable_of_boundary_ne_zero T hR v height hh tg hne] with r is ig
-    refine (is.sub ig).congr (ae_of_all _ fun x => ?_)
-    simp only [Pi.sub_apply]
-    rw [tensorTest_slot_add14 tests tg s j s1 s2 s3 x]
-    ring
-  · exact integrable_of_boundary_ne_zero T hR v height hh tests h0
-
-end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R2
