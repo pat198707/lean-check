@@ -1,5 +1,5 @@
 import Mathlib
-/-! Q7 step E (Session 30 scratch, NOT a reduction, not submitted): bridge `Points 1` ≃ ℝ × Space.
+/-! Q7 step E (Session 30/31 scratch, NOT a reduction, not submitted): bridge `Points 1` ≃ ℝ × Space.
 Local abbrevs are definitional copies of the statement's `Spacetime`, `Space`, `Points 1`, `time`, `spatial`. -/
 open MeasureTheory
 open scoped ContDiff
@@ -38,13 +38,22 @@ theorem Φ_mp : MeasurePreserving Φ := by
     (MeasurePreserving.id volume).prod (PiLp.volume_preserving_toLp (Fin 3))
   exact h3.comp (h2.comp (h1.comp h0))
 
+theorem hsa3 (i : Fin 3) : (3 : Fin 4).succAbove i = i.castSucc := by
+  first
+    | exact Fin.succAbove_last_apply i
+    | (rw [show (3 : Fin 4) = Fin.last 3 from rfl]; exact Fin.succAbove_last_apply i)
+    | (ext; simp [Fin.succAbove, Fin.lt_def]; omega)
+
 theorem Φ_apply (x : P1) : Φ x = (time4 (x.ofLp 0), spatial4 (x.ofLp 0)) := by
   refine Prod.ext rfl ?_
-  simp [Φ, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr]
   first
-    | (funext i; simp [Fin.removeNth, Fin.succAbove_last])
-    | (congr 1; funext i; simp [Fin.removeNth, Fin.succAbove_last])
-    | rfl
+    | (simp [Φ, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr, Fin.removeNth, hsa3]; done)
+    | (simp [Φ, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr]
+       first
+         | (funext i; simp only [Fin.removeNth]; exact congrArg (x.ofLp 0).ofLp (Fin.succAbove_last_apply i))
+         | (funext i; exact congrArg (x.ofLp 0).ofLp (hsa3 i))
+         | (ext i; simp [Fin.removeNth, hsa3]))
+    | (ext i; simp [Φ, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr, Fin.removeNth, hsa3])
 
 /-- E: integrals over `Points 1` against (time, spatial) of the single point are integrals over ℝ × Space. -/
 theorem integral_P1 (f : ℝ × E3 → ℂ) :
@@ -60,8 +69,18 @@ def ψlin : S4 ≃ₗ[ℝ] ℝ × E3 where
   map_smul' c a := Prod.ext (by simp [time4]) (by ext i; simp [spatial4])
   left_inv y := by
     ext i
-    refine Fin.lastCases ?_ (fun j => ?_) i <;> simp [time4, spatial4]
-  right_inv p := Prod.ext (by simp [time4]) (by ext i; simp [spatial4])
+    refine Fin.lastCases ?_ (fun j => ?_) i
+    · first
+        | (simp only [time4, spatial4]; exact Fin.snoc_last (α := fun _ => ℝ) _ _)
+        | (simp [time4, spatial4, Fin.snoc])
+        | (simp [time4, spatial4]; exact Fin.snoc_last (α := fun _ => ℝ) _ _)
+    · simp [time4, spatial4]
+  right_inv p := Prod.ext (by
+      first
+        | (simp only [time4]; exact Fin.snoc_last (α := fun _ => ℝ) _ _)
+        | (simp [time4, Fin.snoc])
+        | (simp [time4]; exact Fin.snoc_last (α := fun _ => ℝ) _ _))
+    (by ext i; simp [spatial4])
 
 def ψL : S4 ≃L[ℝ] ℝ × E3 := ψlin.toContinuousLinearEquiv
 
@@ -78,3 +97,5 @@ theorem pullTest_apply (g : ℝ × E3 → ℂ) (hg : ContDiff ℝ ∞ g) (hc : H
 end Q7E
 #print axioms Q7E.integral_P1
 #print axioms Q7E.pullTest_apply
+#print axioms Q7E.Φ_mp
+#print axioms Q7E.ψL
