@@ -111,7 +111,7 @@ lemma eq_zero_of_cone {p : Spacetime} (hpc : p ∈ forwardCone) (ht : time p ≤
   | (ext i; simpa using hall i)
   | (apply PiLp.ext; intro i; simpa using hall i)
 
-/-- Old H3, proved (Q3): under W0 and a normalised vacuum, a nonzero vector orthogonal to the
+/-- Proved inline (formerly a hypothesis): under W0 and a normalised vacuum, a nonzero vector orthogonal to the
 vacuum has spectral mass at some finite positive energy. -/
 lemma positive_energy_of_centered {H : HilbertSpace} {L : FieldLabels} (θ : WightmanTheory H L)
     (hW : θ.W0) (hΩ : ‖θ.fields.vacuum.1‖ = 1) (ψ : H.carrier)
