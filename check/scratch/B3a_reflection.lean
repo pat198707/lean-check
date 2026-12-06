@@ -5,7 +5,7 @@ off the real axis is complex-differentiable on all of U (Painlevé for a line). 
 (`Complex.isConservativeOn_and_continuousOn_iff_isDifferentiableOn`, HasPrimitives.lean) plus
 Cauchy-Goursat on closed rectangles (`integral_boundary_rect_eq_zero_of_continuousOn_of_differentiableOn`);
 rectangles crossing the axis are cut at Im = 0. -/
-open Complex Set intervalIntegral
+open Complex ComplexConjugate Set intervalIntegral
 
 namespace B3a
 
@@ -118,7 +118,7 @@ theorem schwarz_reflection {U : Set ℂ} (hU : IsOpen U) (hsym : ∀ z ∈ U, co
       rw [this]
       exact hc
     · have : closure {z : ℂ | ¬ 0 ≤ z.im} ⊆ {z | z.im ≤ 0} := by
-        apply closure_minimal _ (isClosed_le continuous_im continuous_const)
+        refine closure_minimal ?_ (isClosed_le continuous_im continuous_const)
         intro z hz
         exact (not_le.mp hz).le
       have hc' : ContinuousOn (fun z => conj (f (conj z))) (U ∩ {z | z.im ≤ 0}) := by
