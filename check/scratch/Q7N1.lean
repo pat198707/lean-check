@@ -212,10 +212,63 @@ theorem slice_zero_of_interval (g : ℂ → ℂ) (hg : Differentiable ℂ g) (a 
   exact hA.eqOn_zero_of_preconnected_of_frequently_eq_zero isPreconnected_univ (mem_univ c) hfreq
     (mem_univ z)
 
+/-- (iii-c) Session 28: from agreement of the real slices on an interval for a DENSE set of s
+to F = F' (identity theorem on each slice, continuity in s along the imaginary axis via `hS`,
+identity theorem again along the imaginary axis). -/
+theorem n1_unique_of_dense (F F' : ℂ → E → ℂ)
+    (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × E => F ((p.1 : ℂ) * I) p.2))
+    (hS' : ContDiff ℝ ∞ (fun p : ℝ × E => F' ((p.1 : ℂ) * I) p.2))
+    (D : Set E) (hD : Dense D)
+    (h : ∀ s ∈ D, ∃ a b : ℝ, a < b ∧ ∀ t : ℝ, a < t → t < b → F t s = F' t s) : F = F' := by
+  have hDz : ∀ s ∈ D, ∀ z, F z s = F' z s := by
+    intro s hs z
+    obtain ⟨a, b, hab, hz⟩ := h s hs
+    have hd : Differentiable ℂ (fun z => F z s - F' z s) := (hF s).sub (hF' s)
+    have h0 := slice_zero_of_interval (fun z => F z s - F' z s) hd a b hab
+      (fun t h1 h2 => by simp only [hz t h1 h2, sub_self])
+    have h1 := congrFun h0 z
+    simpa [sub_eq_zero] using h1
+  have himag : ∀ (t : ℝ) (s : E), F ((t : ℂ) * I) s = F' ((t : ℂ) * I) s := by
+    intro t
+    have hc : Continuous (fun s : E => F ((t : ℂ) * I) s) :=
+      hS.continuous.comp (continuous_const.prodMk continuous_id)
+    have hc' : Continuous (fun s : E => F' ((t : ℂ) * I) s) :=
+      hS'.continuous.comp (continuous_const.prodMk continuous_id)
+    intro s
+    exact congrFun (Continuous.ext_on hD hc hc' (fun s hs => hDz s hs _)) s
+  funext w s
+  have hA : Differentiable ℂ (fun z => F (z * I) s) := (hF s).comp (differentiable_id.mul_const I)
+  have hB : Differentiable ℂ (fun z => F' (z * I) s) := (hF' s).comp (differentiable_id.mul_const I)
+  have hd : Differentiable ℂ (fun z => F (z * I) s - F' (z * I) s) := hA.sub hB
+  have h0 := slice_zero_of_interval (fun z => F (z * I) s - F' (z * I) s) hd 0 1 one_pos
+    (fun t _ _ => by simp only [himag t s, sub_self])
+  have h1 := congrFun h0 (-(w * I))
+  have hw : -(w * I) * I = w := by
+    first
+      | rw [neg_mul, mul_assoc, Complex.I_mul_I, mul_neg_one, neg_neg]
+      | (ring_nf; simp [Complex.I_sq])
+  simp only [Pi.zero_apply, sub_eq_zero, hw] at h1
+  exact h1
+
+/-- (iii-d) REMAINING SORRY (measure-theoretic core, Session 8 Result A): from equal smearings to
+agreement of the real slices on an interval for a dense set of s. Route: Baire good sets of F and F'
+(`good_dense`), on (-ρ/2, ρ/2) × interior(good ∩ good') both real slices are bounded (`bound_on_good`)
+and measurable (`real_slice_measurable`), hence integrable on compact boxes, so the Bochner integrals in `h`
+are genuine there; `zero_ae_of_tests` gives F = F' a.e. on the box; Fubini gives a.e. s;
+continuity in t (entire slices) upgrades a.e. t to all t in the interval. -/
+theorem n1_dense_agree (F F' : ℂ → E → ℂ)
+    (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × E => F ((p.1 : ℂ) * I) p.2))
+    (hS' : ContDiff ℝ ∞ (fun p : ℝ × E => F' ((p.1 : ℂ) * I) p.2))
+    (h : ∀ g : ℝ × E → ℂ, ContDiff ℝ ∞ g → HasCompactSupport g →
+      ∫ p, F (p.1 : ℂ) p.2 * g p = ∫ p, F' (p.1 : ℂ) p.2 * g p) :
+    ∃ D : Set E, Dense D ∧ ∀ s ∈ D, ∃ a b : ℝ, a < b ∧ ∀ t : ℝ, a < t → t < b → F t s = F' t s := by
+  sorry
+
 /-- (iii) TARGET (n = 1 uniqueness, abstract): two candidate continuations with the same real-time
 smearings against every smooth compactly supported test coincide. Bochner junk is allowed in the
-hypothesis; the Baire good sets make both integrands genuinely integrable on sub-boxes.
-Assembly from the pieces above is NOT yet written (named sorry). -/
+hypothesis. Session 28: assembled from `n1_dense_agree` (sorry) + `n1_unique_of_dense` (proved). -/
 theorem n1_unique (F F' : ℂ → E → ℂ)
     (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
     (hS : ContDiff ℝ ∞ (fun p : ℝ × E => F ((p.1 : ℂ) * I) p.2))
@@ -223,6 +276,7 @@ theorem n1_unique (F F' : ℂ → E → ℂ)
     (h : ∀ g : ℝ × E → ℂ, ContDiff ℝ ∞ g → HasCompactSupport g →
       ∫ p, F (p.1 : ℂ) p.2 * g p = ∫ p, F' (p.1 : ℂ) p.2 * g p) :
     F = F' := by
-  sorry
+  obtain ⟨D, hD, hDa⟩ := n1_dense_agree F F' hF hF' hS hS' h
+  exact n1_unique_of_dense F F' hF hF' hS hS' D hD hDa
 
 end Q7
