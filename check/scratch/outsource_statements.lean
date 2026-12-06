@@ -8,14 +8,14 @@ namespace B4a
 theorem exists_const_of_integral_deriv_mul_eq_zero {A B : ℝ} {u : ℝ → ℂ}
     (hu : ContinuousOn u (Ioo A B))
     (h : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ioo A B →
-      ∫ x, (deriv φ x : ℂ) * u x = 0) :
+      ∫ x, ((deriv φ x : ℝ) : ℂ) * u x = 0) :
     ∃ c : ℂ, ∀ x ∈ Ioo A B, u x = c := by
   sorry
 
 theorem exists_poly_of_integral_iteratedDeriv_mul_eq_zero {A B : ℝ} (m : ℕ) {u : ℝ → ℂ}
     (hu : ContinuousOn u (Ioo A B))
     (h : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ioo A B →
-      ∫ x, (iteratedDeriv m φ x : ℂ) * u x = 0) :
+      ∫ x, ((iteratedDeriv m φ x : ℝ) : ℂ) * u x = 0) :
     ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, u x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) := by
   sorry
 
