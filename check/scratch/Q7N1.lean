@@ -45,7 +45,7 @@ theorem goodSet_cover (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (f
 theorem goodSet_closed (G : ℂ → E → ℂ) (hc : ∀ m, Continuous (coeff G m)) (ρ : ℝ) (N : ℕ) :
     IsClosed (goodSet G ρ N) := by
   unfold goodSet
-  simp only [Set.setOf_forall]
+  simp only [Set.ofPred_forall]
   exact isClosed_iInter fun m => isClosed_le (hc m).norm continuous_const
 
 /-- (ii-e) PROVED modulo A, B: Baire, the union of interiors of the good sets is dense. -/
@@ -97,8 +97,8 @@ theorem slice_zero_of_interval (g : ℂ → ℂ) (hg : Differentiable ℂ g) (a 
              exact fun h' => hx (Complex.ofReal_injective h'))
           | simpa [c] using hx
     apply hT.frequently
-    have hev : ∀ᶠ x in 𝓝[≠] ((a + b) / 2), g (x : ℂ) = 0 := by
-      have hm : Ioo a b ∈ 𝓝[≠] ((a + b) / 2) := nhdsWithin_le_nhds (Ioo_mem_nhds hmid.1 hmid.2)
+    have hev : ∀ᶠ x : ℝ in 𝓝[≠] ((a + b) / 2 : ℝ), g (x : ℂ) = 0 := by
+      have hm : Ioo a b ∈ 𝓝[≠] ((a + b) / 2 : ℝ) := nhdsWithin_le_nhds (Ioo_mem_nhds hmid.1 hmid.2)
       filter_upwards [hm] with x hx using h x hx.1 hx.2
     exact hev.frequently
   funext z
