@@ -88,6 +88,51 @@ theorem integrableOn_slice {A B c x c' α K : ℝ} {g : ℂ → ℂ}
   refine hdom.mono' hmeas ?_
   exact (ae_restrict_iff' measurableSet_Ioo).2 (Filter.Eventually.of_forall hb)
 
+/-- **Step lemma, α > 1**: a primitive of a `y^(-α)`-bounded function is `y^(-(α-1))`-bounded,
+uniformly on `Icc A' B' × (0, c']` (A < A', B' < B, c' < c). -/
+theorem step_bound {A B c A' B' c' α K : ℝ} {G g : ℂ → ℂ}
+    (hG : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt G (g z) z)
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c))
+    (hA : A < A') (hB : B' < B) (hc' : c' ∈ Ioo 0 c) (hα : 1 < α) (hK : 0 ≤ K)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ∃ K', 0 ≤ K' ∧ ∀ x ∈ Icc A' B', ∀ y ∈ Ioc 0 c', ‖G (x + y * I)‖ ≤ K' * y ^ (-(α - 1)) := by
+  have hxR : ∀ x ∈ Icc A' B', x ∈ Ioo A B := fun x hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  have hcont : ContinuousOn (fun x : ℝ => G (x + c' * I)) (Icc A' B') := by
+    intro x hx
+    have := (hG _ (mem_rect (hxR x hx) hc')).continuousAt
+    exact (this.comp (by fun_prop : Continuous fun x : ℝ => (x : ℂ) + c' * I).continuousAt).continuousWithinAt
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
+  set C' := max C 0
+  have hC'0 : 0 ≤ C' := le_max_right _ _
+  have hd : 0 < α - 1 := by linarith
+  refine ⟨C' * c' ^ (α - 1) + K / (α - 1), by positivity, fun x hx y hy => ?_⟩
+  have hy' : y ∈ Ioo 0 c := ⟨hy.1, lt_of_le_of_lt hy.2 hc'.2⟩
+  set P := y ^ (-(α - 1)) with hPdef
+  have hP1 : 1 ≤ c' ^ (α - 1) * P := by
+    have h1 : c' ^ (-(α - 1)) ≤ P := Real.rpow_le_rpow_of_nonpos hy.1 hy.2 (by linarith)
+    have h2 : c' ^ (α - 1) * c' ^ (-(α - 1)) = 1 := by
+      rw [Real.rpow_neg hc'.1.le, mul_inv_cancel₀ (Real.rpow_pos_of_pos hc'.1 _).ne']
+    calc (1 : ℝ) = c' ^ (α - 1) * c' ^ (-(α - 1)) := h2.symm
+      _ ≤ c' ^ (α - 1) * P := mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg hc'.1.le _)
+  have hftc := vertical_ftc hG hgc (hxR x hx) hy' hc'
+  have hint : ‖∫ t in y..c', g (x + t * I)‖ ≤ K * ∫ t in y..c', t ^ (-α) := by
+    apply norm_vertical_integral_le hy.1 hy.2
+    intro t ht
+    have ht' : t ∈ Ioo 0 c := ⟨lt_of_lt_of_le hy.1 ht.1, lt_of_le_of_lt ht.2 hc'.2⟩
+    simpa using hb _ (mem_rect (hxR x hx) ht')
+  have hrp : ∫ t in y..c', t ^ (-α) ≤ P / (α - 1) := by
+    have := integral_rpow_le_of_one_lt hy.1 hy.2 hα
+    rwa [show (1 : ℝ) - α = -(α - 1) by ring] at this
+  have hGc : ‖G (x + c' * I)‖ ≤ C' := (hC x hx).trans (le_max_left _ _)
+  rw [hftc]
+  calc ‖G (x + c' * I) - I * ∫ t in y..c', g (x + t * I)‖
+      ≤ ‖G (x + c' * I)‖ + ‖I * ∫ t in y..c', g (x + t * I)‖ := norm_sub_le _ _
+    _ = ‖G (x + c' * I)‖ + ‖∫ t in y..c', g (x + t * I)‖ := by rw [norm_mul, norm_I, one_mul]
+    _ ≤ C' + K * (P / (α - 1)) := add_le_add hGc (hint.trans (mul_le_mul_of_nonneg_left hrp hK))
+    _ ≤ C' * (c' ^ (α - 1) * P) + K * (P / (α - 1)) := by
+        gcongr; exact le_mul_of_one_le_right hC'0 hP1
+    _ = (C' * c' ^ (α - 1) + K / (α - 1)) * P := by ring
+
 end B3bplus
 
 #print axioms B3bplus.vertical_ftc
@@ -95,3 +140,4 @@ end B3bplus
 #print axioms B3bplus.integral_rpow_le_of_one_lt
 #print axioms B3bplus.integral_rpow_le_of_lt_one
 #print axioms B3bplus.integrableOn_slice
+#print axioms B3bplus.step_bound
