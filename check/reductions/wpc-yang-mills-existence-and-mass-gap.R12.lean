@@ -1401,4 +1401,153 @@ theorem q41_n2_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hiera
 
 end Q41
 
+/-! ### Session 42: Euclidean uniqueness of `continuation` for EVERY n.
+Induction over coordinates: free coordinate k while the later ones stay purely imaginary; in the
+freed variable use the 1-D identity theorem on the connected component (inside the open slice of
+the tube) of the horizontal line through the point. No several-variable identity theorem needed. -/
+section Q42
+open Filter Topology
+
+theorem q42_tube_open (n : ℕ) : IsOpen (Hierarchy.orderedTube n) := by
+  have he : Hierarchy.orderedTube n =
+      ⋂ i : Fin n, ⋂ j : Fin n, {z : Fin n → ℂ | i < j → (z i).im < (z j).im} := by
+    ext z
+    simp only [Set.mem_iInter, Set.mem_setOf_eq]
+    exact ⟨fun h i j hij => h hij, fun h i j hij => h i j hij⟩
+  rw [he]
+  refine isOpen_iInter_of_finite fun i => isOpen_iInter_of_finite fun j => ?_
+  by_cases hij : i < j
+  · simp only [hij, true_implies, forall_const]
+    exact isOpen_lt (Complex.continuous_im.comp (continuous_apply i))
+      (Complex.continuous_im.comp (continuous_apply j))
+  · first
+      | (simp only [hij, false_implies, Set.setOf_true]; exact isOpen_univ)
+      | (simp [hij])
+
+theorem q42_update_differentiable {n : ℕ} (z : Fin n → ℂ) (k : Fin n) :
+    Differentiable ℂ (fun w : ℂ => Function.update z k w) := by
+  refine differentiable_pi.2 fun i => ?_
+  by_cases h : i = k
+  · subst h
+    first
+      | (simp only [Function.update_self]; exact differentiable_id)
+      | (simp only [Function.update_same]; exact differentiable_id)
+      | (simp; exact differentiable_id')
+      | fun_prop
+  · simp only [Function.update_of_ne h]
+    exact differentiable_const (z i)
+
+theorem q42_update_im {n : ℕ} (z : Fin n → ℂ) (k : Fin n) (w : ℂ) (hw : w.im = (z k).im) (i : Fin n) :
+    (Function.update z k w i).im = (z i).im := by
+  by_cases h : i = k
+  · subst h
+    first
+      | (simp only [Function.update_self]; exact hw)
+      | (simp only [Function.update_same]; exact hw)
+      | simpa using hw
+  · simp only [Function.update_of_ne h]
+
+/-- A function holomorphic on `orderedTube n` vanishing at all Euclidean (purely imaginary,
+time-ordered) points vanishes on the whole tube. -/
+theorem q42_tube_zero {n : ℕ} (H : (Fin n → ℂ) → ℂ)
+    (hH : DifferentiableOn ℂ H (Hierarchy.orderedTube n))
+    (h0 : ∀ t : Fin n → ℝ, StrictMono t → H (fun i => (t i : ℂ) * Complex.I) = 0) :
+    ∀ z ∈ Hierarchy.orderedTube n, H z = 0 := by
+  have key : ∀ k : ℕ, ∀ z ∈ Hierarchy.orderedTube n,
+      (∀ i : Fin n, k ≤ i.val → (z i).re = 0) → H z = 0 := by
+    intro k
+    induction k with
+    | zero =>
+      intro z hz hre
+      have hzE : z = fun i => (((z i).im : ℝ) : ℂ) * Complex.I := by
+        funext i
+        apply Complex.ext <;> simp [hre i (Nat.zero_le _)]
+      rw [hzE]
+      exact h0 (fun i => (z i).im) hz
+    | succ k ih =>
+      intro z hz hre
+      by_cases hk : k < n
+      · let kk : Fin n := ⟨k, hk⟩
+        let S : Set ℂ := (fun w : ℂ => Function.update z kk w) ⁻¹' Hierarchy.orderedTube n
+        have hSopen : IsOpen S :=
+          (q42_tube_open n).preimage (q42_update_differentiable z kk).continuous
+        have hline : ∀ w : ℂ, w.im = (z kk).im → w ∈ S := by
+          intro w hw
+          show StrictMono (fun i => (Function.update z kk w i).im)
+          intro i j hij
+          show (Function.update z kk w i).im < (Function.update z kk w j).im
+          rw [q42_update_im z kk w hw i, q42_update_im z kk w hw j]
+          exact hz hij
+        let c : ℂ := (((z kk).im : ℝ) : ℂ) * Complex.I
+        have hcim : c.im = (z kk).im := by simp [c]
+        have hcre : c.re = 0 := by simp [c]
+        let L : Set ℂ := (fun t : ℝ => (t : ℂ) + c) '' Set.univ
+        have hLpre : IsPreconnected L :=
+          isPreconnected_univ.image _ (Complex.continuous_ofReal.add continuous_const).continuousOn
+        have hLS : L ⊆ S := by
+          rintro _ ⟨t, -, rfl⟩
+          exact hline _ (by simp [hcim])
+        have hcL : c ∈ L := ⟨0, Set.mem_univ _, by simp⟩
+        have hzL : z kk ∈ L := ⟨(z kk).re, Set.mem_univ _, by
+          apply Complex.ext <;> simp [c]⟩
+        let U : Set ℂ := connectedComponentIn S c
+        have hUopen : IsOpen U := hSopen.connectedComponentIn
+        have hUpre : IsPreconnected U := isPreconnected_connectedComponentIn
+        have hcU : c ∈ U := mem_connectedComponentIn (hLS hcL)
+        have hzU : z kk ∈ U := hLpre.subset_connectedComponentIn hcL hLS hzL
+        have hUS : U ⊆ S := connectedComponentIn_subset S c
+        have hdS : DifferentiableOn ℂ (fun w : ℂ => H (Function.update z kk w)) S :=
+          hH.comp (q42_update_differentiable z kk).differentiableOn (fun w hw => hw)
+        have hd : DifferentiableOn ℂ (fun w : ℂ => H (Function.update z kk w)) U := hdS.mono hUS
+        have hfreqRe : ∃ᶠ w in 𝓝[≠] c, ((w.re : ℝ) : ℂ) = 0 :=
+          q8_freq_vertical (fun w => ((w.re : ℝ) : ℂ)) c (fun ρ _ _ => by simp [hcre])
+        have hevS : ∀ᶠ w in 𝓝[≠] c, w ∈ S :=
+          eventually_nhdsWithin_of_eventually_nhds (hSopen.mem_nhds (hLS hcL))
+        have hfreq : ∃ᶠ w in 𝓝[≠] c, (fun w : ℂ => H (Function.update z kk w)) w = 0 := by
+          refine (hfreqRe.and_eventually hevS).mono ?_
+          rintro w ⟨hw0, hwS⟩
+          have hwre : w.re = 0 := by exact_mod_cast hw0
+          refine ih _ hwS ?_
+          intro i hi
+          by_cases h : i = kk
+          · rw [h]
+            first
+              | (simp only [Function.update_self]; exact hwre)
+              | (simp only [Function.update_same]; exact hwre)
+              | simpa using hwre
+          · rw [Function.update_of_ne h]
+            refine hre i ?_
+            have hne : i.val ≠ k := fun he => h (Fin.ext he)
+            omega
+        have hEq := (hd.analyticOnNhd hUopen).eqOn_zero_of_preconnected_of_frequently_eq_zero
+          hUpre hcU hfreq
+        have h1 := hEq hzU
+        first
+          | (simp only [Function.update_eq_self, Pi.zero_apply] at h1; exact h1)
+          | simpa using h1
+      · refine ih z hz fun i hi => hre i ?_
+        exact absurd (lt_of_le_of_lt hi i.isLt) hk
+  intro z hz
+  exact key n z hz fun i hi => absurd i.isLt (not_lt.2 hi)
+
+/-- Every n: equal selected Euclidean n-point correlations (at time-ordered points) force equal
+continuations on the whole ordered tube, for every spatial configuration. -/
+theorem q42_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
+    (hR : T.Reconstructed) (hR' : T'.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (v' : Fin n → T'.Tag)
+    (hE : ∀ x : Points n, StrictMono (fun i => time (x.ofLp i)) →
+      T.correlation (some T.selected) v x = T'.correlation (some T'.selected) v' x)
+    (s : Fin n → Space) :
+    ∀ z ∈ Hierarchy.orderedTube n, T.continuation v z s = T'.continuation v' z s := by
+  have hH : DifferentiableOn ℂ (fun z => T.continuation v z s - T'.continuation v' z s)
+      (Hierarchy.orderedTube n) := (hR.analytic v s).sub (hR'.analytic v' s)
+  intro z hz
+  have h := q42_tube_zero _ hH (fun t ht => by
+    show T.continuation v (fun i => (t i : ℂ) * Complex.I) s -
+      T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s = 0
+    rw [sub_eq_zero]
+    exact q41_euclid_eq T T' hR hR' v v' hE t ht s) z hz
+  exact sub_eq_zero.mp h
+
+end Q42
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
