@@ -135,11 +135,139 @@ theorem step_bound {A B c A' B' c' α K : ℝ} {G g : ℂ → ℂ}
         gcongr; exact le_mul_of_one_le_right hC'0 hP1
     _ = (C' * c' ^ (α - 1) + K / (α - 1)) * P := by ring
 
+/-! ### Part 2 (Session 53): edge continuity for α < 1. -/
+
+lemma rect_open {A B c : ℝ} : IsOpen (Ioo A B ×ℂ Ioo 0 c) := isOpen_Ioo.reProdIm isOpen_Ioo
+
+/-- α < 1: `‖∫_0^y g(x+it)‖ ≤ K·y^(1-α)/(1-α)` (lower limit 0 allowed). -/
+theorem norm_slice_integral_le {A B c x y c' α K : ℝ} {g : ℂ → ℂ}
+    (hx : x ∈ Ioo A B) (hy : y ∈ Icc 0 c') (hc' : c' ∈ Ioo 0 c) (hα : α < 1)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ‖∫ t in (0:ℝ)..y, g (x + t * I)‖ ≤ K * (y ^ (1 - α) / (1 - α)) := by
+  have hle : ‖∫ t in (0:ℝ)..y, g (x + t * I)‖ ≤ ∫ t in (0:ℝ)..y, K * t ^ (-α) := by
+    refine norm_integral_le_of_norm_le hy.1 (Filter.Eventually.of_forall fun t ht => ?_) ?_
+    · have ht' : t ∈ Ioo 0 c := ⟨ht.1, lt_of_le_of_lt (ht.2.trans hy.2) hc'.2⟩
+      simpa using hb _ (mem_rect hx ht')
+    · exact (intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul K
+  rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl (by linarith))] at hle
+  have e1 : -α + 1 = 1 - α := by ring
+  rw [e1, Real.zero_rpow (by linarith : (1 - α) ≠ 0), sub_zero] at hle
+  exact hle
+
+/-- α < 1: `x ↦ ∫_0^{c'} g(x+it)` is continuous on `(A,B)` (dominated convergence, bound `K t^(-α)`). -/
+theorem continuousAt_edge_integral {A B c x₀ c' α K : ℝ} {g : ℂ → ℂ}
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c)) (hx₀ : x₀ ∈ Ioo A B) (hc' : c' ∈ Ioo 0 c)
+    (hα : α < 1) (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ContinuousAt (fun x : ℝ => ∫ t in (0:ℝ)..c', g (x + t * I)) x₀ := by
+  have hev : ∀ᶠ x in nhds x₀, x ∈ Ioo A B := Ioo_mem_nhds hx₀.1 hx₀.2
+  have hI : Ι (0:ℝ) c' = Ioc 0 c' := uIoc_of_le hc'.1.le
+  have hsub : ∀ t ∈ Ioc (0:ℝ) c', t ∈ Ioo 0 c := fun t ht => ⟨ht.1, lt_of_le_of_lt ht.2 hc'.2⟩
+  refine intervalIntegral.continuousAt_of_dominated_interval
+    (F := fun (x : ℝ) (t : ℝ) => g (x + t * I)) (bound := fun t => K * t ^ (-α)) ?_ ?_ ?_ ?_
+  · filter_upwards [hev] with x hx
+    rw [hI]
+    apply ContinuousOn.aestronglyMeasurable _ measurableSet_Ioc
+    exact hgc.comp (by fun_prop) (fun t ht => mem_rect hx (hsub t ht))
+  · filter_upwards [hev] with x hx
+    refine Filter.Eventually.of_forall fun t ht => ?_
+    rw [hI] at ht
+    simpa using hb _ (mem_rect hx (hsub t ht))
+  · exact (intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul K
+  · refine Filter.Eventually.of_forall fun t ht => ?_
+    rw [hI] at ht
+    have hm := mem_rect hx₀ (hsub t ht)
+    have hgat : ContinuousAt g ((x₀ : ℂ) + t * I) := hgc.continuousAt (rect_open.mem_nhds hm)
+    exact ContinuousAt.comp (g := g) (f := fun x : ℝ => (x : ℂ) + t * I) hgat (by fun_prop)
+
+/-- **Edge continuity, α < 1.** With `F = G` above the edge and
+`F(x) = G(x+ic') - i∫_0^{c'} g(x+it)` on it, `F` is continuous on `Ioo A B ×ℂ Ico 0 c'`. -/
+theorem edge_continuousOn {A B c c' α K : ℝ} {G g : ℂ → ℂ}
+    (hG : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt G (g z) z)
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c)) (hc' : c' ∈ Ioo 0 c) (hα : α < 1)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ContinuousOn (fun z : ℂ => if 0 < z.im then G z
+      else G (z.re + c' * I) - I * ∫ t in (0:ℝ)..c', g (z.re + t * I)) (Ioo A B ×ℂ Ico 0 c') := by
+  set F : ℂ → ℂ := fun z => if 0 < z.im then G z
+      else G (z.re + c' * I) - I * ∫ t in (0:ℝ)..c', g (z.re + t * I) with hFdef
+  set Φ : ℝ → ℂ := fun x => G (x + c' * I) - I * ∫ t in (0:ℝ)..c', g (x + t * I) with hΦdef
+  set J : ℂ → ℂ := fun z => ∫ t in (0:ℝ)..z.im, g (z.re + t * I) with hJdef
+  have hc'c : Ioo (0:ℝ) c' ⊆ Ioo 0 c := Ioo_subset_Ioo_right hc'.2.le
+  -- slice interval-integrability on [0, c']
+  have hII : ∀ x ∈ Ioo A B, IntervalIntegrable (fun t : ℝ => g (x + t * I)) volume 0 c' := by
+    intro x hx
+    have hio := integrableOn_slice hgc hx hc' hα (fun t ht => by
+      simpa using hb _ (mem_rect hx (hc'c ht)))
+    exact (intervalIntegrable_iff_integrableOn_Ioo_of_le hc'.1.le).2 hio
+  have rep : ∀ z ∈ Ioo A B ×ℂ Ico 0 c', F z = Φ z.re + I * J z := by
+    intro z hz
+    rw [mem_reProdIm] at hz
+    by_cases h : 0 < z.im
+    · have hy : z.im ∈ Ioo 0 c := ⟨h, lt_of_lt_of_le hz.2.2 hc'.2.le⟩
+      have hftc := vertical_ftc hG hgc hz.1 hy hc'
+      rw [re_add_im] at hftc
+      have h1 : IntervalIntegrable (fun t : ℝ => g (z.re + t * I)) volume 0 z.im :=
+        (hII _ hz.1).mono_set (by
+        rw [uIcc_of_le h.le, uIcc_of_le hc'.1.le]; exact Icc_subset_Icc_right hz.2.2.le)
+      have h2 : IntervalIntegrable (fun t : ℝ => g (z.re + t * I)) volume z.im c' :=
+        (hII _ hz.1).mono_set (by
+        rw [uIcc_of_le hz.2.2.le, uIcc_of_le hc'.1.le]; exact Icc_subset_Icc_left h.le)
+      have hadd := intervalIntegral.integral_add_adjacent_intervals h1 h2
+      simp only [hFdef, hΦdef, hJdef, if_pos h]
+      rw [hftc, ← hadd]; ring
+    · have h0 : z.im = 0 := le_antisymm (not_lt.mp h) hz.2.1
+      have hF : F z = Φ z.re := by simp only [hFdef, hΦdef]; exact if_neg h
+      rw [hF]
+      simp only [hJdef, h0, intervalIntegral.integral_same, mul_zero, add_zero]
+  intro z₀ hz₀
+  have hz₀' := hz₀
+  rw [mem_reProdIm] at hz₀'
+  by_cases h : 0 < z₀.im
+  · have hmem : z₀ ∈ Ioo A B ×ℂ Ioo 0 c := by
+      rw [mem_reProdIm]; exact ⟨hz₀'.1, h, lt_of_lt_of_le hz₀'.2.2 hc'.2.le⟩
+    have hGc : ContinuousAt G z₀ := (hG z₀ hmem).continuousAt
+    have hopen : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
+    have heq : G =ᶠ[nhds z₀] F := by
+      filter_upwards [hopen.mem_nhds h] with z hz
+      simp only [hFdef, if_pos (show 0 < z.im from hz)]
+    exact (hGc.congr heq).continuousWithinAt
+  · have h0 : z₀.im = 0 := le_antisymm (not_lt.mp h) hz₀'.2.1
+    -- Φ continuous at z₀.re
+    have hΦ : ContinuousAt Φ z₀.re := by
+      have hGc' : ContinuousAt (fun x : ℝ => G (x + c' * I)) z₀.re := by
+        have := (hG _ (mem_rect hz₀'.1 hc')).continuousAt
+        exact ContinuousAt.comp (g := G) (f := fun x : ℝ => (x : ℂ) + c' * I) this (by fun_prop)
+      exact hGc'.sub (continuousAt_const.mul (continuousAt_edge_integral hgc hz₀'.1 hc' hα hb))
+    have hΦt : Filter.Tendsto (fun z : ℂ => Φ z.re) (nhdsWithin z₀ (Ioo A B ×ℂ Ico 0 c'))
+        (nhds (Φ z₀.re)) :=
+      ((hΦ.comp continuous_re.continuousAt).tendsto).mono_left nhdsWithin_le_nhds
+    -- J → 0
+    have hpow : Filter.Tendsto (fun z : ℂ => K * (z.im ^ (1 - α) / (1 - α))) (nhds z₀) (nhds 0) := by
+      have hc : ContinuousAt (fun z : ℂ => K * (z.im ^ (1 - α) / (1 - α))) z₀ := by
+        apply ContinuousAt.mul continuousAt_const
+        apply ContinuousAt.div_const
+        exact (Real.continuousAt_rpow_const _ _ (Or.inr (by linarith))).comp continuous_im.continuousAt
+      have hv : K * (z₀.im ^ (1 - α) / (1 - α)) = 0 := by
+        rw [h0, Real.zero_rpow (by linarith : (1 - α) ≠ 0)]; simp
+      convert hc.tendsto using 2
+      exact hv.symm
+    have hJt : Filter.Tendsto J (nhdsWithin z₀ (Ioo A B ×ℂ Ico 0 c')) (nhds 0) := by
+      refine squeeze_zero_norm' ?_ (hpow.mono_left nhdsWithin_le_nhds)
+      filter_upwards [self_mem_nhdsWithin] with z hz
+      rw [mem_reProdIm] at hz
+      exact norm_slice_integral_le hz.1 ⟨hz.2.1, hz.2.2.le⟩ hc' hα hb
+    have hJ0 : J z₀ = 0 := by simp only [hJdef, h0, intervalIntegral.integral_same]
+    have hsum := hΦt.add (hJt.const_mul I)
+    rw [mul_zero, add_zero] at hsum
+    have hFz₀ : F z₀ = Φ z₀.re := by rw [rep z₀ hz₀, hJ0, mul_zero, add_zero]
+    show Filter.Tendsto F _ _
+    rw [hFz₀]
+    exact hsum.congr' (eventually_nhdsWithin_of_forall fun z hz => (rep z hz).symm)
+
 end B3bplus
 
 #print axioms B3bplus.vertical_ftc
-#print axioms B3bplus.norm_vertical_integral_le
-#print axioms B3bplus.integral_rpow_le_of_one_lt
-#print axioms B3bplus.integral_rpow_le_of_lt_one
 #print axioms B3bplus.integrableOn_slice
 #print axioms B3bplus.step_bound
+#print axioms B3bplus.norm_slice_integral_le
+#print axioms B3bplus.continuousAt_edge_integral
+#print axioms B3bplus.edge_continuousOn
