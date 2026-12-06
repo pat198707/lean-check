@@ -26,6 +26,13 @@ private lemma cd_at {f : ℝ → ℝ} (h : ContDiff ℝ ∞ f) (n : ℕ) (x : �
     ContDiffAt ℝ n f x :=
   (contDiff_infty.mp h n).contDiffAt
 
+private lemma tsupp_iter {f : ℝ → ℝ} :
+    ∀ m : ℕ, tsupport (iteratedDeriv m f) ⊆ tsupport f
+  | 0 => by simp
+  | m + 1 => by
+    rw [iteratedDeriv_succ]
+    exact tsupport_deriv_subset.trans (tsupp_iter m)
+
 private lemma zero_of_not_tsupport {f : ℝ → ℝ} {x : ℝ} (h : x ∉ tsupport f) : f x = 0 := by
   by_contra hne
   exact h (subset_closure hne)
@@ -252,7 +259,7 @@ theorem exists_const_of_integral_deriv_mul_eq_zero {A B : ℝ} {u : ℝ → ℂ}
       have hint_φc : Integrable (fun x : ℝ => (φ x : ℂ) * c) :=
         (hint_φ.ofReal).mul_const c
       have h_φc_eq : ∫ x, (φ x : ℂ) * c = ((∫ t, φ t : ℝ) : ℂ) * c := by
-        rw [integral_mul_const, integral_ofReal]
+        rw [integral_mul_const, integral_complex_ofReal]
       have h_pt2 : (fun x : ℝ => (φ x : ℂ) * (u x - c)) =
           fun x => (φ x : ℂ) * u x - (φ x : ℂ) * c := by
         ext x
@@ -305,7 +312,7 @@ private lemma integral_iteratedDeriv_mul_pow_eq {φ : ℝ → ℝ}
         rw [h1]
         ring
       rw [h_eq, integral_add]
-      · exact integral_const_mul _ _
+      · rw [integral_const_mul]
       · exact (hdg_cont.mul (continuous_pow (k + 1))).integrable_of_hasCompactSupport
           (hgs.deriv.mul_right (f' := fun x : ℝ => x ^ (k + 1)))
       · exact ((hg_diff.continuous.mul (continuous_pow k)).integrable_of_hasCompactSupport
@@ -328,8 +335,8 @@ private lemma integral_iteratedDeriv_mul_pow_eq {φ : ℝ → ℝ}
           ext x
           push_cast
           try rfl
-        rw [← h_pt2, integral_ofReal]
-      rw [h_pt, integral_ofReal, h_real_ibp, ← h_eq2]
+        rw [← h_pt2, integral_complex_ofReal]
+      rw [h_pt, integral_complex_ofReal, h_real_ibp, ← h_eq2]
       push_cast
       try ring
     rw [h_lhs, integral_iteratedDeriv_mul_pow_eq hφ_diff hφ_supp k]
@@ -390,9 +397,9 @@ private lemma exists_poly_aux {A B : ℝ} (hAB : A < B) :
       have h_dm_χ₀_supp : HasCompactSupport (fun x => iteratedDeriv m χ₀ x) :=
         hcs_iter hχ₀_supp m
       have hint_1 : Integrable (fun x : ℝ => ((iteratedDeriv m φ x : ℝ) : ℂ) * u x) :=
-        integrable_bump_mul_continuousOn (hφ_diff.iteratedDeriv m) h_dm_φ_supp hφ_sub hu
+        integrable_bump_mul_continuousOn (hφ_diff.iteratedDeriv m) h_dm_φ_supp ((tsupp_iter m).trans hφ_sub) hu
       have hint_2 : Integrable (fun x : ℝ => ((iteratedDeriv m χ₀ x : ℝ) : ℂ) * u x) :=
-        integrable_bump_mul_continuousOn (hχ₀_diff.iteratedDeriv m) h_dm_χ₀_supp hχ₀_sub hu
+        integrable_bump_mul_continuousOn (hχ₀_diff.iteratedDeriv m) h_dm_χ₀_supp ((tsupp_iter m).trans hχ₀_sub) hu
       have h_iter_θ : ∀ x, iteratedDeriv m θ x =
           iteratedDeriv m φ x - (∫ t, φ t) * iteratedDeriv m χ₀ x := by
         intro x
@@ -425,7 +432,7 @@ private lemma exists_poly_aux {A B : ℝ} (hAB : A < B) :
       have h_dm_φ_supp : HasCompactSupport (fun x => iteratedDeriv m φ x) :=
         hcs_iter hφ_supp m
       have hint_u : Integrable (fun x : ℝ => ((iteratedDeriv m φ x : ℝ) : ℂ) * u x) :=
-        integrable_bump_mul_continuousOn (hφ_diff.iteratedDeriv m) h_dm_φ_supp hφ_sub hu
+        integrable_bump_mul_continuousOn (hφ_diff.iteratedDeriv m) h_dm_φ_supp ((tsupp_iter m).trans hφ_sub) hu
       have hint_p : Integrable (fun x : ℝ => ((iteratedDeriv m φ x : ℝ) : ℂ) * p x) :=
         (h_dm_φ.ofReal.mul hp_cont).integrable_of_hasCompactSupport
           (h_dm_φ_supp.ofReal.mul_right (f' := p))
@@ -457,7 +464,7 @@ private lemma exists_poly_aux {A B : ℝ} (hAB : A < B) :
           _ = (∫ x : ℝ, (φ x : ℂ)) * c := by
               rw [h_pow_even, h_inv_mul, one_mul, mul_one]
           _ = ((∫ t, φ t : ℝ) : ℂ) * c := by
-              rw [integral_ofReal]
+              rw [integral_complex_ofReal]
       rw [h_pt, integral_sub hint_u hint_p, h_φ_step φ hφ_diff hφ_supp hφ_sub, h_int_p, sub_self]
     obtain ⟨a0, ha0⟩ := exists_poly_aux hAB m (hu.sub hp_cont.continuousOn) h_sub_zero
     refine ⟨Fin.snoc (α := fun _ : Fin (m + 1) => ℂ) a0 coef, fun x hx => ?_⟩
