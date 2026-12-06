@@ -929,8 +929,10 @@ theorem q8_zeta_entire {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
     (hR : T.Reconstructed) (v : Fin 2 → T.Tag) (s : Hierarchy.OPESpacePoints 2) (w : ℂ)
     (hw : 0 < w.im) :
     Differentiable ℂ (fun ζ : ℂ => T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) s) := by
-  have h := (hR.analytic v s).comp (q8_shear_differentiable_zeta w).differentiableOn
-    (fun ζ _ => q8_mem_orderedTube2 ζ w hw)
+  have h : DifferentiableOn ℂ
+      (fun ζ : ℂ => T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) s) Set.univ :=
+    (hR.analytic v s).comp (q8_shear_differentiable_zeta w).differentiableOn
+      (fun ζ _ => q8_mem_orderedTube2 ζ w hw)
   exact differentiableOn_univ.mp h
 
 /-- D1(b): for fixed `ζ` and spatial points, the n = 2 continuation is holomorphic in the relative
