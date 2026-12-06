@@ -287,9 +287,12 @@ theorem cont_on_good (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fu
     exact term_le G 2 two_pos N p.2 hp.2 (p.1 : ℂ) hz m
   have hT := tendstoUniformlyOn_tsum_nat
     (f := fun (m : ℕ) (p : ℝ × E) => (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m) hu hb
-  have hcont := hT.continuousOn (Filter.Eventually.of_forall fun M =>
+  have hpc : ∀ M : ℕ, ContinuousOn
+      (fun p : ℝ × E => ∑ m ∈ Finset.range M, (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m)
+      (Ioo (-1 : ℝ) 1 ×ˢ goodSet G 2 N) := fun M =>
     (continuous_finsetSum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
-      (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)).continuousOn)
+      (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)).continuousOn
+  have hcont := hT.continuousOn (Filter.Eventually.of_forall hpc).frequently
   refine hcont.congr fun p _ => ?_
   exact (slice_taylor G hG (p.1 : ℂ) p.2).symm
 
