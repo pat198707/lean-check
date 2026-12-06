@@ -1031,8 +1031,20 @@ theorem q8_tube_zero (H : (Fin 2 → ℂ) → ℂ) (hH : DifferentiableOn ℂ H 
     refine q8_freq_vertical _ Complex.I (fun ρ hρ _ => hA _ ?_ ?_ ζ)
     · simp
     · simp <;> linarith
+  have hconv : Convex ℝ {w : ℂ | 0 < w.im} := by
+    intro x hx y hy a b ha hb hab
+    have hx' : 0 < x.im := hx
+    have hy' : 0 < y.im := hy
+    show 0 < (a • x + b • y).im
+    rw [Complex.add_im, Complex.smul_im, Complex.smul_im, smul_eq_mul, smul_eq_mul]
+    by_cases ha0 : a = 0
+    · have hb1 : b = 1 := by linarith
+      rw [ha0, hb1]
+      linarith
+    · have h1 := mul_pos (lt_of_le_of_ne ha (Ne.symm ha0)) hx'
+      nlinarith [mul_nonneg hb hy'.le]
   have hEq := (hd.analyticOnNhd hU).eqOn_zero_of_preconnected_of_frequently_eq_zero
-    (Complex.convex_halfSpace_im_gt 0).isPreconnected (by simp) hfreq
+    hconv.isPreconnected (by simp) hfreq
   exact hEq hw
 
 end Q8S5
