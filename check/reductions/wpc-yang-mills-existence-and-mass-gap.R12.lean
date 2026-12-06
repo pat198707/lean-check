@@ -610,9 +610,9 @@ theorem q7n1_coeff_continuous (G : ℂ → Space → ℂ) (hG : ∀ s, Different
     have hfun : (fun z : ℂ => G (z * I) s) = fun x => G (I * x) s := by
       funext z; rw [mul_comm]
     rw [h1, Complex.ofReal_zero, hfun, h2, mul_zero]
-    rfl
+    all_goals rfl
   have hI : (I ^ m : ℂ) ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
-  have heq : (iteratedDeriv m (fun z => G z =) 0) fun s => (I ^ m)⁻¹ * iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0 := by
+  have heq : (fun s => iteratedDeriv m (fun z => G z s) 0) = fun s => (I ^ m)⁻¹ * iteratedDeriv m (fun t : ℝ => G ((t : ℂ) * I) s) 0 := by
     funext s
     rw [hkey s, ← mul_assoc, inv_mul_cancel₀ hI, one_mul]
   rw [heq]
