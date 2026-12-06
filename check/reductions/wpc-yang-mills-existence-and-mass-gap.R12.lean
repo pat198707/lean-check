@@ -1049,4 +1049,72 @@ theorem q8_tube_zero (H : (Fin 2 → ℂ) → ℂ) (hH : DifferentiableOn ℂ H 
 
 end Q8S5
 
+/-! ### Q8 (Session 34), step S5′: at Euclidean ordered times the continuation is continuous in the
+spatial points (via `root` + `smooth`), so an a.e.-in-space identity holds for every spatial point. -/
+section Q8S5p
+open Filter Topology MeasureTheory
+
+theorem q8_euclid_continuous {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (t : Fin n → ℝ) (ht : StrictMono t) :
+    Continuous (fun s : Fin n → Space =>
+      T.continuation v (fun i => (t i : ℂ) * Complex.I) s) := by
+  obtain ⟨ψL, hψ⟩ := q7_psiL
+  let L : (Fin n → Space) → Points n :=
+    fun s => WithLp.toLp 2 (fun i => ψL.symm (t i, s i))
+  have hin : Continuous (fun s : Fin n → Space => fun i => ψL.symm (t i, s i)) :=
+    continuous_pi (fun i => ψL.symm.continuous.comp
+      (continuous_const.prodMk (continuous_apply i)))
+  have hL : Continuous L := by
+    first
+      | exact (PiLp.continuous_toLp 2 (fun _ : Fin n => Spacetime)).comp hin
+      | exact PiLp.continuous_toLp.comp hin
+      | exact (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin n => Spacetime)).symm.continuous.comp hin
+  have hts : ∀ s i, time ((L s).ofLp i) = t i ∧ spatial ((L s).ofLp i) = s i := by
+    intro s i
+    have hp := hψ (ψL.symm (t i, s i))
+    rw [ψL.apply_symm_apply] at hp
+    exact ⟨(congrArg Prod.fst hp).symm, (congrArg Prod.snd hp).symm⟩
+  have hsep : ∀ s, L s ∈ (WilsonFamily.separated n : Set (Points n)) := by
+    intro s
+    show Function.Injective (L s).ofLp
+    intro i j hij
+    apply ht.injective
+    rw [← (hts s i).1, ← (hts s j).1]
+    exact congrArg time hij
+  have heq : (fun s : Fin n → Space =>
+      T.continuation v (fun i => (t i : ℂ) * Complex.I) s) =
+      fun s => T.correlation (some T.selected) v (L s) := by
+    funext s
+    have e1 : Hierarchy.imaginaryTimes (L s) = fun i => (t i : ℂ) * Complex.I := by
+      funext i
+      show ((time ((L s).ofLp i) : ℝ) : ℂ) * Complex.I = _
+      rw [(hts s i).1]
+    have e2 : Hierarchy.spatialPoints (L s) = s := by
+      funext i
+      show spatial ((L s).ofLp i) = _
+      rw [(hts s i).2]
+    rw [← hR.root v (L s) (by
+      intro i j hij
+      show time ((L s).ofLp i) < time ((L s).ofLp j)
+      rw [(hts s i).1, (hts s j).1]
+      exact ht hij), e1, e2]
+  rw [heq]
+  exact (hR.smooth (some T.selected) v).continuousOn.comp_continuous hL hsep
+
+/-- S5′: if two reconstructed hierarchies' continuations agree at Euclidean ordered times for
+almost every spatial configuration, they agree for every spatial configuration. -/
+theorem q8_euclid_ae_to_all {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hR' : T'.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (v' : Fin n → T'.Tag)
+    (t : Fin n → ℝ) (ht : StrictMono t)
+    (h : ∀ᵐ s : Fin n → Space, T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
+      T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s) :
+    ∀ s : Fin n → Space, T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
+      T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s := by
+  have hE := ((q8_euclid_continuous T hR v t ht).ae_eq_iff_eq volume
+    (q8_euclid_continuous T' hR' v' t ht)).1 h
+  exact fun s => congrFun hE s
+
+end Q8S5p
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
