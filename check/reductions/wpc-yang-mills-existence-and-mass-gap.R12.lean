@@ -1365,7 +1365,7 @@ theorem q41_n2_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hiera
     have hpt : (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) =
         fun i => (((![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) i : ℝ) : ℂ) * Complex.I := by
       funext i
-      fin_cases i <;> apply Complex.ext <;> simp [hζ, hw]
+      fin_cases i <;> apply Complex.ext <;> simp [hζ, hw] <;> ring
     have hm : StrictMono (![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) := by
       rw [Fin.strictMono_iff_lt_succ]
       intro i
