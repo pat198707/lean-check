@@ -377,3 +377,6 @@ theorem n1_unique (F F' : ℂ → E → ℂ)
   exact n1_unique_of_dense F F' hF hF' hS hS' D hD hDa
 
 end Q7
+
+#print axioms Q7.n1_unique
+#print axioms Q7.n1_dense_agree
