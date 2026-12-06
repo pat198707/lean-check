@@ -2,6 +2,7 @@ import Mathlib
 /-! Q7 step E (Session 30 scratch, NOT a reduction, not submitted): bridge `Points 1` ≃ ℝ × Space.
 Local abbrevs are definitional copies of the statement's `Spacetime`, `Space`, `Points 1`, `time`, `spatial`. -/
 open MeasureTheory
+open scoped ContDiff
 noncomputable section
 namespace Q7E
 abbrev S4 := EuclideanSpace ℝ (Fin 4)
@@ -39,12 +40,11 @@ theorem Φ_mp : MeasurePreserving Φ := by
 
 theorem Φ_apply (x : P1) : Φ x = (time4 (x.ofLp 0), spatial4 (x.ofLp 0)) := by
   refine Prod.ext rfl ?_
+  simp [Φ, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr]
   first
+    | (funext i; simp [Fin.removeNth, Fin.succAbove_last])
+    | (congr 1; funext i; simp [Fin.removeNth, Fin.succAbove_last])
     | rfl
-    | (simp [Φ, time4, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr,
-        Fin.succAbove_last]; rfl)
-    | simp [Φ, time4, spatial4, p1Iso, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr,
-        Fin.succAbove_last]
 
 /-- E: integrals over `Points 1` against (time, spatial) of the single point are integrals over ℝ × Space. -/
 theorem integral_P1 (f : ℝ × E3 → ℂ) :
@@ -53,23 +53,25 @@ theorem integral_P1 (f : ℝ × E3 → ℂ) :
   simp only [Φ_apply]
 
 /-- E': a C_c^∞ function on ℝ × Space pulled back to spacetime is a Schwartz test. -/
-def ψL : S4 ≃L[ℝ] ℝ × E3 :=
-  (((WithLp.linearEquiv 2 ℝ (Fin 4 → ℝ)).trans
-    (LinearEquiv.piFinSuccAbove ℝ (fun _ : Fin 4 => ℝ) (Fin.last 3))).trans
-    (LinearEquiv.prodCongr (LinearEquiv.refl ℝ ℝ) (WithLp.linearEquiv 2 ℝ (Fin 3 → ℝ)).symm)).toContinuousLinearEquiv
+def ψlin : S4 ≃ₗ[ℝ] ℝ × E3 where
+  toFun y := (time4 y, spatial4 y)
+  invFun p := WithLp.toLp 2 (Fin.snoc (fun i : Fin 3 => p.2.ofLp i) p.1)
+  map_add' a b := Prod.ext (by simp [time4]) (by ext i; simp [spatial4])
+  map_smul' c a := Prod.ext (by simp [time4]) (by ext i; simp [spatial4])
+  left_inv y := by
+    ext i
+    refine Fin.lastCases ?_ (fun j => ?_) i <;> simp [time4, spatial4]
+  right_inv p := Prod.ext (by simp [time4]) (by ext i; simp [spatial4])
 
-theorem ψL_apply (y : S4) : ψL y = (time4 y, spatial4 y) := by
-  refine Prod.ext rfl ?_
-  first
-    | rfl
-    | (simp [ψL, time4, spatial4, LinearEquiv.piFinSuccAbove, Fin.succAbove_last]; rfl)
-    | simp [ψL, time4, spatial4, LinearEquiv.piFinSuccAbove, Fin.succAbove_last]
+def ψL : S4 ≃L[ℝ] ℝ × E3 := ψlin.toContinuousLinearEquiv
 
-def pullTest (g : ℝ × E3 → ℂ) (hg : ContDiff ℝ ⊤ g) (hc : HasCompactSupport g) : SchwartzMap S4 ℂ :=
+theorem ψL_apply (y : S4) : ψL y = (time4 y, spatial4 y) := rfl
+
+def pullTest (g : ℝ × E3 → ℂ) (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) : SchwartzMap S4 ℂ :=
   HasCompactSupport.toSchwartzMap (f := g ∘ ψL) (hc.comp_homeomorph ψL.toHomeomorph)
     (hg.comp ψL.contDiff)
 
-theorem pullTest_apply (g : ℝ × E3 → ℂ) (hg : ContDiff ℝ ⊤ g) (hc : HasCompactSupport g) (y : S4) :
+theorem pullTest_apply (g : ℝ × E3 → ℂ) (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) (y : S4) :
     pullTest g hg hc y = g (time4 y, spatial4 y) := by
   rw [← ψL_apply]; rfl
 
