@@ -61,10 +61,11 @@ private lemma exists_bump_in_ioo {A B : ℝ} (hAB : A < B) :
   let b : ContDiffBump ((A + B) / 2) :=
     ⟨(B - A) / 6, (B - A) / 3, by linarith, by linarith⟩
   refine ⟨b.normed volume, b.contDiff_normed, b.hasCompactSupport_normed, ?_, b.integral_normed⟩
+  have hr : b.rOut = (B - A) / 3 := rfl
   rw [b.tsupport_normed_eq, Real.closedBall_eq_Icc]
   intro x hx
   rcases hx with ⟨h1, h2⟩
-  exact ⟨by linarith, by linarith⟩
+  exact ⟨by linarith [hr], by linarith [hr]⟩
 
 private lemma exists_antideriv_of_zero_integral {A B : ℝ}
     {θ : ℝ → ℝ} (hθ_diff : ContDiff ℝ ∞ θ) (hθ_supp : HasCompactSupport θ)
@@ -77,13 +78,14 @@ private lemma exists_antideriv_of_zero_integral {A B : ℝ}
     let b : ℝ := sSup (tsupport θ)
     have ha_mem : a ∈ tsupport θ := hcomp.sInf_mem hne
     have hb_mem : b ∈ tsupport θ := hcomp.sSup_mem hne
-    have h_ab : a ≤ b := hcomp.sInf_le hne hb_mem
+    have h_ab : a ≤ b := csInf_le hcomp.bddBelow hb_mem
     have hA_lt_a : A < a := (hθ_sub ha_mem).1
     have hb_lt_B : b < B := (hθ_sub hb_mem).2
     have h_supp_ab : tsupport θ ⊆ Icc a b :=
-      fun x hx => ⟨hcomp.sInf_le hne hx, hcomp.le_sSup hne hx⟩
+      fun x hx => ⟨csInf_le hcomp.bddBelow hx, le_csSup hcomp.bddAbove hx⟩
     have h_zero_of_not_mem : ∀ x ∉ Icc a b, θ x = 0 := by
-      intro x hx hθx
+      intro x hx
+      by_contra hθx
       exact hx (h_supp_ab (subset_closure hθx))
     let ψ : ℝ → ℝ := fun x => ∫ t in (A - 1)..x, θ t
     have h_deriv_at : ∀ x, HasDerivAt ψ (θ x) x := fun x =>
@@ -117,7 +119,7 @@ private lemma exists_antideriv_of_zero_integral {A B : ℝ}
         have h_left_zero : ∫ t in (A - 1)..b, θ t = 0 := by
           rw [intervalIntegral.integral_of_le (by linarith),
             setIntegral_eq_integral_of_forall_compl_eq_zero (fun t ht =>
-              h_zero_of_not_mem t (fun h' => ht ⟨by linarith [h'.1], h'.2⟩)), hθ_int]
+              h_zero_of_not_mem t (fun h' => ht (Set.mem_Ioc.mpr ⟨by linarith [h'.1], h'.2⟩))), hθ_int]
         have h_right_zero : ∫ t in b..x, θ t = 0 := by
           rw [intervalIntegral.integral_of_le hx_gt_b.le]
           exact setIntegral_eq_zero_of_forall_eq_zero (fun t ht =>
@@ -131,7 +133,8 @@ private lemma exists_antideriv_of_zero_integral {A B : ℝ}
     have h_csupp : HasCompactSupport ψ :=
       HasCompactSupport.of_support_subset_isCompact isCompact_Icc h_psi_support
     exact ⟨ψ, h_smooth, h_csupp, h_tsup, h_deriv_at⟩
-  · refine ⟨fun _ => 0, contDiff_const, hasCompactSupport_zero, ?_, fun x => ?_⟩
+  · refine ⟨fun _ => 0, contDiff_const,
+    HasCompactSupport.of_support_subset_isCompact isCompact_empty (fun x hx => hx rfl), ?_, fun x => ?_⟩
     · simp [tsupport]
     · have hθx : θ x = 0 := by
         by_contra hne_x
@@ -145,17 +148,11 @@ private lemma eqOn_zero_of_integral_contDiff_mul_eq_zero {A B : ℝ} {u : ℝ �
     ∀ x ∈ Ioo A B, u x = 0 := by
   have hae : ∀ᵐ x ∂volume, x ∈ Ioo A B → u x = 0 := by
     refine IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero isOpen_Ioo
-      (hu.locallyIntegrableOn isOpen_Ioo) ?_
+      (hu.locallyIntegrableOn measurableSet_Ioo) ?_
     intro g hg hcg hsub
     simpa [Complex.real_smul] using h g hg hcg hsub
-  have hae_res : u =ᵐ[volume.restrict (Ioo A B)] 0 := by
-    rw [ae_iff]
-    rw [ae_iff] at hae
-    have h_sub : {x | u x ≠ (0 : ℝ → ℂ) x} ∩ Ioo A B ⊆ {x | ¬(x ∈ Ioo A B → u x = 0)} := by
-      intro x hx
-      simp only [Pi.zero_apply, ne_eq, mem_inter_iff, mem_setOf_eq, not_imp, not_not] at hx ⊢
-      exact ⟨hx.2, hx.1⟩
-    exact measure_mono_null h_sub hae
+  have hae_res : u =ᵐ[volume.restrict (Ioo A B)] 0 :=
+    (ae_restrict_iff' measurableSet_Ioo).mpr hae
   have heq : EqOn u 0 (Ioo A B) :=
     MeasureTheory.Measure.eqOn_open_of_ae_eq hae_res isOpen_Ioo hu continuousOn_const
   intro x hx
@@ -169,7 +166,8 @@ private lemma integrable_bump_mul_continuousOn {A B : ℝ} {χ₀ : ℝ → ℝ}
   have hf_eq : (fun x : ℝ => (χ₀ x : ℂ) * u x) = f := by
     ext x
     by_cases hx : x ∈ Ioo A B
-    · simp [f, hx]
+    · simp only [f]
+      rw [dif_pos hx]
     · have hχ_zero : χ₀ x = 0 := by
         by_contra hne
         exact hx (hχ₀_sub (subset_closure hne))
@@ -181,7 +179,8 @@ private lemma integrable_bump_mul_continuousOn {A B : ℝ} {χ₀ : ℝ → ℝ}
     by_cases hx : x ∈ Ioo A B
     · have h_ev : f =ᶠ[nhds x] fun y => (χ₀ y : ℂ) * u y := by
         filter_upwards [isOpen_Ioo.mem_nhds hx] with y hy
-        simp [f, hy]
+        simp only [f]
+        rw [dif_pos hy]
       rw [continuousAt_congr h_ev]
       exact (hχ₀_diff.continuous.continuousAt.ofReal).mul (hu.continuousAt (isOpen_Ioo.mem_nhds hx))
     · have h_ev : f =ᶠ[nhds x] fun _ => 0 := by
@@ -199,7 +198,7 @@ private lemma integrable_bump_mul_continuousOn {A B : ℝ} {χ₀ : ℝ → ℝ}
     by_contra hne
     have hχ_zero : χ₀ x = 0 := by
       by_contra hne2
-      exact hne (subset_closure hne2)
+      exact hne hne2
     exact hx (by simp [f, hχ_zero])
 
 /-- Part 1 (base case, du Bois-Reymond): weak derivative zero ⇒ constant. -/
@@ -293,7 +292,9 @@ private lemma integral_iteratedDeriv_mul_pow_eq {φ : ℝ → ℝ}
     have hderiv_f_cont : Continuous (deriv f) := by
       have h_eq : deriv f = fun x => deriv g x * x ^ (k + 1) + g x * ((k + 1 : ℝ) * x ^ k) := by
         ext x
-        simpa [f] using ((hg_d x).hasDerivAt.mul (hasDerivAt_pow (k + 1) x)).deriv
+        have h0 := ((hg_d x).hasDerivAt.mul (hasDerivAt_pow (k + 1) x)).deriv
+        simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] at h0
+        exact h0
       rw [h_eq]
       exact (hdg_cont.mul (continuous_pow (k + 1))).add
         (hg_diff.continuous.mul (continuous_const.mul (continuous_pow k)))
@@ -308,7 +309,9 @@ private lemma integral_iteratedDeriv_mul_pow_eq {φ : ℝ → ℝ}
           fun x => deriv g x * x ^ (k + 1) + (k + 1 : ℝ) * (g x * x ^ k) := by
         ext x
         have h1 : deriv f x = deriv g x * x ^ (k + 1) + g x * ((k + 1 : ℝ) * x ^ k) := by
-          simpa [f] using ((hg_d x).hasDerivAt.mul (hasDerivAt_pow (k + 1) x)).deriv
+          have h0 := ((hg_d x).hasDerivAt.mul (hasDerivAt_pow (k + 1) x)).deriv
+          simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one] at h0
+          exact h0
         rw [h1]
         ring
       rw [h_eq, integral_add]
