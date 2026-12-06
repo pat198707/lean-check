@@ -893,4 +893,73 @@ theorem q7_n1_continuation_eq {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hier
 
 end Q7N1
 
+
+/-! ### Q8 (Session 33), step D1 for n = 2: shear coordinates ζ, w with z = (ζ - w, ζ + w).
+Scratch lemmas only (not part of the reduction's hypotheses). -/
+section Q8D1
+
+theorem q8_shear_im0 (ζ w : ℂ) : (ζ + (![-1, 1] : Fin 2 → ℂ) 0 * w).im = ζ.im - w.im := by
+  simp [sub_eq_add_neg]
+
+theorem q8_shear_im1 (ζ w : ℂ) : (ζ + (![-1, 1] : Fin 2 → ℂ) 1 * w).im = ζ.im + w.im := by
+  simp
+
+theorem q8_mem_orderedTube2 (ζ w : ℂ) (hw : 0 < w.im) :
+    (fun i : Fin 2 => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) ∈ Hierarchy.orderedTube 2 := by
+  show StrictMono fun i : Fin 2 => (ζ + (![-1, 1] : Fin 2 → ℂ) i * w).im
+  rw [Fin.strictMono_iff_lt_succ]
+  intro i
+  fin_cases i
+  show (ζ + (![-1, 1] : Fin 2 → ℂ) 0 * w).im < (ζ + (![-1, 1] : Fin 2 → ℂ) 1 * w).im
+  rw [q8_shear_im0, q8_shear_im1]
+  linarith
+
+theorem q8_shear_differentiable_zeta (w : ℂ) :
+    Differentiable ℂ (fun ζ : ℂ => fun i : Fin 2 => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) :=
+  differentiable_pi.2 fun i => differentiable_id.add (differentiable_const _)
+
+theorem q8_shear_differentiable_w (ζ : ℂ) :
+    Differentiable ℂ (fun w : ℂ => fun i : Fin 2 => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) :=
+  differentiable_pi.2 fun i => (differentiable_const _).add
+    ((differentiable_const _).mul differentiable_id)
+
+/-- D1(a): for fixed `w` in the upper half plane and fixed spatial points, the n = 2 continuation is
+ENTIRE in the centre variable `ζ`. -/
+theorem q8_zeta_entire {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) (v : Fin 2 → T.Tag) (s : Hierarchy.OPESpacePoints 2) (w : ℂ)
+    (hw : 0 < w.im) :
+    Differentiable ℂ (fun ζ : ℂ => T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) s) := by
+  have h := (hR.analytic v s).comp (q8_shear_differentiable_zeta w).differentiableOn
+    (fun ζ _ => q8_mem_orderedTube2 ζ w hw)
+  exact differentiableOn_univ.mp h
+
+/-- D1(b): for fixed `ζ` and spatial points, the n = 2 continuation is holomorphic in the relative
+variable `w` on the upper half plane. -/
+theorem q8_w_holomorphic {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) (v : Fin 2 → T.Tag) (s : Hierarchy.OPESpacePoints 2) (ζ : ℂ) :
+    DifferentiableOn ℂ (fun w : ℂ => T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) s)
+      {w : ℂ | 0 < w.im} :=
+  (hR.analytic v s).comp (q8_shear_differentiable_w ζ).differentiableOn
+    (fun w hw => q8_mem_orderedTube2 ζ w hw)
+
+/-- D1(c): the height (-1, 1) used with `Reconstructed.boundary` is admissible. -/
+theorem q8_height_strictMono : StrictMono (![-1, 1] : Fin 2 → ℝ) := by
+  rw [Fin.strictMono_iff_lt_succ]
+  intro i
+  fin_cases i
+  norm_num
+
+/-- D1(d): along the height (-1, 1) the centre has zero imaginary part and the relative
+variable has imaginary part `2 r` (so `r → 0+` is a pure one-variable boundary value in `w`). -/
+theorem q8_complexShift_im (r : ℝ) (x : Hierarchy.OPEPoints 2) :
+    (Hierarchy.complexShift r (![-1, 1] : Fin 2 → ℝ) x 0 +
+      Hierarchy.complexShift r (![-1, 1] : Fin 2 → ℝ) x 1).im = 0 ∧
+    (Hierarchy.complexShift r (![-1, 1] : Fin 2 → ℝ) x 1 -
+      Hierarchy.complexShift r (![-1, 1] : Fin 2 → ℝ) x 0).im = 2 * r := by
+  constructor
+  · simp [Hierarchy.complexShift]
+  · simp [Hierarchy.complexShift]; ring
+
+end Q8D1
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
