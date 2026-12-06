@@ -472,4 +472,85 @@ theorem q7_n1_smeared {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
           | (convert hΦ.integral_comp' (fun p : ℝ × Space =>
               T'.continuation v' (fun _ => (p.1 : ℂ)) (fun _ => p.2) * g0 p) using 0)
 
+
+/-! Session 32 (Q7 steps (a), (b)): entire real-time slices and smooth Euclidean slices, n = 1. -/
+
+theorem q7_entire_slice {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) (v : Fin 1 → T.Tag) (s : Space) :
+    Differentiable ℂ (fun z : ℂ => T.continuation v (fun _ => z) (fun _ => s)) := by
+  have htube : Hierarchy.orderedTube 1 = Set.univ := by
+    ext z
+    simp only [Set.mem_univ, iff_true]
+    show StrictMono fun i => (z i).im
+    intro i j hij
+    exact absurd hij (by rw [Subsingleton.elim i j]; exact lt_irrefl _)
+  have hd : DifferentiableOn ℂ (fun z => T.continuation v z (fun _ => s)) Set.univ := by
+    rw [← htube]; exact hR.analytic v (fun _ => s)
+  have hd' : Differentiable ℂ (fun z : Fin 1 → ℂ => T.continuation v z (fun _ => s)) :=
+    differentiableOn_univ.mp hd
+  have hc : Differentiable ℂ (fun z : ℂ => (fun _ : Fin 1 => z)) :=
+    differentiable_pi.mpr (fun _ => differentiable_id)
+  exact hd'.comp hc
+
+theorem q7_psiL : ∃ ψL : Spacetime ≃L[ℝ] ℝ × Space, ∀ y : Spacetime, ψL y = (time y, spatial y) := by
+  let ψlin : Spacetime ≃ₗ[ℝ] ℝ × Space :=
+    { toFun := fun y => (time y, spatial y)
+      invFun := fun p => WithLp.toLp 2 (Fin.snoc (fun i : Fin 3 => p.2.ofLp i) p.1)
+      map_add' := fun a b => Prod.ext (by simp [time]) (by ext i; simp [spatial])
+      map_smul' := fun c a => Prod.ext (by simp [time]) (by ext i; simp [spatial])
+      left_inv := fun y => by
+        ext i
+        refine Fin.lastCases ?_ (fun j => ?_) i
+        · first
+            | (simp only [time, spatial, timeAxis]; exact Fin.snoc_last (α := fun _ => ℝ) _ _)
+            | (simp [time, spatial, timeAxis, Fin.snoc])
+            | (simp [time, spatial, timeAxis]; exact Fin.snoc_last (α := fun _ => ℝ) _ _)
+        · simp [time, spatial]
+      right_inv := fun p => Prod.ext (by
+          first
+            | (simp only [time, timeAxis]; exact Fin.snoc_last (α := fun _ => ℝ) _ _)
+            | (simp [time, timeAxis, Fin.snoc])
+            | (simp [time, timeAxis]; exact Fin.snoc_last (α := fun _ => ℝ) _ _))
+        (by ext i; simp [spatial]) }
+  exact ⟨ψlin.toContinuousLinearEquiv, fun y => rfl⟩
+
+open scoped ContDiff in
+theorem q7_smooth_slice {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) (v : Fin 1 → T.Tag) :
+    ContDiff ℝ ∞ (fun p : ℝ × Space =>
+      T.continuation v (fun _ => (p.1 : ℂ) * Complex.I) (fun _ => p.2)) := by
+  obtain ⟨ψL, hψ⟩ := q7_psiL
+  let L : ℝ × Space → Points 1 := fun p => WithLp.toLp 2 (fun _ : Fin 1 => ψL.symm p)
+  have hL : ContDiff ℝ ∞ L := by
+    first
+      | exact (contDiff_piLp 2).mpr (fun _ => ψL.symm.contDiff)
+      | exact (contDiff_piLp (p := 2)).mpr (fun _ => ψL.symm.contDiff)
+      | exact ((PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin 1 => Spacetime)).symm.contDiff).comp
+          (contDiff_pi.mpr (fun _ => ψL.symm.contDiff))
+  have hsm : ContDiff ℝ ∞ (T.correlation (some T.selected) v) := by
+    refine contDiffOn_univ.mp ((hR.smooth (some T.selected) v).mono (fun x _ => ?_))
+    show Function.Injective x.ofLp
+    exact Function.injective_of_subsingleton _
+  have heq : (fun p : ℝ × Space =>
+      T.continuation v (fun _ => (p.1 : ℂ) * Complex.I) (fun _ => p.2)) =
+      fun p => T.correlation (some T.selected) v (L p) := by
+    funext p
+    have hp := hψ (ψL.symm p)
+    rw [ψL.apply_symm_apply] at hp
+    have ht : time (ψL.symm p) = p.1 := (congrArg Prod.fst hp).symm
+    have hs : spatial (ψL.symm p) = p.2 := (congrArg Prod.snd hp).symm
+    have e1 : Hierarchy.imaginaryTimes (L p) = fun _ => (p.1 : ℂ) * Complex.I := by
+      funext i
+      show ((time ((L p).ofLp i) : ℝ) : ℂ) * Complex.I = _
+      rw [show (L p).ofLp i = ψL.symm p from rfl, ht]
+    have e2 : Hierarchy.spatialPoints (L p) = fun _ => p.2 := by
+      funext i
+      show spatial ((L p).ofLp i) = _
+      rw [show (L p).ofLp i = ψL.symm p from rfl, hs]
+    rw [← hR.root v (L p) (by
+      intro i j hij
+      exact absurd hij (by rw [Subsingleton.elim i j]; exact lt_irrefl _)), e1, e2]
+  rw [heq]
+  exact hsm.comp hL
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
