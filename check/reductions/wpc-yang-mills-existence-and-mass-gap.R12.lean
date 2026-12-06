@@ -1117,4 +1117,47 @@ theorem q8_euclid_ae_to_all {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy
 
 end Q8S5p
 
+/-! ### Q8 (Session 34), step S2: two reconstructed hierarchies with equal Wightman data have
+smeared boundary values of their continuations whose difference tends to 0 (any n, any admissible
+height, any tests); with integrability of both integrands this is the integral of the difference. -/
+section Q8S2
+open Filter Topology MeasureTheory
+
+theorem q8_boundary_diff {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hR' : T'.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (v' : Fin n → T'.Tag)
+    (height : Fin n → ℝ) (hh : StrictMono height) (tests : Fin n → TestFunction)
+    (hW : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+      T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    Tendsto (fun r =>
+      (∫ x : Points n, T.continuation v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) -
+      ∫ x : Points n, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0) (𝓝 0) := by
+  have h := (hR.boundary v height hh tests).sub (hR'.boundary v' height hh tests)
+  rw [hW, sub_self] at h
+  exact h
+
+theorem q8_boundary_diff_integrand {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hR' : T'.Reconstructed) {n : ℕ} (v : Fin n → T.Tag) (v' : Fin n → T'.Tag)
+    (height : Fin n → ℝ) (hh : StrictMono height) (tests : Fin n → TestFunction)
+    (hW : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+      T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    (hI : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      Integrable (fun x : Points n => T.continuation v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) ∧
+      Integrable (fun x : Points n => T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x)) :
+    Tendsto (fun r => ∫ x : Points n,
+      (T.continuation v (Hierarchy.complexShift r height x) (Hierarchy.spatialPoints x) *
+          Hierarchy.tensorTest tests x -
+        T'.continuation v' (Hierarchy.complexShift r height x) (Hierarchy.spatialPoints x) *
+          Hierarchy.tensorTest tests x)) (𝓝[>] 0) (𝓝 0) := by
+  refine (q8_boundary_diff T hR T' hR' v v' height hh tests hW).congr' ?_
+  filter_upwards [hI] with r hr
+  exact (integral_sub hr.1 hr.2).symm
+
+end Q8S2
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
