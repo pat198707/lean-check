@@ -1206,14 +1206,14 @@ theorem q9_R1_main
     (hx : ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
       T.Properties order →
     ∀ (n : ℕ) (v : Fin n → T.Tag),
-          (∀ z : Fin n → ℂ, Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
+          (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
           ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
             (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
             ∀ s : (Fin n → YangMills.Space), (∀ i, ‖s i‖ ≤ R) → ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
     (hs : ∀ (g : GaugeGroup) (C : WilsonFamily g) (order : ℕ → ℕ) (T : Hierarchy C),
       T.Properties order →
       (∀ (n : ℕ) (v : Fin n → T.Tag),
-          (∀ z : Fin n → ℂ, Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
+          (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin n → YangMills.Space) => T.continuation v z s)) ∧
           ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
             (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
             ∀ s : (Fin n → YangMills.Space), (∀ i, ‖s i‖ ≤ R) → ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) →
@@ -1238,11 +1238,11 @@ theorem q9_R1_main
 
 /-- Non-vacuity at n = 0: H2extra's clause holds for every hierarchy. -/
 theorem q9_growth_n0 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 0 → T.Tag) :
-    (∀ z : Fin 0 → ℂ, Measurable (fun s : (Fin 0 → YangMills.Space) => T.continuation v z s)) ∧
+    (∀ z : Fin 0 → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : (Fin 0 → YangMills.Space) => T.continuation v z s)) ∧
     ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 0 → ℂ, (∀ i, ‖z i‖ ≤ R) →
       (∀ i j : Fin 0, i < j → δ ≤ (z j).im - (z i).im) →
       ∀ s : (Fin 0 → YangMills.Space), (∀ i, ‖s i‖ ≤ R) → ‖T.continuation v z s‖ ≤ K * δ ^ (-N) := by
-  refine ⟨fun z => ?_, ?_⟩
+  refine ⟨fun z _ => ?_, ?_⟩
   · first
     | exact Subsingleton.measurable
     | exact measurable_of_countable _
