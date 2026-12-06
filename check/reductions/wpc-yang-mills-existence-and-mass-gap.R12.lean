@@ -1257,4 +1257,60 @@ theorem q9_growth_n0 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v 
     | (rw [neg_zero, Real.rpow_zero, mul_one])
 end Q9
 
+
+/-! ## Session 41: Euclidean (`root`) uniqueness of `continuation` at n = 1.
+Scratch theorem only (not a hypothesis): the selected Euclidean 1-point correlation determines
+`continuation` on all of `orderedTube 1 = ℂ`, via the identity theorem on the imaginary axis. -/
+section Q41
+
+theorem q41_imag_zero (h : ℂ → ℂ) (hh : Differentiable ℂ h)
+    (hz : ∀ t : ℝ, h ((t : ℂ) * Complex.I) = 0) : ∀ z, h z = 0 := by
+  have hk : Differentiable ℂ (fun w : ℂ => h (w * Complex.I)) :=
+    hh.comp (differentiable_id.mul_const _)
+  have h0 := q8_entire_zero_of_ae_real (fun w => h (w * Complex.I)) hk (Filter.Eventually.of_forall hz)
+  intro z
+  have e : z = -z * Complex.I * Complex.I := by linear_combination z * Complex.I_sq
+  have h1 : h (-z * Complex.I * Complex.I) = 0 := h0 (-z * Complex.I)
+  rwa [← e] at h1
+
+theorem q41_n1_euclid_unique {g : GaugeGroup} {C : WilsonFamily g} (T T' : Hierarchy C)
+    (hR : T.Reconstructed) (hR' : T'.Reconstructed) (v : Fin 1 → T.Tag) (v' : Fin 1 → T'.Tag)
+    (hE : ∀ x : Points 1, T.correlation (some T.selected) v x = T'.correlation (some T'.selected) v' x) :
+    (fun (z : ℂ) (s : Space) => T.continuation v (fun _ => z) (fun _ => s)) =
+      (fun (z : ℂ) (s : Space) => T'.continuation v' (fun _ => z) (fun _ => s)) := by
+  obtain ⟨Φ, -, hΦ⟩ := q7_points1_equiv
+  funext z s
+  show T.continuation v (fun _ => z) (fun _ => s) = T'.continuation v' (fun _ => z) (fun _ => s)
+  have key : ∀ t : ℝ, T.continuation v (fun _ => (t : ℂ) * Complex.I) (fun _ => s) =
+      T'.continuation v' (fun _ => (t : ℂ) * Complex.I) (fun _ => s) := by
+    intro t
+    obtain ⟨x, hx2⟩ : ∃ x : Points 1, Φ x = (t, s) := ⟨Φ.symm (t, s), Φ.apply_symm_apply _⟩
+    rw [hΦ] at hx2
+    have ht : time (x.ofLp 0) = t := (Prod.ext_iff.mp hx2).1
+    have hs : spatial (x.ofLp 0) = s := (Prod.ext_iff.mp hx2).2
+    have hI : Hierarchy.imaginaryTimes x = fun _ => (t : ℂ) * Complex.I := by
+      funext i
+      rw [Subsingleton.elim i 0]
+      first
+        | (simp only [Hierarchy.imaginaryTimes, ht])
+        | (show ((time (x.ofLp 0) : ℝ) : ℂ) * Complex.I = _; rw [ht])
+    have hS : Hierarchy.spatialPoints x = fun _ => s := by
+      funext i
+      rw [Subsingleton.elim i 0]
+      first
+        | (simp only [Hierarchy.spatialPoints, hs])
+        | (show spatial (x.ofLp 0) = _; rw [hs])
+    have r1 := hR.root v x (fun i j hij => absurd hij (by rw [Subsingleton.elim i j]; exact lt_irrefl _))
+    have r2 := hR'.root v' x (fun i j hij => absurd hij (by rw [Subsingleton.elim i j]; exact lt_irrefl _))
+    rw [hI, hS] at r1 r2
+    rw [r1, r2]
+    exact hE x
+  have hdiff : Differentiable ℂ (fun w : ℂ => T.continuation v (fun _ => w) (fun _ => s) -
+      T'.continuation v' (fun _ => w) (fun _ => s)) :=
+    (q7_entire_slice T hR v s).sub (q7_entire_slice T' hR' v' s)
+  have h0 := q41_imag_zero _ hdiff (fun t => sub_eq_zero.mpr (key t)) z
+  exact sub_eq_zero.mp h0
+
+end Q41
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
