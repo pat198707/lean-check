@@ -1,5 +1,5 @@
 import Mathlib
-/-! Q7 (Session 27, 6 Dec 2026): n = 1 boundary uniqueness, steps (ii)-(iii), ABSTRACT form.
+/-! Q7 (Session 27-29, 6 Dec 2026): n = 1 boundary uniqueness, steps (ii)-(iii), ABSTRACT form.
 Step (i) is already VERIFIED against the real statement (`n1_boundary_exact`, run 47569043828).
 Here `G z s` plays `T.continuation v (fun _ => z) s` (orderedTube 1 = univ, so each slice is entire);
 `fun p => G (p.1 * I) p.2` is the Euclidean slice (`root` + `smooth`, separated 1 = univ). -/
@@ -251,12 +251,62 @@ theorem n1_unique_of_dense (F F' : ℂ → E → ℂ)
   simp only [Pi.zero_apply, sub_eq_zero, hw] at h1
   exact h1
 
-/-- (iii-d) REMAINING SORRY (measure-theoretic core, Session 8 Result A): from equal smearings to
-agreement of the real slices on an interval for a dense set of s. Route: Baire good sets of F and F'
-(`good_dense`), on (-ρ/2, ρ/2) × interior(good ∩ good') both real slices are bounded (`bound_on_good`)
-and measurable (`real_slice_measurable`), hence integrable on compact boxes, so the Bochner integrals in `h`
-are genuine there; `zero_ae_of_tests` gives F = F' a.e. on the box; Fubini gives a.e. s;
-continuity in t (entire slices) upgrades a.e. t to all t in the interval. -/
+/-- (iii-d0) Session 29: one Taylor term is bounded by N (1/2)^m on |z| ≤ ρ/2 for s in a good set. -/
+theorem term_le (G : ℂ → E → ℂ) (ρ : ℝ) (hρ : 0 < ρ) (N : ℕ) (s : E) (hs : s ∈ goodSet G ρ N)
+    (z : ℂ) (hz : ‖z‖ ≤ ρ / 2) (m : ℕ) :
+    ‖(m ! : ℂ)⁻¹ * coeff G m s * (z - 0) ^ m‖ ≤ (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+  rw [sub_zero, norm_mul, norm_mul, norm_inv, norm_pow, Complex.norm_natCast]
+  have hfp : (0 : ℝ) < (m ! : ℝ) := by exact_mod_cast Nat.factorial_pos m
+  have hρm : (0 : ℝ) < ρ ^ m := pow_pos hρ m
+  have hzm : ‖z‖ ^ m ≤ (ρ / 2) ^ m := pow_le_pow_left₀ (norm_nonneg z) hz m
+  have hcm : ‖coeff G m s‖ ≤ N * (m ! : ℝ) / ρ ^ m := hs m
+  have hNn : (0 : ℝ) ≤ N * (m ! : ℝ) / ρ ^ m := by positivity
+  calc (m ! : ℝ)⁻¹ * ‖coeff G m s‖ * ‖z‖ ^ m
+      ≤ (m ! : ℝ)⁻¹ * (N * (m ! : ℝ) / ρ ^ m) * (ρ / 2) ^ m := by
+        apply mul_le_mul (mul_le_mul_of_nonneg_left hcm (by positivity)) hzm (by positivity)
+        positivity
+    _ = (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+        rw [div_pow, one_div_pow]
+        field_simp
+
+/-- (iii-d1) Session 29: on (-1,1) × goodSet(ρ = 2) the real slice is JOINTLY CONTINUOUS
+(Weierstrass M-test on the Taylor partial sums, whose coefficients are continuous by A).
+This replaces the Fubini step of the Session 28 plan. -/
+theorem cont_on_good (G : ℂ → E → ℂ) (hG : ∀ s, Differentiable ℂ (fun z => G z s))
+    (hS : ContDiff ℝ ∞ (fun p : ℝ × E => G ((p.1 : ℂ) * I) p.2)) (N : ℕ) :
+    ContinuousOn (fun p : ℝ × E => G (p.1 : ℂ) p.2) (Ioo (-1 : ℝ) 1 ×ˢ goodSet G 2 N) := by
+  have hc := coeff_continuous G hG hS
+  have hu : Summable (fun m : ℕ => (N : ℝ) * ((1 : ℝ) / 2) ^ m) := summable_geometric_two.mul_left _
+  have hb : ∀ (m : ℕ) (p : ℝ × E), p ∈ Ioo (-1 : ℝ) 1 ×ˢ goodSet G 2 N →
+      ‖(m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m‖ ≤ (N : ℝ) * ((1 : ℝ) / 2) ^ m := by
+    intro m p hp
+    have ha : |p.1| < 1 := abs_lt.2 ⟨hp.1.1, hp.1.2⟩
+    have hz : ‖(p.1 : ℂ)‖ ≤ 2 / 2 := by
+      rw [Complex.norm_real, Real.norm_eq_abs]
+      first | linarith | (norm_num; linarith)
+    exact term_le G 2 two_pos N p.2 hp.2 (p.1 : ℂ) hz m
+  have hT := tendstoUniformlyOn_tsum_nat
+    (f := fun (m : ℕ) (p : ℝ × E) => (m ! : ℂ)⁻¹ * coeff G m p.2 * ((p.1 : ℂ) - 0) ^ m) hu hb
+  have hcont := hT.continuousOn (Filter.Eventually.of_forall fun M =>
+    (continuous_finsetSum _ fun m _ => (continuous_const.mul ((hc m).comp continuous_snd)).mul
+      (((Complex.continuous_ofReal.comp continuous_fst).sub continuous_const).pow m)).continuousOn)
+  refine hcont.congr fun p _ => ?_
+  exact (slice_taylor G hG (p.1 : ℂ) p.2).symm
+
+/-- (iii-d2) Session 29: f continuous on U, g continuous with compact support inside U ⇒ f·g integrable. -/
+theorem integrable_mul_of_tsupport (f : ℝ × E → ℂ) (U : Set (ℝ × E)) (hf : ContinuousOn f U)
+    (g : ℝ × E → ℂ) (hg : Continuous g) (hgc : HasCompactSupport g) (hsub : tsupport g ⊆ U) :
+    Integrable (fun p => f p * g p) := by
+  have h1 : IntegrableOn (fun p => f p * g p) (tsupport g) :=
+    ((hf.mono hsub).mul hg.continuousOn).integrableOn_compact hgc
+  refine (integrableOn_iff_integrable_of_support_subset ?_).1 h1
+  exact fun p hp => subset_tsupport g (fun h0 => hp (by simp only [h0, mul_zero]))
+
+/-- (iii-d) Session 29 (was the last sorry): from equal smearings to agreement of the real slices on
+(-1,1) for every s in the dense open set W = (⋃ int good_F) ∩ (⋃ int good_F'), ρ = 2.
+On the open box U = (-1,1) × V both slices are continuous (`cont_on_good`), so the Bochner integrals
+in `h` are genuine (`integrable_mul_of_tsupport`), du Bois-Reymond gives F = F' a.e. on U, and
+continuity on the open set U upgrades a.e. to everywhere (`Measure.eqOn_open_of_ae_eq`). No Fubini. -/
 theorem n1_dense_agree (F F' : ℂ → E → ℂ)
     (hF : ∀ s, Differentiable ℂ (fun z => F z s)) (hF' : ∀ s, Differentiable ℂ (fun z => F' z s))
     (hS : ContDiff ℝ ∞ (fun p : ℝ × E => F ((p.1 : ℂ) * I) p.2))
@@ -264,7 +314,51 @@ theorem n1_dense_agree (F F' : ℂ → E → ℂ)
     (h : ∀ g : ℝ × E → ℂ, ContDiff ℝ ∞ g → HasCompactSupport g →
       ∫ p, F (p.1 : ℂ) p.2 * g p = ∫ p, F' (p.1 : ℂ) p.2 * g p) :
     ∃ D : Set E, Dense D ∧ ∀ s ∈ D, ∃ a b : ℝ, a < b ∧ ∀ t : ℝ, a < t → t < b → F t s = F' t s := by
-  sorry
+  have hW1o : IsOpen (⋃ N : ℕ, interior (goodSet F 2 N)) := isOpen_iUnion fun _ => isOpen_interior
+  refine ⟨(⋃ N : ℕ, interior (goodSet F 2 N)) ∩ (⋃ N : ℕ, interior (goodSet F' 2 N)),
+    (good_dense F hF hS 2 two_pos).inter_of_isOpen_left (good_dense F' hF' hS' 2 two_pos) hW1o, ?_⟩
+  rintro s ⟨hs1, hs2⟩
+  obtain ⟨N, hN⟩ := mem_iUnion.1 hs1
+  obtain ⟨N', hN'⟩ := mem_iUnion.1 hs2
+  have hUo : IsOpen (Ioo (-1 : ℝ) 1 ×ˢ (interior (goodSet F 2 N) ∩ interior (goodSet F' 2 N'))) :=
+    isOpen_Ioo.prod (isOpen_interior.inter isOpen_interior)
+  have hcF : ContinuousOn (fun p : ℝ × E => F (p.1 : ℂ) p.2)
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (goodSet F 2 N) ∩ interior (goodSet F' 2 N'))) :=
+    (cont_on_good F hF hS N).mono (prod_mono subset_rfl (fun x hx => interior_subset hx.1))
+  have hcF' : ContinuousOn (fun p : ℝ × E => F' (p.1 : ℂ) p.2)
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (goodSet F 2 N) ∩ interior (goodSet F' 2 N'))) :=
+    (cont_on_good F' hF' hS' N').mono (prod_mono subset_rfl (fun x hx => interior_subset hx.2))
+  have hcf : ContinuousOn (fun p : ℝ × E => F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2)
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (goodSet F 2 N) ∩ interior (goodSet F' 2 N'))) := hcF.sub hcF'
+  have hae := zero_ae_of_tests (fun p : ℝ × E => F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2) _ hUo
+    (hcf.locallyIntegrableOn hUo.measurableSet) (by
+      intro g hg hgc hsub
+      have hgcd : ContDiff ℝ ∞ (fun p => ((g p : ℝ) : ℂ)) := by
+        first
+          | exact Complex.ofRealCLM.contDiff.comp hg
+          | fun_prop
+      have hgcc : HasCompactSupport (fun p => ((g p : ℝ) : ℂ)) := hgc.comp_left Complex.ofReal_zero
+      have hts : tsupport (fun p => ((g p : ℝ) : ℂ)) ⊆ _ :=
+        (tsupport_comp_subset Complex.ofReal_zero g).trans hsub
+      have i1 := integrable_mul_of_tsupport _ _ hcF _ hgcd.continuous hgcc hts
+      have i2 := integrable_mul_of_tsupport _ _ hcF' _ hgcd.continuous hgcc hts
+      have heq := h _ hgcd hgcc
+      have hfun : (fun p : ℝ × E => g p • (F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2))
+          = fun p => F (p.1 : ℂ) p.2 * ((g p : ℝ) : ℂ) - F' (p.1 : ℂ) p.2 * ((g p : ℝ) : ℂ) := by
+        funext p
+        rw [Complex.real_smul]
+        ring
+      rw [hfun, integral_sub i1 i2, heq, sub_self])
+  have hz : EqOn (fun p : ℝ × E => F (p.1 : ℂ) p.2 - F' (p.1 : ℂ) p.2) 0
+      (Ioo (-1 : ℝ) 1 ×ˢ (interior (goodSet F 2 N) ∩ interior (goodSet F' 2 N'))) := by
+    first
+      | exact Measure.eqOn_open_of_ae_eq ((ae_restrict_iff' hUo.measurableSet).2 hae) hUo hcf
+          continuousOn_const
+      | exact?
+  refine ⟨-1, 1, by norm_num, fun t ht1 ht2 => ?_⟩
+  have h1 := hz (show ((t, s) : ℝ × E) ∈ Ioo (-1 : ℝ) 1 ×ˢ (interior (goodSet F 2 N) ∩
+    interior (goodSet F' 2 N')) from ⟨⟨ht1, ht2⟩, hN, hN'⟩)
+  simpa [sub_eq_zero] using h1
 
 /-- (iii) TARGET (n = 1 uniqueness, abstract): two candidate continuations with the same real-time
 smearings against every smooth compactly supported test coincide. Bochner junk is allowed in the
