@@ -10,7 +10,7 @@ smooth tensor products on a compact box, then the fundamental lemma
 -/
 
 open MeasureTheory Set
-open scoped ContDiff
+open scoped ContDiff Manifold
 
 namespace B3c
 
@@ -24,9 +24,8 @@ private lemma hasCompactSupport_of_support_subset_thickening {G : Type*}
     [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
     {K : Set G} (hK : IsCompact K) {φ : G → ℝ} (hφ : Function.support φ ⊆ Metric.thickening 1 K) :
     HasCompactSupport φ := by
-  have hsub : closure (Function.support φ) ⊆ Metric.closedThickening 1 K :=
-    (closure_mono hφ).trans Metric.thickening_subset_closedThickening
-  exact (Metric.isCompact_closedThickening hK 1).of_isClosed_subset isClosed_closure hsub
+  exact HasCompactSupport.of_support_subset_isCompact (hK.cthickening (r := 1))
+    (hφ.trans (Metric.thickening_subset_cthickening 1 K))
 
 private lemma exists_smooth_cutoff_one_on {G : Type*}
     [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
@@ -34,11 +33,10 @@ private lemma exists_smooth_cutoff_one_on {G : Type*}
     ∃ χ : G → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧
       (∀ x ∈ K, χ x = 1) ∧ (∀ x, 0 ≤ χ x ∧ χ x ≤ 1) := by
   obtain ⟨χ, hmd, hrange, hsupp, heq1⟩ :=
-    exists_contMDiff_support_eq_eq_one_iff (n := (∞ : ℕ∞))
+    exists_contMDiff_support_eq_eq_one_iff 𝓘(ℝ, G) (n := (⊤ : ℕ∞))
       Metric.isOpen_thickening hK.isClosed (Metric.self_subset_thickening zero_lt_one K)
   refine ⟨χ, contMDiff_iff_contDiff.mp hmd, ?_, ?_, ?_⟩
-  · refine hasCompactSupport_of_support_subset_thickening hK ?_
-    simp [hsupp]
+  · exact hasCompactSupport_of_support_subset_thickening hK hsupp.subset
   · intro x hx
     exact (heq1 x).1 hx
   · intro x
@@ -56,21 +54,22 @@ theorem ae_eq_zero_of_integral_tensor_smul_eq_zero
   refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hH (fun Ψ hΨ_diff hΨ_supp => ?_)
   set K₁ : Set E := Prod.fst '' tsupport Ψ
   set K₂ : Set F := Prod.snd '' tsupport Ψ
-  have hK₁ : IsCompact K₁ := (isCompact_tsupport Ψ).image continuous_fst
-  have hK₂ : IsCompact K₂ := (isCompact_tsupport Ψ).image continuous_snd
+  have hK₁ : IsCompact K₁ := hΨ_supp.isCompact.image continuous_fst
+  have hK₂ : IsCompact K₂ := hΨ_supp.isCompact.image continuous_snd
   obtain ⟨χ, hχ_diff, hχ_supp, hχ_one, hχ_bounds⟩ := exists_smooth_cutoff_one_on hK₁
   obtain ⟨χ', hχ'_diff, hχ'_supp, hχ'_one, hχ'_bounds⟩ := exists_smooth_cutoff_one_on hK₂
   let cut : E × F → ℝ := fun p => χ p.1 * χ' p.2
   have hcut_cont : Continuous cut :=
     (hχ_diff.continuous.comp continuous_fst).mul (hχ'_diff.continuous.comp continuous_snd)
   let Q : Set (E × F) := tsupport χ ×ˢ tsupport χ'
-  have hQ : IsCompact Q := (isCompact_tsupport χ).prod (isCompact_tsupport χ')
+  have hQ : IsCompact Q := hχ_supp.isCompact.prod hχ'_supp.isCompact
   have hcut_supp : HasCompactSupport cut := by
     have hsub : Function.support cut ⊆ Q := by
       intro p hp
       simp only [Function.mem_support, cut, mul_ne_zero_iff] at hp
       exact ⟨subset_closure hp.1, subset_closure hp.2⟩
-    exact hQ.of_isClosed_subset isClosed_closure (closure_mono hsub)
+    exact hQ.of_isClosed_subset (isClosed_tsupport _)
+      (closure_minimal hsub ((isClosed_tsupport χ).prod (isClosed_tsupport χ')))
   have hcut_zero_of_not_mem : ∀ p ∉ Q, cut p = 0 := by
     intro p hp
     simp only [Q, mem_prod, not_and] at hp
@@ -101,9 +100,9 @@ theorem ae_eq_zero_of_integral_tensor_smul_eq_zero
         exact hp (subset_closure hne)
       simp [hΨ0]
   let S : Set C(E × F, ℝ) :=
-    {k | ∃ (f : E → ℝ) (g : F → ℝ), ContDiff ℝ ∞ f ∧ ContDiff ℝ ∞ g ∧
+    {k | ∃ (f : E → ℝ) (g : F → ℝ) (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g),
       k = ⟨fun p => f p.1 * g p.2,
-        (f.continuous.comp continuous_fst).mul (g.continuous.comp continuous_snd)⟩}
+        (hf.continuous.comp continuous_fst).mul (hg.continuous.comp continuous_snd)⟩}
   let A : Subalgebra ℝ C(E × F, ℝ) := Algebra.adjoin ℝ S
   have hA_sep : A.SeparatesPoints := by
     rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ hne
