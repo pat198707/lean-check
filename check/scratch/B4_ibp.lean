@@ -90,8 +90,8 @@ theorem ibp_line {a b y : ℝ} (hab : a ≤ b) {G : ℕ → ℂ → ℂ} {φ : �
     (hG : ∀ k, ∀ x ∈ uIcc a b, HasDerivAt (G (k + 1)) (G k (x + y * I)) (x + y * I))
     (hc0 : ContinuousOn (fun x : ℝ => G 0 (x + y * I)) (uIcc a b))
     (hφ : ContDiff ℝ ∞ φ) (hsupp : tsupport φ ⊆ Ioo a b) (m : ℕ) :
-    ∫ x, G 0 (x + y * I) * (φ x : ℂ) =
-      (-1) ^ m * ∫ x, G m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) := by
+    ∫ x : ℝ, G 0 (x + y * I) * (φ x : ℂ) =
+      (-1) ^ m * ∫ x : ℝ, G m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) := by
   have hz : ∀ k, ∀ x, x ∉ Ioo a b → iteratedDeriv k φ x = 0 := fun k x hx =>
     iteratedDeriv_eq_zero_of_notMem (fun h => hx (hsupp h)) k
   have hfull : ∀ (F : ℝ → ℂ) (ψ : ℝ → ℝ), (∀ x, x ∉ Ioo a b → ψ x = 0) →
@@ -100,9 +100,9 @@ theorem ibp_line {a b y : ℝ} (hab : a ≤ b) {G : ℕ → ℂ → ℂ} {φ : �
     rw [intervalIntegral.integral_of_le hab, setIntegral_eq_integral_of_forall_compl_eq_zero]
     intro x hx
     rw [hψ x (fun h => hx (Ioo_subset_Ioc_self h)), ofReal_zero, mul_zero]
-  have h0 : ∫ x, G 0 (x + y * I) * (φ x : ℂ) = ∫ x in a..b, G 0 (x + y * I) * (φ x : ℂ) :=
+  have h0 : ∫ x : ℝ, G 0 (x + y * I) * (φ x : ℂ) = ∫ x in a..b, G 0 (x + y * I) * (φ x : ℂ) :=
     hfull _ φ (fun x hx => image_eq_zero_of_notMem_tsupport (fun h => hx (hsupp h)))
-  have hm : ∫ x, G m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) =
+  have hm : ∫ x : ℝ, G m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) =
       ∫ x in a..b, G m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) :=
     hfull _ (iteratedDeriv m φ) (hz m)
   rw [h0, hm]
