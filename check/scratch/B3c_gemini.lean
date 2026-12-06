@@ -176,14 +176,14 @@ theorem ae_eq_zero_of_integral_tensor_smul_eq_zero
         (hcut_cont.mul (hΨ_diff.continuous.sub a.continuous)) (hcut_supp.mul_right)
     have heq_int : ∫ p, Ψ p • H p ∂(μ.prod ν) =
         ∫ p, (cut p * (Ψ p - a p)) • H p ∂(μ.prod ν) := by
-      have hdecomp : (fun p => Ψ p • H p) =
-          (fun p => (cut p * a p) • H p) + (fun p => (cut p * (Ψ p - a p)) • H p) := by
-        ext p
-        have hΨp : Ψ p = cut p * Ψ p := (congr_fun hΨ_cut p).symm
-        simp only [hΨp, ← add_smul]
-        congr 1
-        ring
-      rw [hdecomp, integral_add hint_a hint_diff, hT_sub a ha_mem, zero_add]
+      have hdecomp : ∀ p, Ψ p • H p =
+          (cut p * a p) • H p + (cut p * (Ψ p - a p)) • H p := by
+        intro p
+        have e : cut p * a p + cut p * (Ψ p - a p) = Ψ p := by
+          linarith [show cut p * Ψ p = Ψ p from congr_fun hΨ_cut p]
+        rw [← add_smul, e]
+      rw [integral_congr_ae (ae_of_all _ hdecomp), integral_add hint_a hint_diff,
+        hT_sub a ha_mem, zero_add]
     have hset_int : ∫ p, (cut p * (Ψ p - a p)) • H p ∂(μ.prod ν) =
         ∫ p in Q, (cut p * (Ψ p - a p)) • H p ∂(μ.prod ν) := by
       refine (setIntegral_eq_integral_of_forall_compl_eq_zero (fun p hp => ?_)).symm
