@@ -1768,4 +1768,61 @@ theorem cutoff_converges_iff {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ �
 
 end FiniteCutoff
 
+section FiniteCutoffTarget
+open Filter Topology
+
+/-- Changing the bare couplings at finitely many cutoffs does not change `WilsonRegularity`:
+`running` is an eventual statement in the cutoff, and the other clauses do not mention `beta`. -/
+theorem cutoff_regularity_iff {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → ℕ → ℝ) (N0 : ℕ)
+    (hβ : ∀ N p, N0 ≤ N → β' N p = C.beta N p) :
+    WilsonRegularity C ↔ WilsonRegularity ({ C with beta := β' } : WilsonFamily g) := by
+  have hrun : ∀ s ε : ℝ,
+      (∀ᶠ N : ℕ in atTop, ∀ p, |C.beta N p / Real.log (C.mesh N)⁻¹ - s| < ε) ↔
+      (∀ᶠ N : ℕ in atTop, ∀ p, |β' N p / Real.log (C.mesh N)⁻¹ - s| < ε) := by
+    intro s ε
+    apply eventually_congr
+    filter_upwards [eventually_ge_atTop N0] with N hN
+    exact forall_congr' fun p => by rw [hβ N p hN]
+  constructor
+  · intro h
+    obtain ⟨s, hs, hr⟩ := h.running
+    exact ⟨⟨s, hs, fun ε hε => (hrun s ε).1 (hr ε hε)⟩, h.continuous, h.invariant, h.localSupport⟩
+  · intro h
+    obtain ⟨s, hs, hr⟩ := h.running
+    exact ⟨⟨s, hs, fun ε hε => (hrun s ε).2 (hr ε hε)⟩, h.continuous, h.invariant, h.localSupport⟩
+
+/-- One direction of finite-cutoff invariance of the target body: a regular family with an
+ordered hierarchy having `Properties`, curvature content, a stress tensor and a positive mass gap
+stays such after the bare couplings are changed at finitely many cutoffs. -/
+theorem cutoff_target_of {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → ℕ → ℝ) (N0 : ℕ)
+    (hβ : ∀ N p, N0 ≤ N → β' N p = C.beta N p) :
+    (WilsonRegularity C ∧ ∃ order : ℕ → ℕ, StrictMono order ∧
+      ∃ T : Hierarchy C, T.Properties order ∧ HasCurvatureFieldContent T ∧
+        HasTranslationStressTensor T ∧ PositiveFiniteMassGap T.theory) →
+    (WilsonRegularity ({ C with beta := β' } : WilsonFamily g) ∧ ∃ order : ℕ → ℕ, StrictMono order ∧
+      ∃ T : Hierarchy ({ C with beta := β' } : WilsonFamily g), T.Properties order ∧
+        HasCurvatureFieldContent T ∧ HasTranslationStressTensor T ∧
+        PositiveFiniteMassGap T.theory) := by
+  rintro ⟨hreg, order, hord, T, hP, hcurv, hstress, hgap⟩
+  refine ⟨(cutoff_regularity_iff C β' N0 hβ).1 hreg, order, hord, { T with }, ?_, hcurv, hstress, hgap⟩
+  exact ⟨(cutoff_converges_iff C β' N0 hβ order _).1 hP.wilson, hP.reconstruction, hP.ope, hP.nonfree⟩
+
+/-- Finite-cutoff invariance of the target body: for a fixed family `C`, the conclusion of the
+mass-gap target holds for `C` iff it holds for `C` with the bare couplings changed at finitely many
+cutoffs. So no statement about finitely many lattice cutoffs can decide the target. -/
+theorem cutoff_target_iff {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → ℕ → ℝ) (N0 : ℕ)
+    (hβ : ∀ N p, N0 ≤ N → β' N p = C.beta N p) :
+    (WilsonRegularity C ∧ ∃ order : ℕ → ℕ, StrictMono order ∧
+      ∃ T : Hierarchy C, T.Properties order ∧ HasCurvatureFieldContent T ∧
+        HasTranslationStressTensor T ∧ PositiveFiniteMassGap T.theory) ↔
+    (WilsonRegularity ({ C with beta := β' } : WilsonFamily g) ∧ ∃ order : ℕ → ℕ, StrictMono order ∧
+      ∃ T : Hierarchy ({ C with beta := β' } : WilsonFamily g), T.Properties order ∧
+        HasCurvatureFieldContent T ∧ HasTranslationStressTensor T ∧
+        PositiveFiniteMassGap T.theory) :=
+  ⟨cutoff_target_of C β' N0 hβ,
+    cutoff_target_of ({ C with beta := β' } : WilsonFamily g) C.beta N0
+      (fun N p h => (hβ N p h).symm)⟩
+
+end FiniteCutoffTarget
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
