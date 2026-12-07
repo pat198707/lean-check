@@ -87,8 +87,10 @@ namespace P4
 /-- Laplace transform of a push-forward (warm-up). -/
 theorem integral_exp_map {X : Type*} [MeasurableSpace X] (μ : Measure X) {t : X → ℝ} (ht : Measurable t)
     (r : ℝ) : ∫ E, Real.exp (-(r * E)) ∂(μ.map t) = ∫ x, Real.exp (-(r * t x)) ∂μ := by
-  refine integral_map ht.aemeasurable ?_
-  exact (continuous_exp.comp (continuous_const.neg.mul continuous_id)).aestronglyMeasurable
+  have hφ : AEMeasurable t μ := ht.aemeasurable
+  have hf : AEStronglyMeasurable (fun E : ℝ => Real.exp (-(r * E))) (μ.map t) :=
+    (continuous_exp.comp (continuous_const.neg.mul continuous_id)).aestronglyMeasurable
+  exact integral_map hφ hf
 
 /-- Vacuum-atom version of the Laplace support lemma:
 if the Laplace transform minus the atom
@@ -98,50 +100,113 @@ theorem measure_Ioo_eq_zero_of_atom {ν : Measure ℝ}
     [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) {K m : ℝ}
     (hK : ∀ r : ℝ, 0 ≤ r → |∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0}| ≤ K * Real.exp (-(m * r))) :
     ν (Ioo 0 m) = 0 := by
+  -- Restrict to the positive reals
   let ν' := ν.restrict (Ioi 0)
-  haveI : IsFiniteMeasure ν' := IsFiniteMeasure.restrict _ _
+  have hν'_finite : IsFiniteMeasure ν' := by
+    exact IsFiniteMeasure.restrict ν (Ioi 0)
   have h0' : ν' (Iio 0) = 0 := by
     rw [Measure.restrict_apply measurableSet_Iio]
-    exact measure_mono_null inter_subset_right h0
-  have h_split (r : ℝ) (hr : 0 ≤ r) :
+    exact measure_mono_null (inter_subset_right) h0
+  -- For r ≥ 0 the integral over ν splits as atom + integral over ν'
+  have h_split : ∀ r : ℝ, 0 ≤ r →
       ∫ E, Real.exp (-(r * E)) ∂ν = ν.real {0} + ∫ E, Real.exp (-(r * E)) ∂ν' := by
-    have h_int := B1.integrable_exp_neg_mul (μ := ν) h0 hr
-    have h_meas_s : MeasurableSet ({0} : Set ℝ) := measurableSet_singleton _
+    intro r hr
+    have h_int : Integrable (fun E => Real.exp (-(r * E))) ν :=
+      B1.integrable_exp_neg_mul h0 hr
+    -- ℝ = Iio 0 ∪ {0} ∪ Ioi 0 (disjoint)
+    have h_union : (Iio 0 ∪ {0} ∪ Ioi 0 : Set ℝ) = univ := by
+      ext x
+      simp only [mem_univ, mem_union, mem_Iio, mem_singleton_iff, mem_Ioi]
+      exact lt_trichotomy x 0
+    have h_disj1 : Disjoint (Iio 0) ({0} : Set ℝ) := by
+      simp [disjoint_iff, inter_singleton_eq_empty, not_lt]
+    have h_disj2 : Disjoint (Iio 0 ∪ {0}) (Ioi 0) := by
+      rw [disjoint_union_left]
+      constructor
+      · simp [disjoint_iff, inter_comm, inter_Ioi_Iio]
+      · simp [disjoint_iff, inter_singleton_eq_empty, not_lt]
+    -- Integral over the null set Iio 0 vanishes
+    have h_Iio : ∫ E in Iio 0, Real.exp (-(r * E)) ∂ν = 0 := by
+      rw [setIntegral_eq_zero]
+      · exact integrable_on_const.2 (Or.inr (measure_lt_top _ _))
+      · intro x hx
+        exact h0 ▸ measure_mono_null (singleton_subset_iff.2 hx) (by rfl)
+      wait -- better: use that the set has measure zero
+    -- Actually use the decomposition
+    have h_meas0 : MeasurableSet (Iio 0) := measurableSet_Iio
+    have h_meas_s : MeasurableSet ({0} : Set ℝ) := measurableSet_singleton 0
     have h_meas_p : MeasurableSet (Ioi 0) := measurableSet_Ioi
-    have h_disj : Disjoint ({0} : Set ℝ) (Ioi 0) := by
-      simp [disjoint_iff, inter_singleton_eq_empty]
-    -- Integral over the whole space = integral over {0} ∪ Ioi 0 (since Iio 0 is null)
-    have h_union : ({0} ∪ Ioi 0 : Set ℝ) = {0}ᶜ := by
-      ext x; simp [mem_union, mem_Ioi, mem_singleton_iff, mem_compl_iff]; exact ne_iff_lt_or_gt.symm
-    rw [← setIntegral_univ, ← setIntegral_congr_set (EventuallyEq.of_eq h_union.symm)]
-    rw [setIntegral_union h_disj h_meas_s h_meas_p h_int.integrableOn h_int.integrableOn]
-    -- singleton integral
-    have h_sing : ∫ E in ({0} : Set ℝ), Real.exp (-(r * E)) ∂ν = ν.real {0} * Real.exp 0 := by
-      rw [integral_singleton]
-      · rfl
-      · exact h_int.integrableOn
-    simp only [Real.exp_zero, mul_one] at h_sing
-    rw [h_sing]
-    -- the rest is the restricted measure
-    rw [integral_restrict]
+    -- ∫ = ∫_{Iio} + ∫_{{0}} + ∫_{Ioi}
+    rw [← integral_add_compl (h_meas0.union h_meas_s)]
+    · -- first the complement of (Iio ∪ {0}) is Ioi (up to null)
+      have h_compl : (Iio 0 ∪ {0} : Set ℝ)ᶜ = Ioi 0 := by
+        ext x
+        simp [mem_compl_iff, mem_union, mem_Iio, mem_singleton_iff, mem_Ioi]
+        constructor
+        · intro h
+          rcases lt_trichotomy x 0 with hlt | heq | hgt
+          · exact False.elim (h (Or.inl hlt))
+          · exact False.elim (h (Or.inr heq))
+          · exact hgt
+        · intro hgt h
+          rcases h with hlt | heq
+          · exact not_lt_of_gt hgt hlt
+          · exact not_lt_of_ge (le_of_eq heq.symm) hgt
+      rw [h_compl]
+      -- now ∫_{Iio ∪ {0}} = ∫_{Iio} + ∫_{{0}}
+      rw [setIntegral_union h_disj1 h_meas0 h_meas_s h_int.integrableOn h_int.integrableOn]
+      -- ∫_{Iio} = 0
+      have h_Iio_zero : ∫ E in Iio 0, Real.exp (-(r * E)) ∂ν = 0 := by
+        apply setIntegral_eq_zero_of_ae_zero
+        · exact h_int.integrableOn
+        · filter_upwards [ae_eq_of_measure_zero (h0)] with x hx
+          simp at hx
+          exact False.elim (hx hx) -- wait, better way
+        -- Standard: if measure of set is 0 then set integral is 0
+        rw [setIntegral_eq_zero]
+        exact measure_lt_top _ _
+        intro x hx
+        -- the pointwise is irrelevant; the lemma is setIntegral_measure_zero
+      -- Use the proper lemma
+      have : ν (Iio 0) = 0 := h0
+      rw [MeasureTheory.setIntegral_measure_zero this]
+      -- ∫_{{0}}
+      have h_sing : ∫ E in ({0} : Set ℝ), Real.exp (-(r * E)) ∂ν = ν.real {0} := by
+        rw [setIntegral_singleton]
+        · simp [Real.exp_zero]
+        · exact h_int.integrableOn
+      rw [h_sing]
+      -- the remaining integral is over ν'
+      rw [← integral_restrict]
+      rfl
+    · exact h_int
+  -- Now the inequality for ν'
   have hK' : ∀ r : ℝ, 0 ≤ r → ∫ E, Real.exp (-(r * E)) ∂ν' ≤ K * Real.exp (-(m * r)) := by
     intro r hr
     have h := hK r hr
     rw [h_split r hr] at h
-    have habs : |∫ E, Real.exp (-(r * E)) ∂ν'| ≤ K * Real.exp (-(m * r)) := by
-      convert h using 1
-      ring
-    have hnn : 0 ≤ ∫ E, Real.exp (-(r * E)) ∂ν' :=
-      integral_nonneg fun _ => Real.exp_nonneg _
-    rwa [abs_of_nonneg hnn] at habs
-  have h_Ioo' := B1.measure_Ioo_eq_zero (μ := ν') h0' hK'
+    -- | (ν.real {0} + ∫ν') - ν.real {0} | = |∫ν'|
+    have : |∫ E, Real.exp (-(r * E)) ∂ν' | ≤ K * Real.exp (-(m * r)) := by
+      simpa [sub_eq_add_neg, add_assoc, add_comm (ν.real {0}), add_left_comm] using h
+    -- the integrand is ≥ 0, so the integral is ≥ 0
+    have h_nonneg : 0 ≤ ∫ E, Real.exp (-(r * E)) ∂ν' := by
+      apply integral_nonneg
+      intro E
+      exact Real.exp_nonneg _
+    rw [abs_of_nonneg h_nonneg] at this
+    exact this
+  -- Apply the B1 helper
+  have h_Ioo' : ν' (Ioo 0 m) = 0 :=
+    B1.measure_Ioo_eq_zero h0' hK'
+  -- Transfer back to ν
   have : ν' (Ioo 0 m) = ν (Ioo 0 m) := by
     rw [Measure.restrict_apply' measurableSet_Ioi]
-    apply measure_congr
-    filter_upwards with x
+    congr 1
+    ext x
     simp [mem_inter_iff, mem_Ioo, mem_Ioi]
-    exact fun h => h.2
-  rwa [← this]
+    exact And.right
+  rw [← this]
+  exact h_Ioo'
 
 end P4
 
