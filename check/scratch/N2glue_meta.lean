@@ -1815,75 +1815,74 @@ open scoped ContDiff Topology
 
 namespace N2glue
 
-/-- Parametric boundary-value uniqueness: `f p`
-holomorphic on the rectangle `(A,B) × (0,c)` for each
-parameter `p`, measurable in `p`, with an `L¹`-in-`p`
-growth bound `K (Im z)^(-N)` on every ball, and
+/-- Upgrading the L¹`-in-p` growth bound to a pointwise-in-`p`
+growth bound for almost every p. -/
+lemma ae_pointwise_bound {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
+    (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
+    (hbound : ∀ R : ℝ, ∃ K : ℝ, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
+      ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ))) :
+    ∀ᵐ p, ∃ K : ℝ, 0 ≤ K ∧ ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
+      ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)) := by
+  sorry
+
+/-- Removing the `p`-smearing in the boundary hypothesis:
+for almost every p, the unsmeared boundary pairings of f p
+tend to 0. -/
+lemma ae_unsmeared_limit {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
+    (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
+    (hhol : ∀ p, DifferentiableOn ℂ (f p) (Ioo A B ×ℂ Ioo 0 c))
+    (hmeas : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, Measurable (fun p => f p z))
+    (hbound : ∀ R : ℝ, ∃ K : ℝ, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
+      ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)))
+    (hlim : ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ,
+      ContDiff ℝ ∞ φ → HasCompactSupport φ →
+        ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+          tsupport χ ⊆ Ioo A B →
+          Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) *
+            ((χ x * φ p : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0)) :
+    ∀ᵐ p, ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      tsupport χ ⊆ Ioo A B →
+      Tendsto (fun y : ℝ => ∫ x : ℝ, f p (x + y * I) * ((χ x : ℝ) : ℂ))
+        (𝓝[>] 0) (𝓝 0) := by
+  sorry
+
+/-- A parameter satisfying the pointwise bound and the unsmeared
+boundary condition has f p = 0, by the one-variable result. -/
+lemma good_p_eq_zero {N : ℕ} {A B c K : ℝ} {f : ℂ → ℂ}
+    (hc : 0 < c) (hK : 0 ≤ K)
+    (hf : DifferentiableOn ℂ f (Ioo A B ×ℂ Ioo 0 c))
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖f z‖ ≤ K * z.im ^ (-(N : ℝ)))
+    (hlim : ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+      tsupport χ ⊆ Ioo A B →
+      Tendsto (fun y : ℝ => ∫ x : ℝ, f (x + y * I) * ((χ x : ℝ) : ℂ))
+        (𝓝[>] 0) (𝓝 0)) :
+    ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, f z = 0 :=
+  B4.bv_uniqueness hc hK hf hb hlim
+
+/-- Parametric boundary-value uniqueness: f p
+holomorphic on the rectangle (A,B) × (0,c) for each
+parameter p, measurable in p, with an L¹`-in-p`
+growth bound K (Im z)^(-N) on every ball, and
 boundary pairings that vanish after smearing in all
 variables with tensor tests. Then for almost
-every `p`, `f p = 0` on the rectangle. -/
+every p, f p = 0 on the rectangle. -/
 theorem ae_eq_zero {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
     (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
     (hhol : ∀ p, DifferentiableOn ℂ (f p) (Ioo A B ×ℂ Ioo 0 c))
     (hmeas : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, Measurable (fun p => f p z))
     (hbound : ∀ R : ℝ, ∃ K : ℝ, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
       ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)))
-    (hlim : ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
-      ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ → tsupport χ ⊆ Ioo A B →
-        Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) * ((χ x * φ p : ℝ) : ℂ))
-          (𝓝[>] 0) (𝓝 0)) :
+    (hlim : ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ,
+      ContDiff ℝ ∞ φ → HasCompactSupport φ →
+        ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
+          tsupport χ ⊆ Ioo A B →
+          Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) *
+            ((χ x * φ p : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0)) :
     ∀ᵐ p, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, f p z = 0 := by
-  -- The proof follows the paper route:
-  -- (i) iterated primitive G p = G_{N+1} of f p, measurable in p, with L¹ bound up to the edge;
-  -- (ii) IBP in x turns the pairings into integrals against G;
-  -- (iii) dominated convergence y → 0+ yields vanishing of the edge integrals against tests;
-  -- (iv) countable dense family of χ + ae_all_iff ⇒ for a.e. p the edge has vanishing weak derivatives;
-  -- (v) B4a + B4.zero_of_edge_poly ⇒ f p = 0.
-  -- Full formalisation of the measurable selection of primitives,
-  -- the uniform L¹ edge bound under the p-integral, and the
-  -- dominated-convergence step in the product measure are left as
-  -- isolated sorries below.
-  sorry
-
-/-- Measurable selection of the iterated primitive (normalised at a fixed base point). -/
-lemma exists_measurable_iterated_primitive {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
-    (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
-    (hhol : ∀ p, DifferentiableOn ℂ (f p) (Ioo A B ×ℂ Ioo 0 c))
-    (hmeas : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, Measurable (fun p => f p z)) :
-    ∃ G : EuclideanSpace ℝ (Fin d) → ℕ → ℂ → ℂ,
-      (∀ p, ∀ k, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt (G p (k + 1)) (G p k z) z) ∧
-      (∀ p, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, G p 0 z = f p z) ∧
-      (∀ k z, z ∈ Ioo A B ×ℂ Ioo 0 c → Measurable (fun p => G p k z)) := by
-  sorry
-
-/-- L¹-in-p growth bound for the iterated primitive, uniform up to the edge. -/
-lemma step_bound_integral {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
-    (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
-    (hbound : ∀ R : ℝ, ∃ K : ℝ, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
-      ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)))
-    (G : EuclideanSpace ℝ (Fin d) → ℕ → ℂ → ℂ)
-    (hG : ∀ p, ∀ k, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt (G p (k + 1)) (G p k z) z)
-    (hG0 : ∀ p, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, G p 0 z = f p z) :
-    ∀ R : ℝ, ∃ K' : ℝ, ∀ y ∈ Ioo 0 c, ∀ x ∈ Ioo A B,
-      ∫ p in Metric.closedBall 0 R, ‖G p (N + 1) (x + y * I)‖ ≤ K' := by
-  sorry
-
-/-- After IBP and dominated convergence, the edge pairings vanish for all tensor tests. -/
-lemma edge_pairings_vanish {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
-    (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
-    (hlim : ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
-      ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ → tsupport χ ⊆ Ioo A B →
-        Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) * ((χ x * φ p : ℝ) : ℂ))
-          (𝓝[>] 0) (𝓝 0))
-    (G : EuclideanSpace ℝ (Fin d) → ℕ → ℂ → ℂ)
-    (hG : ∀ p, ∀ k, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt (G p (k + 1)) (G p k z) z)
-    (hG0 : ∀ p, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, G p 0 z = f p z)
-    (F : EuclideanSpace ℝ (Fin d) → ℝ → ℂ)
-    (hF : ∀ p x, Tendsto (fun y : ℝ => G p (N + 1) (x + y * I)) (𝓝[>] 0) (𝓝 (F p x))) :
-    ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
-      ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ → tsupport χ ⊆ Ioo A B →
-        ∫ p, ∫ x, F p x * ((iteratedDeriv (N + 1) χ x : ℝ) : ℂ) * (φ p : ℂ) = 0 := by
-  sorry
+  filter_upwards [ae_pointwise_bound hc f hbound,
+    ae_unsmeared_limit hc f hhol hmeas hbound hlim] with p hpbound hplim
+  obtain ⟨K, hK, hb⟩ := hpbound
+  exact good_p_eq_zero hc hK (hhol p) hb hplim
 
 end N2glue
 
