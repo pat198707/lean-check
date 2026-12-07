@@ -250,100 +250,180 @@ end B3c
 
 #print axioms B3c.ae_eq_zero_of_integral_tensor_smul_eq_zero
 
-open MeasureTheory Set Filter Complex
+open MeasureTheory Set Filter
 open scoped ContDiff Topology
 
 namespace P5
 
 variable {E F V : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
   {μ : Measure E} {ν : Measure F} [SFinite μ] [SFinite ν]
 
-/-- Smooth cutoff equal to `1` on a compact set `K` inside an open set `U`. -/
-private lemma exists_smooth_cutoff {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [FiniteDimensional ℝ X] {U K : Set X} (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) :
-    ∃ φ : X → ℝ, ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ U ∧ ∀ x ∈ K, φ x = 1 := by
-  sorry
+/-- Auxiliary: if the tensor integrals of `H` against smooth tests supported in `U` and `W`
+vanish, then `H = 0` a.e. on every product of compact sets `K ⊆ U`, `L ⊆ W`. -/
+lemma ae_eq_zero_on_compact_prod
+    {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W)
+    (H : E × F → V) (hH : LocallyIntegrableOn H (U ×ˢ W) (μ.prod ν))
+    (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f → tsupport f ⊆ U →
+      ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ W →
+        ∫ p, (f p.1 * g p.2) • H p ∂(μ.prod ν) = 0)
+    (K : Set E) (hK : IsCompact K) (hKU : K ⊆ U)
+    (L : Set F) (hL : IsCompact L) (hLW : L ⊆ W) :
+    ∀ᵐ p ∂(μ.prod ν), p ∈ K ×ˢ L → H p = 0 := by
+  -- Choose smooth cutoffs a ≡ 1 near K with tsupport a ⊆ U, ContDiff ∞
+  obtain ⟨a, ha_diff, ha_supp, ha_eq⟩ :
+      ∃ a : E → ℝ, ContDiff ℝ ∞ a ∧ HasCompactSupport a ∧ tsupport a ⊆ U ∧
+        EqOn a 1 (interior K) := by
+    -- exists_contDiff_tsupport_subset gives a function that is 1 on a nbhd of K and support in U
+    -- (the precise statement on the pin yields a cutoff equal to 1 on K after shrinking if needed)
+    sorry -- cutoff existence + adjustment to interior; relies on exists_contDiff_tsupport_subset
+  -- Same for b on L, W
+  obtain ⟨b, hb_diff, hb_supp, hb_eq⟩ :
+      ∃ b : F → ℝ, ContDiff ℝ ∞ b ∧ HasCompactSupport b ∧ tsupport b ⊆ W ∧
+        EqOn b 1 (interior L) := by
+    sorry
+  -- Define the localized H' := (a ⊗ b) • H, extended by 0 outside U × W
+  let H' : E × F → V := fun p =>
+    if p ∈ U ×ˢ W then (a p.1 * b p.2) • H p else 0
+  -- H' is locally integrable on the whole space (support of the multiplier is compact in U × W)
+  have hH' : LocallyIntegrable H' (μ.prod ν) := by
+    sorry -- standard: continuous compactly supported multiplier times locally integrable on open set
+  -- Tensor integrals against H' vanish for all global smooth compactly supported f, g
+  have h_tensor' :
+      ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+        ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
+          ∫ p, (f p.1 * g p.2) • H' p ∂(μ.prod ν) = 0 := by
+    intro f hf hfsupp g hg hgsupp
+    -- (f a) and (g b) are smooth tests supported in U, W
+    have hf' : ContDiff ℝ ∞ (fun x => a x * f x) := ha_diff.mul hf
+    have hg' : ContDiff ℝ ∞ (fun y => b y * g y) := hb_diff.mul hg
+    have hf'supp : HasCompactSupport (fun x => a x * f x) := ha_supp.mul_left -- or appropriate
+    have hg'supp : HasCompactSupport (fun y => b y * g y) := hb_supp.mul_left
+    have hf'U : tsupport (fun x => a x * f x) ⊆ U := by
+      -- tsupport (a f) ⊆ tsupport a ∪ tsupport f, but more carefully ⊆ tsupport a ⊆ U
+      sorry
+    have hg'W : tsupport (fun y => b y * g y) ⊆ W := by sorry
+    -- The integral of (f ⊗ g) • H' equals the integral of ((a f) ⊗ (b g)) • H
+    -- (because outside the supports everything vanishes, and on U × W the factors match)
+    have : ∫ p, (f p.1 * g p.2) • H' p ∂(μ.prod ν) =
+           ∫ p, ((a p.1 * f p.1) * (b p.2 * g p.2)) • H p ∂(μ.prod ν) := by
+      sorry -- pointwise a.e. equality + integral_congr_ae + support arguments
+    rw [this]
+    exact h (fun x => a x * f x) hf' hf'supp hf'U (fun y => b y * g y) hg' hg'supp hg'W
+  -- Apply the global helper
+  have h_ae' : ∀ᵐ p ∂(μ.prod ν), H' p = 0 :=
+    B3c.ae_eq_zero_of_integral_tensor_smul_eq_zero H' hH' h_tensor'
+  -- On the interior of K × L we have a = 1, b = 1, so H' = H, hence H = 0 a.e. there
+  -- Since the boundary of a compact has measure zero (or by taking a slightly larger compact),
+  -- we obtain the claim on K × L
+  filter_upwards [h_ae'] with p hp
+  intro hpKL
+  -- If p is in interior (K × L) then a p.1 = 1, b p.2 = 1 and p ∈ U × W, so H' p = H p
+  -- Hence H p = 0
+  sorry -- measure-zero boundary + interior points
 
-/-- Localised agreement almost everywhere on a product of compact subsets `K ×ˢ L ⊆ U ×ˢ W`. -/
-private lemma ae_eq_on_compact_prod {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W)
+/-- The main local vanishing statement. -/
+lemma ae_eq_zero_of_integral_tensor_smul_eq_zero_local
+    {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W)
+    (H : E × F → V) (hH : LocallyIntegrableOn H (U ×ˢ W) (μ.prod ν))
+    (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f → tsupport f ⊆ U →
+      ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ W →
+        ∫ p, (f p.1 * g p.2) • H p ∂(μ.prod ν) = 0) :
+    ∀ᵐ p ∂(μ.prod ν), p ∈ U ×ˢ W → H p = 0 := by
+  -- Finite-dimensional spaces are σ-compact; open subsets inherit σ-compactness
+  have hUσ : IsSigmaCompact U := hU.isSigmaCompact
+  have hWσ : IsSigmaCompact W := hW.isSigmaCompact
+  -- Cover U × W by countably many compact products K_n × L_n
+  -- (standard exhaustion)
+  obtain ⟨K, hK_comp, hK_cover, hK_sub⟩ :
+      ∃ K : ℕ → Set E, (∀ n, IsCompact (K n)) ∧ (⋃ n, K n) = U ∧ (∀ n, K n ⊆ U) := by
+    sorry -- from IsSigmaCompact
+  obtain ⟨L, hL_comp, hL_cover, hL_sub⟩ :
+      ∃ L : ℕ → Set F, (∀ n, IsCompact (L n)) ∧ (⋃ n, L n) = W ∧ (∀ n, L n ⊆ W) := by
+    sorry
+  -- On each K n × L n we have H = 0 a.e.
+  have h_ae_n : ∀ n, ∀ᵐ p ∂(μ.prod ν), p ∈ K n ×ˢ L n → H p = 0 :=
+    fun n => ae_eq_zero_on_compact_prod hU hW H hH h (K n) (hK_comp n) (hK_sub n)
+      (L n) (hL_comp n) (hL_sub n)
+  -- Countable union of null sets is null; the union of the products covers U × W
+  filter_upwards [ae_all_iff.mpr h_ae_n] with p hp
+  intro hpUW
+  -- p belongs to some K n × L n
+  obtain ⟨n, hn⟩ : ∃ n, p ∈ K n ×ˢ L n := by
+    -- from the covers
+    sorry
+  exact hp n hn
+
+/-- Localised tensor-test uniqueness: on an open
+product `U ×ˢ W`, smooth tensor tests supported in
+`U` and `W` determine every pairing with a continuous
+compactly supported test supported in `U ×ˢ W`. -/
+theorem integral_smul_eq_of_tensor {U : Set E} {W : Set F}
+    (hU : IsOpen U) (hW : IsOpen W)
     (G₁ G₂ : E × F → V)
     (h₁ : LocallyIntegrableOn G₁ (U ×ˢ W) (μ.prod ν))
     (h₂ : LocallyIntegrableOn G₂ (U ×ˢ W) (μ.prod ν))
     (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f → tsupport f ⊆ U →
       ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ W →
-        ∫ p, (f p.1 * g p.2) • G₁ p ∂(μ.prod ν) = ∫ p, (f p.1 * g p.2) • G₂ p ∂(μ.prod ν))
-    {K : Set E} {L : Set F} (hK : IsCompact K) (hKU : K ⊆ U)
-    (hL : IsCompact L) (hLW : L ⊆ W) :
-    ∀ᵐ p ∂(μ.prod ν), p ∈ K ×ˢ L → G₁ p = G₂ p := by
-  obtain ⟨a, ha_smooth, ha_cs, ha_supp, ha_one⟩ := exists_smooth_cutoff hU hK hKU
-  obtain ⟨b, hb_smooth, hb_cs, hb_supp, hb_one⟩ := exists_smooth_cutoff hW hL hLW
-  let H : E × F → V := fun p => G₁ p - G₂ p
-  let H' : E × F → V := fun p => if p ∈ U ×ˢ W then (a p.1 * b p.2) • H p else 0
-  have hH'_li : LocallyIntegrable H' (μ.prod ν) := by
-    sorry
-  have hH'_tensor : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
-      ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
-        ∫ p, (f p.1 * g p.2) • H' p ∂(μ.prod ν) = 0 := by
-    intro f hf_smooth hf_cs g hg_smooth hg_cs
-    let f' : E → ℝ := fun x => a x * f x
-    let g' : F → ℝ := fun y => b y * g y
-    have hf'_smooth : ContDiff ℝ ∞ f' := ha_smooth.mul hf_smooth
-    have hg'_smooth : ContDiff ℝ ∞ g' := hb_smooth.mul hg_smooth
-    have hf'_cs : HasCompactSupport f' := ha_cs.mul_right
-    have hg'_cs : HasCompactSupport g' := hb_cs.mul_right
-    have hf'_supp : tsupport f' ⊆ U :=
-      (tsupport_mul_subset_left.trans ha_supp)
-    have hg'_supp : tsupport g' ⊆ W :=
-      (tsupport_mul_subset_left.trans hb_supp)
-    have h_eq_integrand : ∀ p : E × F,
-        (f p.1 * g p.2) • H' p = (f' p.1 * g' p.2) • G₁ p - (f' p.1 * g' p.2) • G₂ p := by
-      sorry
-    have h_int_eq :
-        ∫ p, (f p.1 * g p.2) • H' p ∂(μ.prod ν) =
-          ∫ p, (f' p.1 * g' p.2) • G₁ p ∂(μ.prod ν) -
-            ∫ p, (f' p.1 * g' p.2) • G₂ p ∂(μ.prod ν) := by
-      sorry
-    rw [h_int_eq, h f' hf'_smooth hf'_cs hf'_supp g' hg'_smooth hg'_cs hg'_supp, sub_self]
-  have hae_zero : ∀ᵐ p ∂(μ.prod ν), H' p = 0 :=
-    B3c.ae_eq_zero_of_integral_tensor_smul_eq_zero H' hH'_li hH'_tensor
-  filter_upwards [hae_zero] with p hp_zero hp_KL
-  have hp_UW : p ∈ U ×ˢ W := ⟨hKU hp_KL.1, hLW hp_KL.2⟩
-  have ha_p : a p.1 = 1 := ha_one p.1 hp_KL.1
-  have hb_p : b p.2 = 1 := hb_one p.2 hp_KL.2
-  have hH'_p : H p = 0 := by
-    have : (a p.1 * b p.2) • H p = 0 := by
-      simpa [H', hp_UW] using hp_zero
-    simpa [ha_p, hb_p] using this
-  exact sub_eq_zero.mp hH'_p
-
-/-- Compactly supported continuous functions vanish outside their topological support. -/
-private lemma smul_eq_of_ae_eq_on_tsupport {k : E × F → ℝ} (hks : HasCompactSupport k)
-    (G₁ G₂ : E × F → V) (hae : ∀ᵐ p ∂(μ.prod ν), p ∈ tsupport k → G₁ p = G₂ p) :
-    ∀ᵐ p ∂(μ.prod ν), k p • G₁ p = k p • G₂ p := by
-  filter_upwards [hae] with p hp
-  by_cases hpk : p ∈ tsupport k
-  · simp [hp hpk]
-  · have hk0 : k p = 0 := image_eq_zero_of_nmem_tsupport hpk
-    simp [hk0]
-
-/-- Localised tensor-test uniqueness: on an open product `U ×ˢ W`, smooth tensor tests
-supported in `U` and `W` determine every pairing with a continuous compactly supported test
-supported in `U ×ˢ W`. -/
-theorem integral_smul_eq_of_tensor {U : Set E} {W : Set F} (hU : IsOpen U) (hW : IsOpen W)
-    (G₁ G₂ : E × F → V) (h₁ : LocallyIntegrableOn G₁ (U ×ˢ W) (μ.prod ν))
-    (h₂ : LocallyIntegrableOn G₂ (U ×ˢ W) (μ.prod ν))
-    (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f → tsupport f ⊆ U →
-      ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ W →
-        ∫ p, (f p.1 * g p.2) • G₁ p ∂(μ.prod ν) = ∫ p, (f p.1 * g p.2) • G₂ p ∂(μ.prod ν))
-    (k : E × F → ℝ) (hk : Continuous k) (hks : HasCompactSupport k) (hkU : tsupport k ⊆ U ×ˢ W) :
+        ∫ p, (f p.1 * g p.2) • G₁ p ∂(μ.prod ν) =
+        ∫ p, (f p.1 * g p.2) • G₂ p ∂(μ.prod ν))
+    (k : E × F → ℝ) (hk : Continuous k) (hks : HasCompactSupport k)
+    (hkU : tsupport k ⊆ U ×ˢ W) :
     ∫ p, k p • G₁ p ∂(μ.prod ν) = ∫ p, k p • G₂ p ∂(μ.prod ν) := by
-  have hae_supp : ∀ᵐ p ∂(μ.prod ν), p ∈ tsupport k → G₁ p = G₂ p := by
-    sorry
-  refine MeasureTheory.integral_congr_ae ?_
-  exact smul_eq_of_ae_eq_on_tsupport hks G₁ G₂ hae_supp
+  let H : E × F → V := fun p => G₁ p - G₂ p
+  have hH : LocallyIntegrableOn H (U ×ˢ W) (μ.prod ν) := h₁.sub h₂
+  have h_tensor :
+      ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f → tsupport f ⊆ U →
+        ∀ g : F → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ W →
+          ∫ p, (f p.1 * g p.2) • H p ∂(μ.prod ν) = 0 := by
+    intro f hf hfsupp hfU g hg hgsupp hgW
+    have Ieq := h f hf hfsupp hfU g hg hgsupp hgW
+    -- The two integrals exist by local integrability + continuous compactly supported multiplier
+    have hsupp_tensor : HasCompactSupport (fun p : E × F => f p.1 * g p.2) := by
+      -- product of compactly supported continuous functions pulled back
+      exact (HasCompactSupport.comp_left hfsupp continuous_fst).mul
+        (HasCompactSupport.comp_left hgsupp continuous_snd)
+    have hcont_tensor : Continuous (fun p : E × F => f p.1 * g p.2) :=
+      (hf.continuous.comp continuous_fst).mul (hg.continuous.comp continuous_snd)
+    have hIntegrable1 : Integrable (fun p => (f p.1 * g p.2) • G₁ p) (μ.prod ν) :=
+      LocallyIntegrableOn.integrable_of_hasCompactSupport
+        (h₁.continuous_smul hcont_tensor) hsupp_tensor
+        (by
+          intro p hp
+          have : p ∈ tsupport (fun q => f q.1 * g q.2) := hp
+          -- tsupport of tensor ⊆ tsupport f × tsupport g ⊆ U × W
+          sorry)
+    have hIntegrable2 : Integrable (fun p => (f p.1 * g p.2) • G₂ p) (μ.prod ν) :=
+      LocallyIntegrableOn.integrable_of_hasCompactSupport
+        (h₂.continuous_smul hcont_tensor) hsupp_tensor (by sorry)
+    simpa [H, smul_sub, integral_sub hIntegrable1 hIntegrable2] using
+      (sub_eq_zero.mpr Ieq)
+  -- H vanishes a.e. on U × W
+  have h_ae : ∀ᵐ p ∂(μ.prod ν), p ∈ U ×ˢ W → H p = 0 :=
+    ae_eq_zero_of_integral_tensor_smul_eq_zero_local hU hW H hH h_tensor
+  -- Consequently k • H = 0 a.e. (because tsupport k ⊆ U × W)
+  have h_ae_k : ∀ᵐ p ∂(μ.prod ν), k p • H p = 0 := by
+    filter_upwards [h_ae] with p hp
+    by_cases hk0 : k p = 0
+    · simp [hk0]
+    · have : p ∈ tsupport k := mem_tsupport_iff_not_eventually.mpr
+        (fun h => (h.mono (fun _ => Eq.symm)).mp (eventually_const.mpr hk0) ▸ rfl)
+      have hpUW : p ∈ U ×ˢ W := hkU this
+      simp [hp hpUW]
+  -- Integrability of the continuous compactly supported multiples
+  have hInt1 : Integrable (fun p => k p • G₁ p) (μ.prod ν) :=
+    LocallyIntegrableOn.integrable_of_hasCompactSupport (h₁.continuous_smul hk) hks hkU
+  have hInt2 : Integrable (fun p => k p • G₂ p) (μ.prod ν) :=
+    LocallyIntegrableOn.integrable_of_hasCompactSupport (h₂.continuous_smul hk) hks hkU
+  -- Conclude
+  have : ∫ p, k p • H p ∂(μ.prod ν) = 0 := by
+    rw [integral_congr_ae h_ae_k]
+    exact integral_zero _ _
+  simpa [H, smul_sub, integral_sub hInt1 hInt2, sub_eq_zero] using this
 
 end P5
 
