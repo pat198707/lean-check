@@ -1828,4 +1828,116 @@ theorem cutoff_target_iff {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → �
 
 end FiniteCutoffTarget
 
+section FiniteCutoffInsertion
+open Filter Topology
+
+/-- Changing the bare couplings AND the lattice insertions at finitely many cutoffs does not change
+`Converges`. -/
+theorem cutoff2_converges_iff {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → ℕ → ℝ)
+    (ins' : (N p : ℕ) → C.Token → Site (C.period p * C.denominator N) →
+      Configuration g (C.period p * C.denominator N) → ℂ) (N0 : ℕ)
+    (hβ : ∀ N p, N0 ≤ N → β' N p = C.beta N p)
+    (hins : ∀ N p, N0 ≤ N → ∀ v x U, ins' N p v x U = C.insertion N p v x U)
+    (order : ℕ → ℕ) (u : {n : ℕ} → (Fin n → C.Token) → Points n → ℂ) :
+    C.Converges order u ↔
+      ({ C with beta := β', insertion := ins' } : WilsonFamily g).Converges order u := by
+  have hsm : ∀ N, N0 ≤ N → ∀ p n (v : Fin n → C.Token) (t : WilsonFamily.SeparatedTest n),
+      ({ C with beta := β', insertion := ins' } : WilsonFamily g).smear N p v t =
+        C.smear N p v t := by
+    intro N hN p n v t
+    simp only [WilsonFamily.smear, WilsonFamily.finiteMoment, hβ N p hN, hins N p hN]
+    try rfl
+  constructor
+  · intro h n v t
+    obtain ⟨hs, row, hrow, hlim⟩ := h n v t
+    refine ⟨hs, row, fun p hp => ?_, hlim⟩
+    exact (hrow p hp).congr' (eventually_atTop.2 ⟨N0, fun N hN => (hsm N hN p n v t).symm⟩)
+  · intro h n v t
+    obtain ⟨hs, row, hrow, hlim⟩ := h n v t
+    refine ⟨hs, row, fun p hp => ?_, hlim⟩
+    exact (hrow p hp).congr' (eventually_atTop.2 ⟨N0, fun N hN => hsm N hN p n v t⟩)
+
+/-- Regularity survives a change of couplings and insertions at finitely many cutoffs, provided
+the new insertions at the changed cutoffs `N < N0` are continuous, gauge invariant and local
+(with their own stencil; the new stencil is the union of the two). -/
+theorem cutoff2_regularity {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → ℕ → ℝ)
+    (ins' : (N p : ℕ) → C.Token → Site (C.period p * C.denominator N) →
+      Configuration g (C.period p * C.denominator N) → ℂ) (N0 : ℕ)
+    (hβ : ∀ N p, N0 ≤ N → β' N p = C.beta N p)
+    (hins : ∀ N p, N0 ≤ N → ∀ v x U, ins' N p v x U = C.insertion N p v x U)
+    (hcont : ∀ N p v x, N < N0 → Continuous (ins' N p v x))
+    (hinv : ∀ N p v x (t : Site (C.period p * C.denominator N) → g.image) U, N < N0 →
+      ins' N p v x (fun e => t e.1 * U e * (t (e.1 + Pi.single e.2 1))⁻¹) = ins' N p v x U)
+    (hloc : ∀ v : C.Token, ∃ stencil : Finset (Axis → ℤ), ∀ N p
+      (x : Site (C.period p * C.denominator N)), N < N0 →
+      ∀ U V, (∀ e, e.1 ∈ stencil.image (fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x) →
+        e.1 + Pi.single e.2 1 ∈ stencil.image (fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x) →
+          U e = V e) → ins' N p v x U = ins' N p v x V)
+    (h : WilsonRegularity C) :
+    WilsonRegularity ({ C with beta := β', insertion := ins' } : WilsonFamily g) := by
+  obtain ⟨s, hs, hr⟩ := h.running
+  refine ⟨⟨s, hs, fun ε hε => ?_⟩, fun N p v x => ?_, fun N p v x t U => ?_, fun v => ?_⟩
+  · filter_upwards [hr ε hε, eventually_ge_atTop N0] with N h1 hN p
+    have h2 := h1 p
+    rw [← hβ N p hN] at h2
+    exact h2
+  · by_cases hN : N0 ≤ N
+    · have he : ins' N p v x = C.insertion N p v x := funext fun U => hins N p hN v x U
+      show Continuous (ins' N p v x)
+      rw [he]
+      exact h.continuous N p v x
+    · exact hcont N p v x (not_le.1 hN)
+  · show ins' N p v x (fun e => t e.1 * U e * (t (e.1 + Pi.single e.2 1))⁻¹) = ins' N p v x U
+    by_cases hN : N0 ≤ N
+    · rw [hins N p hN v x, hins N p hN v x]
+      exact h.invariant N p v x t U
+    · exact hinv N p v x t U (not_le.1 hN)
+  · obtain ⟨S, hS⟩ := h.localSupport v
+    obtain ⟨S', hS'⟩ := hloc v
+    refine ⟨S ∪ S', fun N p x U V hUV => ?_⟩
+    show ins' N p v x U = ins' N p v x V
+    by_cases hN : N0 ≤ N
+    · rw [hins N p hN v x, hins N p hN v x]
+      exact hS N p x U V (fun e h1 h2 =>
+        hUV e (Finset.image_subset_image Finset.subset_union_left h1)
+          (Finset.image_subset_image Finset.subset_union_left h2))
+    · exact hS' N p x (not_le.1 hN) U V (fun e h1 h2 =>
+        hUV e (Finset.image_subset_image Finset.subset_union_right h1)
+          (Finset.image_subset_image Finset.subset_union_right h2))
+
+/-- Finite-cutoff invariance of the target body under changes of couplings and insertions: the
+conclusion of the mass-gap target for `C` passes to the family whose couplings and insertions are
+changed at the cutoffs `N < N0`, as long as the new insertions there are continuous, gauge invariant
+and local. (The converse is the same theorem with the roles of the two families swapped.) -/
+theorem cutoff2_target_of {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → ℕ → ℝ)
+    (ins' : (N p : ℕ) → C.Token → Site (C.period p * C.denominator N) →
+      Configuration g (C.period p * C.denominator N) → ℂ) (N0 : ℕ)
+    (hβ : ∀ N p, N0 ≤ N → β' N p = C.beta N p)
+    (hins : ∀ N p, N0 ≤ N → ∀ v x U, ins' N p v x U = C.insertion N p v x U)
+    (hcont : ∀ N p v x, N < N0 → Continuous (ins' N p v x))
+    (hinv : ∀ N p v x (t : Site (C.period p * C.denominator N) → g.image) U, N < N0 →
+      ins' N p v x (fun e => t e.1 * U e * (t (e.1 + Pi.single e.2 1))⁻¹) = ins' N p v x U)
+    (hloc : ∀ v : C.Token, ∃ stencil : Finset (Axis → ℤ), ∀ N p
+      (x : Site (C.period p * C.denominator N)), N < N0 →
+      ∀ U V, (∀ e, e.1 ∈ stencil.image (fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x) →
+        e.1 + Pi.single e.2 1 ∈ stencil.image (fun z => (fun i => (z i : ZMod (C.period p * C.denominator N).val)) + x) →
+          U e = V e) → ins' N p v x U = ins' N p v x V) :
+    (WilsonRegularity C ∧ ∃ order : ℕ → ℕ, StrictMono order ∧
+      ∃ T : Hierarchy C, T.Properties order ∧ HasCurvatureFieldContent T ∧
+        HasTranslationStressTensor T ∧ PositiveFiniteMassGap T.theory) →
+    (WilsonRegularity ({ C with beta := β', insertion := ins' } : WilsonFamily g) ∧
+      ∃ order : ℕ → ℕ, StrictMono order ∧
+      ∃ T : Hierarchy ({ C with beta := β', insertion := ins' } : WilsonFamily g),
+        T.Properties order ∧ HasCurvatureFieldContent T ∧ HasTranslationStressTensor T ∧
+        PositiveFiniteMassGap T.theory) := by
+  rintro ⟨hreg, order, hord, T, hP, hcurv, hstress, hgap⟩
+  refine ⟨cutoff2_regularity C β' ins' N0 hβ hins hcont hinv hloc hreg, order, hord, { T with }, ?_,
+    hcurv, hstress, hgap⟩
+  refine ⟨(cutoff2_converges_iff C β' ins' N0 hβ hins order _).1 hP.wilson, ?_, ?_, ?_⟩
+  · exact { hP.reconstruction with }
+  · exact { hP.ope with }
+  · exact { hP.nonfree with }
+
+end FiniteCutoffInsertion
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
