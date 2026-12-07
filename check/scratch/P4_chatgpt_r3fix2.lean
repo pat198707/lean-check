@@ -140,6 +140,7 @@ lemma integral_sub_atom_eq_restrict
           ν.real {0} := by
       rw [integral_indicator (measurableSet_singleton 0)]
       simp [f, Real.exp_zero, setIntegral_const]
+      rfl
 
     have hpositive :
         ∫ x, Set.indicator (Ioi 0) f x ∂ν =
