@@ -1810,25 +1810,47 @@ end B3c
 
 #print axioms B3c.ae_eq_zero_of_integral_tensor_smul_eq_zero
 
+/-!
+# N2glue: parametric boundary-value uniqueness (n = 2 glue)
+
+`N2glue.ae_eq_zero` upgrades the one-variable boundary-value uniqueness `B4.bv_uniqueness`
+(camp 3) to the parametric setting: `f p` depends on a parameter `p ∈ ℝ^d`, the growth bound
+holds only after integrating over `p` (`L¹` in `p`), and the boundary limit is known only
+after smearing in `p` with tensor tests. Conclusion: for almost every `p`, `f p = 0` on the
+rectangle.
+
+Proof layout (paper route):
+* `exists_ae_good_set` (the isolated `sorry` lemma) packages steps (i)–(iv) and delivers,
+  for a.e. `p`, exactly the hypotheses of `B4.bv_uniqueness`:
+  - (i) the normalised (wedge-integral from a fixed base point, hence measurable in `p`)
+    `(N+1)`-fold primitive `G p` of `f p` (`B3b.exists_iterated_primitive`), with
+    `L¹`-in-`p` bounds up to the edge (`B3bplus.step_bound` rerun under the `p`-integral)
+    and edge values `F p x = lim_{y→0+} G p (x + iy)`;
+  - (ii) `N+1` integrations by parts in `x` at fixed height (`B4.ibp_iter`), also under the
+    `p`-integral;
+  - (iii) dominated convergence `y → 0+` in `(p, x)`: vanishing smeared pairings
+    `∫∫ F p x · χ^{(N+1)}(x) φ(p) = 0`;
+  - (iv) for each `χ`, `p ↦ ∫ F p x χ^{(N+1)} x dx` vanishes a.e.
+    (`IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero` in the `p` variable); a countable
+    dense family of tests plus `ae_all_iff` gives, for a.e. `p`, the one-variable pairing
+    limit of `B4.bv_uniqueness` and propagates the `L¹`-in-`p` growth bound to the pointwise
+    bound `‖f p z‖ ≤ K(p) · z.im ^ (-(N : ℝ))`.
+* `N2glue.ae_eq_zero` applies `B4.bv_uniqueness` to every good `p` and finishes with a
+  short measure-theoretic step (`ae_iff`, `measure_mono_null`).
+-/
+
 open MeasureTheory Set Filter Complex
 open scoped ContDiff Topology
 
 namespace N2glue
 
-/-- Upgrading the L¹`-in-p` growth bound to a pointwise-in-`p`
-growth bound for almost every p. -/
-lemma ae_pointwise_bound {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
-    (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
-    (hbound : ∀ R : ℝ, ∃ K : ℝ, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
-      ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ))) :
-    ∀ᵐ p, ∃ K : ℝ, 0 ≤ K ∧ ∀ z ∈ Ioo A B ×ℂ Ioo 0 c,
-      ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)) := by
-  sorry
+/-- **Isolated hard step (steps (i)–(iv) of the paper proof, plus a.e. growth propagation).**
 
-/-- Removing the `p`-smearing in the boundary hypothesis:
-for almost every p, the unsmeared boundary pairings of f p
-tend to 0. -/
-lemma ae_unsmeared_limit {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
+For almost every parameter `p` there is `K = K(p)` with `0 ≤ K` such that
+`‖f p z‖ ≤ K * z.im ^ (-(N : ℝ))` on the whole rectangle *and* the unsmeared one-variable
+boundary pairings of `f p` tend to `0` as `y → 0+`: exactly the hypotheses of
+`B4.bv_uniqueness` for `f p`. -/
+theorem exists_ae_good_set {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
     (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
     (hhol : ∀ p, DifferentiableOn ℂ (f p) (Ioo A B ×ℂ Ioo 0 c))
     (hmeas : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, Measurable (fun p => f p z))
@@ -1836,36 +1858,24 @@ lemma ae_unsmeared_limit {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
       ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)))
     (hlim : ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ,
       ContDiff ℝ ∞ φ → HasCompactSupport φ →
-        ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
-          tsupport χ ⊆ Ioo A B →
-          Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) *
-            ((χ x * φ p : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0)) :
-    ∀ᵐ p, ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
-      tsupport χ ⊆ Ioo A B →
-      Tendsto (fun y : ℝ => ∫ x : ℝ, f p (x + y * I) * ((χ x : ℝ) : ℂ))
-        (𝓝[>] 0) (𝓝 0) := by
+      ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ → tsupport χ ⊆ Ioo A B →
+        Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) * ((χ x * φ p : ℝ) : ℂ))
+          (𝓝[>] 0) (𝓝 0)) :
+    ∃ s : Set (EuclideanSpace ℝ (Fin d)), MeasureTheory.volume s = 0 ∧
+      ∀ p ∉ s, ∃ K : ℝ, 0 ≤ K ∧
+        (∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ))) ∧
+        (∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ioo A B →
+          Tendsto (fun y : ℝ => ∫ x : ℝ, f p (x + y * I) * (φ x : ℂ))
+            (𝓝[>] 0) (𝓝 0)) := by
   sorry
 
-/-- A parameter satisfying the pointwise bound and the unsmeared
-boundary condition has f p = 0, by the one-variable result. -/
-lemma good_p_eq_zero {N : ℕ} {A B c K : ℝ} {f : ℂ → ℂ}
-    (hc : 0 < c) (hK : 0 ≤ K)
-    (hf : DifferentiableOn ℂ f (Ioo A B ×ℂ Ioo 0 c))
-    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖f z‖ ≤ K * z.im ^ (-(N : ℝ)))
-    (hlim : ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
-      tsupport χ ⊆ Ioo A B →
-      Tendsto (fun y : ℝ => ∫ x : ℝ, f (x + y * I) * ((χ x : ℝ) : ℂ))
-        (𝓝[>] 0) (𝓝 0)) :
-    ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, f z = 0 :=
-  B4.bv_uniqueness hc hK hf hb hlim
-
-/-- Parametric boundary-value uniqueness: f p
-holomorphic on the rectangle (A,B) × (0,c) for each
-parameter p, measurable in p, with an L¹`-in-p`
-growth bound K (Im z)^(-N) on every ball, and
+/-- Parametric boundary-value uniqueness: `f p`
+holomorphic on the rectangle `(A,B) × (0,c)` for each
+parameter `p`, measurable in `p`, with an `L¹`-in-`p`
+growth bound `K (Im z)^(-N)` on every ball, and
 boundary pairings that vanish after smearing in all
 variables with tensor tests. Then for almost
-every p, f p = 0 on the rectangle. -/
+every `p`, `f p = 0` on the rectangle. -/
 theorem ae_eq_zero {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
     (f : EuclideanSpace ℝ (Fin d) → ℂ → ℂ)
     (hhol : ∀ p, DifferentiableOn ℂ (f p) (Ioo A B ×ℂ Ioo 0 c))
@@ -1874,16 +1884,23 @@ theorem ae_eq_zero {d N : ℕ} {A B c : ℝ} (hc : 0 < c)
       ∫ p in Metric.closedBall 0 R, ‖f p z‖ ≤ K * z.im ^ (-(N : ℝ)))
     (hlim : ∀ φ : EuclideanSpace ℝ (Fin d) → ℝ,
       ContDiff ℝ ∞ φ → HasCompactSupport φ →
-        ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ →
-          tsupport χ ⊆ Ioo A B →
-          Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) *
-            ((χ x * φ p : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0)) :
+      ∀ χ : ℝ → ℝ, ContDiff ℝ ∞ χ → HasCompactSupport χ → tsupport χ ⊆ Ioo A B →
+        Tendsto (fun y : ℝ => ∫ p, ∫ x : ℝ, f p (x + y * I) * ((χ x * φ p : ℝ) : ℂ))
+          (𝓝[>] 0) (𝓝 0)) :
     ∀ᵐ p, ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, f p z = 0 := by
-  filter_upwards [ae_pointwise_bound hc f hbound,
-    ae_unsmeared_limit hc f hhol hmeas hbound hlim] with p hpbound hplim
-  obtain ⟨K, hK, hb⟩ := hpbound
-  exact good_p_eq_zero hc hK (hhol p) hb hplim
+  obtain ⟨s, hs, hgood⟩ := exists_ae_good_set hc f hhol hmeas hbound hlim
+  have hsub : {p : EuclideanSpace ℝ (Fin d) |
+      ¬ ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, f p z = 0} ⊆ s := by
+    intro p hp
+    simp only [mem_setOf_eq, not_forall, not_imp] at hp
+    obtain ⟨z, hz, hfz⟩ := hp
+    by_contra hps
+    obtain ⟨K, hK0, hgr, hlimp⟩ := hgood p hps
+    exact hfz (B4.bv_uniqueness hc hK0 (hhol p) hgr hlimp z hz)
+  exact MeasureTheory.ae_iff.mpr (MeasureTheory.measure_mono_null hsub hs)
 
 end N2glue
+
+#print axioms N2glue.ae_eq_zero
 
 #print axioms N2glue.ae_eq_zero
