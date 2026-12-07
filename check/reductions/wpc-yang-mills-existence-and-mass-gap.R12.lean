@@ -1755,6 +1755,7 @@ theorem cutoff_converges_iff {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ �
       ({ C with beta := β' } : WilsonFamily g).smear N p v t = C.smear N p v t := by
     intro N hN p n v t
     simp only [WilsonFamily.smear, WilsonFamily.finiteMoment, hβ N p hN]
+    rfl
   constructor
   · intro h n v t
     obtain ⟨hs, row, hrow, hlim⟩ := h n v t
