@@ -1502,7 +1502,7 @@ theorem bv_uniqueness {A B c K : ℝ} {N : ℕ} {f : ℂ → ℂ} (hc : 0 < c) (
       apply intervalIntegral.integral_congr
       intro x _
       have him : 0 < ((x : ℂ) + (y : ℂ) * I).im := by simpa using hy.1
-      rw [hFG _ him]
+      simp only [hFG _ him]
     have h1 : Tendsto (fun y : ℝ => ∫ x : ℝ, f (x + y * I) * (φ x : ℂ)) (𝓝[>] 0)
         (𝓝 ((-1 : ℂ) ^ (N + 1) *
           ∫ x in a..b, F (x + (0:ℝ) * I) * ((iteratedDeriv (N + 1) φ x : ℝ) : ℂ))) :=
