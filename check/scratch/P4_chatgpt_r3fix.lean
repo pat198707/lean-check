@@ -107,7 +107,7 @@ lemma integral_sub_atom_eq_restrict
 
     have hneg : ∀ᵐ x ∂ν, x ∉ Iio (0 : ℝ) := by
       rw [ae_iff]
-      simpa using h0
+      exact measure_mono_null (fun x hx => by simpa using hx) h0
 
     have hsplit :
         f =ᵐ[ν]
@@ -122,7 +122,7 @@ lemma integral_sub_atom_eq_restrict
         simp [f, hzero, hpos]
 
     have hfi : Integrable (Set.indicator ({0} : Set ℝ) f) ν :=
-      hf.indicator measurableSet_singleton
+      hf.indicator (measurableSet_singleton 0)
 
     have hfp : Integrable (Set.indicator (Ioi 0) f) ν :=
       hf.indicator measurableSet_Ioi
@@ -131,22 +131,23 @@ lemma integral_sub_atom_eq_restrict
         ∫ x, f x ∂ν =
           ∫ x, Set.indicator ({0} : Set ℝ) f x ∂ν +
           ∫ x, Set.indicator (Ioi 0) f x ∂ν := by
-      rw [integral_congr_ae hsplit, integral_add hfi hfp]
+      rw [integral_congr_ae hsplit]
+      simp only [Pi.add_apply]
+      exact integral_add hfi hfp
 
     have hatom :
         ∫ x, Set.indicator ({0} : Set ℝ) f x ∂ν =
           ν.real {0} := by
-      rw [integral_indicator measurableSet_singleton]
+      rw [integral_indicator (measurableSet_singleton 0)]
       simp [f, Real.exp_zero, setIntegral_const]
 
     have hpositive :
         ∫ x, Set.indicator (Ioi 0) f x ∂ν =
           ∫ E, Real.exp (-(r * E)) ∂(ν.restrict (Ioi 0)) := by
       rw [integral_indicator measurableSet_Ioi]
-      rfl
 
     rw [hsum, hatom, hpositive]
-    rfl
+    ring
 
 /-- Vacuum-atom version of the Laplace support lemma:
 if the Laplace transform minus the atom
