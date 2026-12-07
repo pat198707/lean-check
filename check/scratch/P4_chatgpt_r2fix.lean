@@ -118,6 +118,7 @@ theorem measure_Ioo_eq_zero_of_atom {ν : Measure ℝ}
     have hdisj : Iio (0 : ℝ) ∩ Ioi 0 = ∅ := by
       ext x
       simp
+      intro h; exact h.le
     simp [ν', Measure.restrict_apply, hdisj]
 
   have hbound : ∀ r : ℝ, 0 ≤ r →
