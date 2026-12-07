@@ -1806,15 +1806,9 @@ theorem cutoff_target_of {g : GaugeGroup} (C : WilsonFamily g) (β' : ℕ → �
   rintro ⟨hreg, order, hord, T, hP, hcurv, hstress, hgap⟩
   refine ⟨(cutoff_regularity_iff C β' N0 hβ).1 hreg, order, hord, { T with }, ?_, hcurv, hstress, hgap⟩
   refine ⟨(cutoff_converges_iff C β' N0 hβ order _).1 hP.wilson, ?_, ?_, ?_⟩
-  · first
-      | exact { hP.reconstruction with }
-      | (have hR := hP.reconstruction; cases hR; constructor <;> assumption)
-  · first
-      | exact { hP.ope with }
-      | (have hO := hP.ope; cases hO; constructor <;> assumption)
-  · first
-      | exact { hP.nonfree with }
-      | (have hN := hP.nonfree; cases hN; constructor <;> assumption)
+  · exact { hP.reconstruction with }
+  · exact { hP.ope with }
+  · exact { hP.nonfree with }
 
 /-- Finite-cutoff invariance of the target body: for a fixed family `C`, the conclusion of the
 mass-gap target holds for `C` iff it holds for `C` with the bare couplings changed at finitely many
