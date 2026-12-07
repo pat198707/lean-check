@@ -88,62 +88,60 @@ namespace P4
 theorem integral_exp_map {X : Type*} [MeasurableSpace X] (μ : Measure X) {t : X → ℝ} (ht : Measurable t)
     (r : ℝ) : ∫ E, Real.exp (-(r * E)) ∂(μ.map t) = ∫ x, Real.exp (-(r * t x)) ∂μ := by
   refine integral_map ht.aemeasurable ?_
-  exact (Real.continuous_exp.comp ((continuous_const.mul continuous_id).neg)).aestronglyMeasurable
+  exact (continuous_exp.comp (continuous_const.neg.mul continuous_id)).aestronglyMeasurable
 
 /-- Vacuum-atom version of the Laplace support lemma:
 if the Laplace transform minus the atom
 at `0` decays like `K e^{-m r}`, then `ν` gives no
 mass to `(0, m)`. -/
-theorem measure_Ioo_eq_zero_of_atom {ν : Measure ℝ} [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) {K m : ℝ}
+theorem measure_Ioo_eq_zero_of_atom {ν : Measure ℝ}
+    [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) {K m : ℝ}
     (hK : ∀ r : ℝ, 0 ≤ r → |∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0}| ≤ K * Real.exp (-(m * r))) :
     ν (Ioo 0 m) = 0 := by
-  let ν' : Measure ℝ := ν.restrict (Ioi 0)
-  have hν'0 : ν' (Iio 0) = 0 := by
-    simp [ν', Measure.restrict_apply measurableSet_Iio, Iio_inter_Ioi_of_le le_rfl]
-  have hν'K : ∀ r : ℝ, 0 ≤ r → ∫ E, Real.exp (-(r * E)) ∂ν' ≤ K * Real.exp (-(m * r)) := by
+  let ν' := ν.restrict (Ioi 0)
+  haveI : IsFiniteMeasure ν' := IsFiniteMeasure.restrict _ _
+  have h0' : ν' (Iio 0) = 0 := by
+    rw [Measure.restrict_apply measurableSet_Iio]
+    exact measure_mono_null inter_subset_right h0
+  have h_split (r : ℝ) (hr : 0 ≤ r) :
+      ∫ E, Real.exp (-(r * E)) ∂ν = ν.real {0} + ∫ E, Real.exp (-(r * E)) ∂ν' := by
+    have h_int := B1.integrable_exp_neg_mul (μ := ν) h0 hr
+    have h_meas_s : MeasurableSet ({0} : Set ℝ) := measurableSet_singleton _
+    have h_meas_p : MeasurableSet (Ioi 0) := measurableSet_Ioi
+    have h_disj : Disjoint ({0} : Set ℝ) (Ioi 0) := by
+      simp [disjoint_iff, inter_singleton_eq_empty]
+    -- Integral over the whole space = integral over {0} ∪ Ioi 0 (since Iio 0 is null)
+    have h_union : ({0} ∪ Ioi 0 : Set ℝ) = {0}ᶜ := by
+      ext x; simp [mem_union, mem_Ioi, mem_singleton_iff, mem_compl_iff]; exact ne_iff_lt_or_gt.symm
+    rw [← setIntegral_univ, ← setIntegral_congr_set (EventuallyEq.of_eq h_union.symm)]
+    rw [setIntegral_union h_disj h_meas_s h_meas_p h_int.integrableOn h_int.integrableOn]
+    -- singleton integral
+    have h_sing : ∫ E in ({0} : Set ℝ), Real.exp (-(r * E)) ∂ν = ν.real {0} * Real.exp 0 := by
+      rw [integral_singleton]
+      · rfl
+      · exact h_int.integrableOn
+    simp only [Real.exp_zero, mul_one] at h_sing
+    rw [h_sing]
+    -- the rest is the restricted measure
+    rw [integral_restrict]
+  have hK' : ∀ r : ℝ, 0 ≤ r → ∫ E, Real.exp (-(r * E)) ∂ν' ≤ K * Real.exp (-(m * r)) := by
     intro r hr
-    have hint : Integrable (fun E : ℝ => Real.exp (-(r * E))) ν :=
-      B1.integrable_exp_neg_mul h0 hr
-    have h_iio : ∫ E in Iio (0 : ℝ), Real.exp (-(r * E)) ∂ν = 0 := by
-      have hrz : ν.restrict (Iio (0 : ℝ)) = 0 := Measure.restrict_eq_zero.mpr h0
-      rw [← integral_zero_measure]
-      exact Measure.integral_congr_ae (by simp [hrz])
-    have h_zero : ∫ E in ({0} : Set ℝ), Real.exp (-(r * E)) ∂ν = ν.real {0} := by
-      have h_eq : ∫ E in ({0} : Set ℝ), Real.exp (-(r * E)) ∂ν =
-          ∫ _E in ({0} : Set ℝ), Real.exp (-(r * (0 : ℝ))) ∂ν := by
-        refine setIntegral_congr_fun measurableSet_singleton ?_
-        intro x hx
-        simp at hx
-        subst hx
-        rfl
-      rw [h_eq, setIntegral_const]
-      simp [smul_eq_mul]
-    have h_disj1 : Disjoint (Iio (0 : ℝ)) {0} := by
-      rw [Set.disjoint_left]
-      intro x hx1 hx2
-      simp at hx1 hx2
-      exact lt_irrefl (0 : ℝ) (hx2 ▸ hx1)
-    have h_iic : ∫ E in Iic (0 : ℝ), Real.exp (-(r * E)) ∂ν = ν.real {0} := by
-      have h_union : Iio (0 : ℝ) ∪ {0} = Iic 0 := Iio_union_singleton
-      rw [← h_union, setIntegral_union h_disj1 measurableSet_singleton hint.integrableOn
-        hint.integrableOn, h_iio, h_zero, zero_add]
-    have h_disj2 : Disjoint (Iic (0 : ℝ)) (Ioi 0) := disjoint_Iic_Ioi
-    have h_univ : ∫ E, Real.exp (-(r * E)) ∂ν = ν.real {0} + ∫ E, Real.exp (-(r * E)) ∂ν' := by
-      have h_u : Iic (0 : ℝ) ∪ Ioi 0 = univ := Iic_union_Ioi
-      have h_int_u : ∫ E, Real.exp (-(r * E)) ∂ν =
-          ∫ E in Iic (0 : ℝ) ∪ Ioi 0, Real.exp (-(r * E)) ∂ν := by
-        rw [h_u, integral_univ]
-      rw [h_int_u, setIntegral_union h_disj2 measurableSet_Ioi hint.integrableOn
-        hint.integrableOn, h_iic]
-      rfl
-    have h_diff : ∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0} = ∫ E, Real.exp (-(r * E)) ∂ν' := by
-      linarith
-    have h_nonneg : 0 ≤ ∫ E, Real.exp (-(r * E)) ∂ν' := by
-      exact integral_nonneg fun E => Real.exp_nonneg _
-    rw [← h_diff, abs_of_nonneg (by linarith)]
-    exact hK r hr
-  have h_ioo' : ν' (Ioo 0 m) = 0 := B1.measure_Ioo_eq_zero hν'0 hν'K
-  simpa [ν', Measure.restrict_apply measurableSet_Ioo, inter_eq_left.mpr Ioo_subset_Ioi_self] using h_ioo'
+    have h := hK r hr
+    rw [h_split r hr] at h
+    have habs : |∫ E, Real.exp (-(r * E)) ∂ν'| ≤ K * Real.exp (-(m * r)) := by
+      convert h using 1
+      ring
+    have hnn : 0 ≤ ∫ E, Real.exp (-(r * E)) ∂ν' :=
+      integral_nonneg fun _ => Real.exp_nonneg _
+    rwa [abs_of_nonneg hnn] at habs
+  have h_Ioo' := B1.measure_Ioo_eq_zero (μ := ν') h0' hK'
+  have : ν' (Ioo 0 m) = ν (Ioo 0 m) := by
+    rw [Measure.restrict_apply' measurableSet_Ioi]
+    apply measure_congr
+    filter_upwards with x
+    simp [mem_inter_iff, mem_Ioo, mem_Ioi]
+    exact fun h => h.2
+  rwa [← this]
 
 end P4
 
