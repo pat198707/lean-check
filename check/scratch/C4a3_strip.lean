@@ -229,7 +229,7 @@ theorem step_bound_strip {A B c A' B' c' c₂ α K x₀ : ℝ} {G g : ℂ → �
   have hgam : 0 ≤ gam A' B' c' α := by
     unfold gam
     exact add_nonneg (div_nonneg hAB' hc'.1.le) (div_nonneg zero_le_one (by linarith))
-  rcases le_or_lt y c' with hyc | hyc
+  rcases le_or_gt y c' with hyc | hyc
   · refine (step_bound_linear hG hgc hA hB hc' hα hK hx₀ hG0 hb x hx y ⟨hy.1, hyc⟩).trans ?_
     unfold gam2
     apply mul_le_mul_of_nonneg_right _ hP
