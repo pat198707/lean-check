@@ -1,5 +1,11 @@
 import Mathlib
-/-! # C4c part 3: moving finite differences from a compactly supported test onto a continuous function (camp 3, pure Mathlib)
+/-! # C4c part 3b: summation by parts against a complex-valued continuous function (camp 3, pure Mathlib)
+
+Section `C4c3b` (after the unchanged C4c parts 1-3): for continuous `e : ℝ → ℂ` and a real continuous compactly
+supported `ρ`, `∫ (Δ_h^m ρ) · e = ∫ ρ · Δ_{-h}^m e` (`C4c3b.integral_iterate_fwdDiff_mul`), in the shape used by
+the du Bois-Reymond lemma for complex edge values.
+
+Original part 3 header:
 
 Section `C4c3` (after the unchanged C4c parts 1 and 2): for continuous `e` and continuous compactly supported `ρ`,
 `∫ e · Δ_h^m ρ = ∫ (Δ_{-h}^m e) · ρ` (`C4c3.integral_mul_iterate_fwdDiff`). With part 2 this turns the edge
@@ -199,5 +205,55 @@ theorem integral_mul_iterate_fwdDiff {e ρ : ℝ → ℝ} (he : Continuous e) (h
 
 end C4c3
 
-#print axioms C4c3.integral_mul_fwdDiff
-#print axioms C4c3.integral_mul_iterate_fwdDiff
+
+namespace C4c3b
+open C4c2
+
+/-- Forward difference of a complex-valued function. -/
+def fwdDiffC (h : ℝ) (e : ℝ → ℂ) (x : ℝ) : ℂ := e (x + h) - e x
+
+lemma continuous_fwdDiffC (h : ℝ) {e : ℝ → ℂ} (he : Continuous e) : Continuous (fwdDiffC h e) :=
+  (he.comp (continuous_add_const h)).sub he
+
+lemma continuous_iterate_fwdDiffC (h : ℝ) {e : ℝ → ℂ} (he : Continuous e) (m : ℕ) :
+    Continuous ((fwdDiffC h)^[m] e) := by
+  induction m with
+  | zero => simpa using he
+  | succ k ih => rw [Function.iterate_succ_apply']; exact continuous_fwdDiffC h ih
+
+/-- **One summation by parts, complex edge function** (in the form used by du Bois-Reymond, B4a):
+`∫ (Δ_h ρ) · e = ∫ ρ · Δ_{-h} e`. -/
+theorem integral_fwdDiff_mul {e : ℝ → ℂ} {ρ : ℝ → ℝ} (he : Continuous e) (hρ : Continuous ρ)
+    (hs : HasCompactSupport ρ) (h : ℝ) :
+    ∫ x, ((C4c2.fwdDiff h ρ x : ℝ) : ℂ) * e x = ∫ x, ((ρ x : ℝ) : ℂ) * fwdDiffC (-h) e x := by
+  have hρc : Continuous fun x => ((ρ x : ℝ) : ℂ) := Complex.continuous_ofReal.comp hρ
+  have hsc : HasCompactSupport fun x => ((ρ x : ℝ) : ℂ) := hs.comp_left Complex.ofReal_zero
+  have i1 : Integrable (fun x => ((ρ (x + h) : ℝ) : ℂ) * e x) :=
+    ((hρc.comp (continuous_add_const h)).mul he).integrable_of_hasCompactSupport
+      (HasCompactSupport.mul_right (hsc.comp_homeomorph (Homeomorph.addRight h)))
+  have i2 : Integrable (fun x => ((ρ x : ℝ) : ℂ) * e x) :=
+    (hρc.mul he).integrable_of_hasCompactSupport (HasCompactSupport.mul_right hsc)
+  have i3 : Integrable (fun x => ((ρ x : ℝ) : ℂ) * e (x + -h)) :=
+    (hρc.mul (he.comp (continuous_add_const (-h)))).integrable_of_hasCompactSupport
+      (HasCompactSupport.mul_right hsc)
+  have shift : ∫ x, ((ρ (x + h) : ℝ) : ℂ) * e x = ∫ x, ((ρ x : ℝ) : ℂ) * e (x + -h) := by
+    have := integral_add_right_eq_self (μ := (volume : Measure ℝ))
+      (fun y => ((ρ y : ℝ) : ℂ) * e (y + -h)) h
+    simpa [add_neg_cancel_right] using this
+  simp only [C4c2.fwdDiff, fwdDiffC, Complex.ofReal_sub, mul_sub, sub_mul]
+  rw [integral_sub i1 i2, integral_sub i3 i2, shift]
+
+/-- **m summations by parts, complex edge function.** `∫ (Δ_h^m ρ) · e = ∫ ρ · Δ_{-h}^m e`. -/
+theorem integral_iterate_fwdDiff_mul {e : ℝ → ℂ} {ρ : ℝ → ℝ} (he : Continuous e) (hρ : Continuous ρ)
+    (hs : HasCompactSupport ρ) (h : ℝ) (m : ℕ) :
+    ∫ x, (((C4c2.fwdDiff h)^[m] ρ x : ℝ) : ℂ) * e x = ∫ x, ((ρ x : ℝ) : ℂ) * (fwdDiffC (-h))^[m] e x := by
+  induction m generalizing ρ with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply, ih (C4c3.continuous_fwdDiff h hρ) (C4c3.hasCompactSupport_fwdDiff h hs),
+      integral_fwdDiff_mul (continuous_iterate_fwdDiffC (-h) he k) hρ hs h, Function.iterate_succ_apply']
+
+end C4c3b
+
+#print axioms C4c3b.integral_fwdDiff_mul
+#print axioms C4c3b.integral_iterate_fwdDiff_mul
