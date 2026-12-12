@@ -178,8 +178,8 @@ theorem param_ibp {X : Type*} [MeasurableSpace X] (μ : Measure X) {a b y : ℝ}
     (hG : ∀ p k, ∀ x ∈ uIcc a b, HasDerivAt (G p (k + 1)) (G p k (x + y * I)) (x + y * I))
     (hc0 : ∀ p, ContinuousOn (fun x : ℝ => G p 0 (x + y * I)) (uIcc a b))
     (hφ : ContDiff ℝ ∞ φ) (hsupp : tsupport φ ⊆ Ioo a b) (ψ : X → ℂ) (m : ℕ) :
-    ∫ p, ψ p * ∫ x : ℝ, G p 0 (x + y * I) * (φ x : ℂ) ∂μ =
-      (-1) ^ m * ∫ p, ψ p * ∫ x : ℝ, G p m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) ∂μ := by
+    ∫ p, ψ p * (∫ x : ℝ, G p 0 (x + y * I) * (φ x : ℂ)) ∂μ =
+      (-1) ^ m * ∫ p, ψ p * (∫ x : ℝ, G p m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ)) ∂μ := by
   rw [← integral_const_mul]
   refine integral_congr_ae (Eventually.of_forall fun p => ?_)
   beta_reduce
@@ -202,8 +202,8 @@ theorem tendsto_param_line_integral {X : Type*} [MeasurableSpace X] {μ : Measur
     (hint : Integrable (fun p => ‖ψ p‖ * M p) μ)
     (hmeas : ∀ y ∈ Ioo 0 c,
       AEStronglyMeasurable (fun p => ψ p * ∫ x in a..b, F p (x + y * I) * χ x) μ) :
-    Tendsto (fun y : ℝ => ∫ p, ψ p * ∫ x in a..b, F p (x + y * I) * χ x ∂μ) (𝓝[>] 0)
-      (𝓝 (∫ p, ψ p * ∫ x in a..b, F p (x + (0:ℝ) * I) * χ x ∂μ)) := by
+    Tendsto (fun y : ℝ => ∫ p, ψ p * (∫ x in a..b, F p (x + y * I) * χ x) ∂μ) (𝓝[>] 0)
+      (𝓝 (∫ p, ψ p * (∫ x in a..b, F p (x + (0:ℝ) * I) * χ x) ∂μ)) := by
   refine tendsto_integral_filter_of_dominated_convergence
     (fun p => ‖ψ p‖ * M p * (Cχ * |b - a|)) ?_ ?_ (hint.mul_const _) ?_
   · filter_upwards [Ioo_mem_nhdsGT hc] with y hy
