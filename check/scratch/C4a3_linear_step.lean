@@ -66,7 +66,6 @@ theorem integral_rpow_le_of_one_lt {y c' α : ℝ} (hy0 : 0 < y) (hyc : y ≤ c'
   rw [div_neg, ← neg_div, neg_sub]
   exact div_le_div_of_nonneg_right (by linarith) hd.le
 
-/-- α < 1: `∫_y^{c'} t^(-α) ≤ c'^(1-α)/(1-α)` uniformly in `y > 0`. -/
 /-- Horizontal FTC bound on the top line: if `G (x₀ + c' i) = 0` then
 `‖G (x + c' i)‖ ≤ K * c'^(-α) * |x - x₀|`. -/
 theorem norm_top_le {A B c x₀ x c' α K : ℝ} {G g : ℂ → ℂ}
