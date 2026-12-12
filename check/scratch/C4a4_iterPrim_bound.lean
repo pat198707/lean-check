@@ -701,6 +701,28 @@ theorem iterPrim_bound {N : ℕ} {A B c : ℕ → ℝ} {c' x₀ α₀ : ℝ} {f 
     (fun j _ w hw => (iterPrim_hasDerivAt_open hf hz0 j).2 w (hsub j hw)) hG0c
     (fun j => iterPrim_base_eq_zero f _ j a) hb0 k hk).2
 
+/-- On a closed rectangle containing the base point, the unclamped explicit iterated primitive agrees
+with the clamped one of part 2 (the wedge paths stay in the rectangle). -/
+theorem iterPrim_eqOn_clamp {A B c d : ℝ} (f : X → ℂ → E) {z : ℂ} (hz : z ∈ Icc A B ×ℂ Icc c d)
+    (a : X) (k : ℕ) :
+    EqOn (C4a.iterPrim f z k a) (C4a.iterPrim (fun a w => f a (C4a2.clamp A B c d w)) z k a)
+      (Icc A B ×ℂ Icc c d) := by
+  induction k with
+  | zero => intro w hw; simp only [C4a.iterPrim, C4a2.clamp_eq hw]
+  | succ k ih => intro w hw; exact C4a2.wedgeIntegral_congr_rect ih hz hw
+
+/-- **Joint measurability on closed sub-rectangles.** If `f` is jointly strongly measurable and each
+`f a` is continuous on a closed rectangle `R` containing the base point, the unclamped iterated primitive
+coincides on `X × R` with a jointly strongly measurable function. -/
+theorem iterPrim_measurable_on_rect [MeasurableSpace X] {A B c d : ℝ} {f : X → ℂ → E}
+    (hAB : A ≤ B) (hcd : c ≤ d) (hf : StronglyMeasurable (Function.uncurry f))
+    (hc : ∀ a, ContinuousOn (f a) (Icc A B ×ℂ Icc c d)) {z : ℂ} (hz : z ∈ Icc A B ×ℂ Icc c d)
+    (k : ℕ) :
+    ∃ F : X × ℂ → E, StronglyMeasurable F ∧
+      ∀ a, ∀ w ∈ Icc A B ×ℂ Icc c d, F (a, w) = C4a.iterPrim f z k a w :=
+  ⟨_, (C4a2.iterPrim_clamp_measurable_continuous hAB hcd hf hc z k).1,
+    fun a w hw => (iterPrim_eqOn_clamp f hz a k hw).symm⟩
+
 end C4a4
 end C4a4part
 
@@ -708,3 +730,5 @@ end C4a4part
 #print axioms C4a4.iterPrim_base_eq_zero
 #print axioms C4a4.iterPrim_hasDerivAt_open
 #print axioms C4a4.iterPrim_bound
+#print axioms C4a4.iterPrim_eqOn_clamp
+#print axioms C4a4.iterPrim_measurable_on_rect
