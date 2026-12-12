@@ -167,8 +167,98 @@ theorem step_bound_linear {A B c A' B' c' α K x₀ : ℝ} {G g : ℂ → ℂ}
   rw [hMc, gam]
   ring
 
+/-- Above the base line (`c' ≤ y ≤ c₂ < c`): `‖G (x + y i)‖ ≤ K * c'^(-α) * ((B' - A') + (c₂ - c'))`. -/
+theorem norm_upper_le {A B c A' B' c' c₂ α K x₀ : ℝ} {G g : ℂ → ℂ}
+    (hG : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt G (g z) z)
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c))
+    (hA : A < A') (hB : B' < B) (hc' : c' ∈ Ioo 0 c) (hc₂ : c₂ < c) (hα : 1 < α) (hK : 0 ≤ K)
+    (hx₀ : x₀ ∈ Icc A' B') (hG0 : G (x₀ + c' * I) = 0)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ∀ x ∈ Icc A' B', ∀ y ∈ Icc c' c₂,
+      ‖G (x + y * I)‖ ≤ K * c' ^ (-α) * ((B' - A') + (c₂ - c')) := by
+  have hxR : ∀ x ∈ Icc A' B', x ∈ Ioo A B := fun x hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  intro x hx y hy
+  have hy' : y ∈ Ioo 0 c := ⟨lt_of_lt_of_le hc'.1 hy.1, lt_of_le_of_lt hy.2 hc₂⟩
+  have hftc := vertical_ftc hG hgc (hxR x hx) hy' hc'
+  have hKc : 0 ≤ K * c' ^ (-α) := mul_nonneg hK (Real.rpow_nonneg hc'.1.le _)
+  have htop : ‖G (x + c' * I)‖ ≤ K * c' ^ (-α) * (B' - A') := by
+    refine (norm_top_le hG hgc (hxR x₀ hx₀) (hxR x hx) hc' hG0 hb).trans ?_
+    apply mul_le_mul_of_nonneg_left _ hKc
+    rw [abs_le]; constructor <;> linarith [hx.1, hx.2, hx₀.1, hx₀.2]
+  have hint : ‖∫ t in y..c', g (x + t * I)‖ ≤ K * c' ^ (-α) * |c' - y| := by
+    apply intervalIntegral.norm_integral_le_of_norm_le_const
+    intro t ht
+    have ht1 : t ∈ uIcc y c' := uIoc_subset_uIcc ht
+    rw [uIcc_of_ge hy.1] at ht1
+    have ht' : t ∈ Ioo 0 c := ⟨lt_of_lt_of_le hc'.1 ht1.1, lt_of_le_of_lt (ht1.2.trans hy.2) hc₂⟩
+    have h1 := hb _ (mem_rect (hxR x hx) ht')
+    simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+      zero_add] at h1
+    refine h1.trans (mul_le_mul_of_nonneg_left ?_ hK)
+    exact Real.rpow_le_rpow_of_nonpos hc'.1 ht1.1 (by linarith)
+  have hcy : |c' - y| ≤ c₂ - c' := by rw [abs_le]; constructor <;> linarith [hy.1, hy.2]
+  rw [hftc]
+  calc ‖G (x + c' * I) - I * ∫ t in y..c', g (x + t * I)‖
+      ≤ ‖G (x + c' * I)‖ + ‖I * ∫ t in y..c', g (x + t * I)‖ := norm_sub_le _ _
+    _ = ‖G (x + c' * I)‖ + ‖∫ t in y..c', g (x + t * I)‖ := by rw [norm_mul, norm_I, one_mul]
+    _ ≤ K * c' ^ (-α) * (B' - A') + K * c' ^ (-α) * (c₂ - c') :=
+        add_le_add htop (hint.trans (mul_le_mul_of_nonneg_left hcy hKc))
+    _ = K * c' ^ (-α) * ((B' - A') + (c₂ - c')) := by ring
+
+/-- Geometric constant for the whole strip `(0, c₂]`. -/
+noncomputable def gam2 (A' B' c' c₂ α : ℝ) : ℝ :=
+  gam A' B' c' α + c' ^ (-α) * ((B' - A') + (c₂ - c')) * c₂ ^ (α - 1)
+
+/-- **Step bound linear in K on the whole strip** (α > 1, base point `x₀ + c' i`, `c' ≤ c₂ < c`):
+`‖G (x + y i)‖ ≤ K * gam2 A' B' c' c₂ α * y^(-(α-1))` for `x ∈ Icc A' B'`, `y ∈ (0, c₂]`. This is the form
+that can be iterated with one fixed base point. -/
+theorem step_bound_strip {A B c A' B' c' c₂ α K x₀ : ℝ} {G g : ℂ → ℂ}
+    (hG : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt G (g z) z)
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c))
+    (hA : A < A') (hB : B' < B) (hc' : c' ∈ Ioo 0 c) (hcc : c' ≤ c₂) (hc₂ : c₂ < c) (hα : 1 < α)
+    (hK : 0 ≤ K) (hx₀ : x₀ ∈ Icc A' B') (hG0 : G (x₀ + c' * I) = 0)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ∀ x ∈ Icc A' B', ∀ y ∈ Ioc 0 c₂,
+      ‖G (x + y * I)‖ ≤ K * gam2 A' B' c' c₂ α * y ^ (-(α - 1)) := by
+  intro x hx y hy
+  have hP : 0 ≤ y ^ (-(α - 1)) := Real.rpow_nonneg hy.1.le _
+  have hAB' : 0 ≤ B' - A' := by linarith [hx₀.1, hx₀.2]
+  have hE : 0 ≤ c' ^ (-α) * ((B' - A') + (c₂ - c')) * c₂ ^ (α - 1) :=
+    mul_nonneg (mul_nonneg (Real.rpow_nonneg hc'.1.le _) (by linarith))
+      (Real.rpow_nonneg (hc'.1.le.trans hcc) _)
+  have hgam : 0 ≤ gam A' B' c' α := by
+    unfold gam
+    exact add_nonneg (div_nonneg hAB' hc'.1.le) (div_nonneg zero_le_one (by linarith))
+  rcases le_or_lt y c' with hyc | hyc
+  · refine (step_bound_linear hG hgc hA hB hc' hα hK hx₀ hG0 hb x hx y ⟨hy.1, hyc⟩).trans ?_
+    unfold gam2
+    apply mul_le_mul_of_nonneg_right _ hP
+    apply mul_le_mul_of_nonneg_left _ hK
+    linarith
+  · have hu := norm_upper_le hG hgc hA hB hc' hc₂ hα hK hx₀ hG0 hb x hx y ⟨hyc.le, hy.2⟩
+    have hc₂0 : 0 < c₂ := lt_of_lt_of_le hc'.1 hcc
+    have hP1 : 1 ≤ c₂ ^ (α - 1) * y ^ (-(α - 1)) := by
+      have h1 : c₂ ^ (-(α - 1)) ≤ y ^ (-(α - 1)) := Real.rpow_le_rpow_of_nonpos hy.1 hy.2 (by linarith)
+      have h2 : c₂ ^ (α - 1) * c₂ ^ (-(α - 1)) = 1 := by
+        rw [Real.rpow_neg hc₂0.le, mul_inv_cancel₀ (Real.rpow_pos_of_pos hc₂0 _).ne']
+      calc (1 : ℝ) = c₂ ^ (α - 1) * c₂ ^ (-(α - 1)) := h2.symm
+        _ ≤ c₂ ^ (α - 1) * y ^ (-(α - 1)) := mul_le_mul_of_nonneg_left h1 (Real.rpow_nonneg hc₂0.le _)
+    have hQ : 0 ≤ K * c' ^ (-α) * ((B' - A') + (c₂ - c')) :=
+      mul_nonneg (mul_nonneg hK (Real.rpow_nonneg hc'.1.le _)) (by linarith)
+    calc ‖G (x + y * I)‖ ≤ K * c' ^ (-α) * ((B' - A') + (c₂ - c')) := hu
+      _ ≤ K * c' ^ (-α) * ((B' - A') + (c₂ - c')) * (c₂ ^ (α - 1) * y ^ (-(α - 1))) :=
+          le_mul_of_one_le_right hQ hP1
+      _ = K * (c' ^ (-α) * ((B' - A') + (c₂ - c')) * c₂ ^ (α - 1)) * y ^ (-(α - 1)) := by ring
+      _ ≤ K * gam2 A' B' c' c₂ α * y ^ (-(α - 1)) := by
+          unfold gam2
+          apply mul_le_mul_of_nonneg_right _ hP
+          apply mul_le_mul_of_nonneg_left _ hK
+          linarith
+
 end C4a3
 
 #print axioms C4a3.norm_top_le
 #print axioms C4a3.step_bound_explicit
 #print axioms C4a3.step_bound_linear
+#print axioms C4a3.norm_upper_le
+#print axioms C4a3.step_bound_strip
