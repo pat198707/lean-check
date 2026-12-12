@@ -1,5 +1,11 @@
 import Mathlib
-/-! # C4c part 2: iterated shift integrals turn m-th derivatives into m-th finite differences (camp 3, pure Mathlib)
+/-! # C4c part 3: moving finite differences from a compactly supported test onto a continuous function (camp 3, pure Mathlib)
+
+Section `C4c3` (after the unchanged C4c parts 1 and 2): for continuous `e` and continuous compactly supported `ρ`,
+`∫ e · Δ_h^m ρ = ∫ (Δ_{-h}^m e) · ρ` (`C4c3.integral_mul_iterate_fwdDiff`). With part 2 this turns the edge
+identity against `(I_h^m ρ)^(m)` into a statement about the m-th finite differences of `e`.
+
+Original part 2 header:
 
 The C4c part 1 building blocks are copied unchanged below (namespace `C4c1`), followed by section `C4c2`:
 * `C4c2.iteratedDeriv_iterShift`: for a smooth `φ`, the m-th derivative of the m-fold shift integral of `φ`
@@ -145,6 +151,53 @@ theorem iteratedDeriv_iterShift (h : ℝ) {φ : ℝ → ℝ} (hφ : ContDiff ℝ
 
 end C4c2
 
-#print axioms C4c2.iteratedDeriv_iterShift
-#print axioms C4c2.contDiff_iterShift
-#print axioms C4c2.iterShift_eq_zero_of_notMem
+
+namespace C4c3
+open C4c2
+
+lemma continuous_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hφ : Continuous φ) : Continuous (fwdDiff h φ) :=
+  (hφ.comp (continuous_add_right h)).sub hφ
+
+lemma continuous_iterate_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hφ : Continuous φ) (m : ℕ) :
+    Continuous ((fwdDiff h)^[m] φ) := by
+  induction m with
+  | zero => simpa using hφ
+  | succ k ih => rw [Function.iterate_succ_apply']; exact continuous_fwdDiff h ih
+
+lemma hasCompactSupport_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hs : HasCompactSupport φ) :
+    HasCompactSupport (fwdDiff h φ) :=
+  (hs.comp_homeomorph (Homeomorph.addRight h)).sub hs
+
+/-- **One summation by parts.** `∫ e · Δ_h ρ = ∫ (Δ_{-h} e) · ρ`. -/
+theorem integral_mul_fwdDiff {e ρ : ℝ → ℝ} (he : Continuous e) (hρ : Continuous ρ)
+    (hs : HasCompactSupport ρ) (h : ℝ) :
+    ∫ x, e x * fwdDiff h ρ x = ∫ x, fwdDiff (-h) e x * ρ x := by
+  have i1 : Integrable (fun x => e x * ρ (x + h)) :=
+    (he.mul (hρ.comp (continuous_add_right h))).integrable_of_hasCompactSupport
+      (HasCompactSupport.mul_left (hs.comp_homeomorph (Homeomorph.addRight h)))
+  have i2 : Integrable (fun x => e x * ρ x) :=
+    (he.mul hρ).integrable_of_hasCompactSupport (HasCompactSupport.mul_left hs)
+  have i3 : Integrable (fun x => e (x + -h) * ρ x) :=
+    ((he.comp (continuous_add_right (-h))).mul hρ).integrable_of_hasCompactSupport
+      (HasCompactSupport.mul_left hs)
+  have shift : ∫ x, e x * ρ (x + h) = ∫ x, e (x + -h) * ρ x := by
+    have := integral_add_right_eq_self (μ := (volume : Measure ℝ)) (fun y => e (y + -h) * ρ y) h
+    simpa [add_neg_cancel_right] using this
+  simp only [fwdDiff, mul_sub, sub_mul]
+  rw [integral_sub i1 i2, integral_sub i3 i2, shift]
+
+/-- **m summations by parts.** `∫ e · Δ_h^m ρ = ∫ (Δ_{-h}^m e) · ρ`. -/
+theorem integral_mul_iterate_fwdDiff {e ρ : ℝ → ℝ} (he : Continuous e) (hρ : Continuous ρ)
+    (hs : HasCompactSupport ρ) (h : ℝ) (m : ℕ) :
+    ∫ x, e x * (fwdDiff h)^[m] ρ x = ∫ x, (fwdDiff (-h))^[m] e x * ρ x := by
+  induction m generalizing ρ with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply, ih (continuous_fwdDiff h hρ) (hasCompactSupport_fwdDiff h hs),
+      integral_mul_fwdDiff (continuous_iterate_fwdDiff (-h) he k) hρ hs h,
+      Function.iterate_succ_apply']
+
+end C4c3
+
+#print axioms C4c3.integral_mul_fwdDiff
+#print axioms C4c3.integral_mul_iterate_fwdDiff
