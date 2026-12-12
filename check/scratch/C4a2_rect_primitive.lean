@@ -197,6 +197,7 @@ theorem clamp_eq {w : ℂ} (hw : w ∈ Icc A B ×ℂ Icc c d) : clamp A B c d w 
   · rw [clamp_re, min_eq_right hw.1.2, max_eq_right hw.1.1]
   · rw [clamp_im, min_eq_right hw.2.2, max_eq_right hw.2.1]
 
+omit [NormedSpace ℂ E] in
 /-- A function continuous on the closed rectangle becomes globally continuous after clamping. -/
 theorem continuous_comp_clamp {g : ℂ → E} (hAB : A ≤ B) (hcd : c ≤ d)
     (hg : ContinuousOn g (Icc A B ×ℂ Icc c d)) : Continuous (g ∘ clamp A B c d) :=
@@ -232,13 +233,15 @@ theorem continuousOn_wedgeIntegral_right {g : ℂ → E} (hAB : A ≤ B) (hcd : 
   (C4a.continuous_wedgeIntegral_right (continuous_comp_clamp hAB hcd hg) z).continuousOn.congr
     fun _ hw => wedgeIntegral_eq_clamp hz hw
 
+omit [MeasurableSpace X] in
 /-- The clamped integrand agrees with the original one on the closed rectangle. -/
 theorem iterPrim_clamp_zero_eqOn (f : X → ℂ → E) (z : ℂ) (a : X) :
     EqOn (C4a.iterPrim (fun a w => f a (clamp A B c d w)) z 0 a) (f a) (Icc A B ×ℂ Icc c d) :=
   fun w hw => by simp only [C4a.iterPrim, clamp_eq hw]
 
-/-- On the closed rectangle the clamped iterated primitive obeys the wedge recursion, and the wedge
-integral there can be computed with the unclamped previous step's values on `R`. -/
+omit [MeasurableSpace X] in
+/-- The clamped iterated primitive obeys the wedge recursion (by definition). Together with
+`wedgeIntegral_congr_rect`, for `z, w ∈ R` each step only depends on the previous one on `R`. -/
 theorem iterPrim_clamp_succ (f : X → ℂ → E) {z w : ℂ} (k : ℕ) (a : X) :
     C4a.iterPrim (fun a w => f a (clamp A B c d w)) z (k + 1) a w =
       wedgeIntegral z w (C4a.iterPrim (fun a w => f a (clamp A B c d w)) z k a) := rfl
