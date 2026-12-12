@@ -6,7 +6,8 @@ one base point `x₀ + c' i` on the top line, we get `‖G (x + y i)‖ ≤ K * 
 where `Γ` depends only on the geometry `(A', B', c', α)` and NOT on `g`. Applied for each parameter `a` with an
 edge constant `K a`, the bound for the primitive is `K a * Γ` with one common `Γ`: the uniformity in the
 parameter is inherited from the hypothesis. The basic lemmas (vertical FTC, rpow integral bound) are copied from
-the B3b+ file unchanged. -/
+the B3b+ file unchanged. The strip form `step_bound_strip` and the N-fold iteration `iterate_bound` (one
+common base point, shrinking rectangles, exponent dropping by one per step) keep the constant linear in `K`. -/
 open Complex Set MeasureTheory intervalIntegral
 
 namespace C4a3
@@ -255,10 +256,70 @@ theorem step_bound_strip {A B c A' B' c' c₂ α K x₀ : ℝ} {G g : ℂ → �
           apply mul_le_mul_of_nonneg_left _ hK
           linarith
 
+lemma gam2_nonneg {A' B' c' c₂ α : ℝ} (hAB : A' ≤ B') (hc' : 0 < c') (hcc : c' ≤ c₂) (hα : 1 < α) :
+    0 ≤ gam2 A' B' c' c₂ α := by
+  unfold gam2 gam
+  have h1 : 0 ≤ (B' - A') / c' := div_nonneg (by linarith) hc'.le
+  have h2 : 0 ≤ 1 / (α - 1) := div_nonneg zero_le_one (by linarith)
+  have h3 : 0 ≤ c' ^ (-α) * ((B' - A') + (c₂ - c')) * c₂ ^ (α - 1) :=
+    mul_nonneg (mul_nonneg (Real.rpow_nonneg hc'.le _) (by linarith))
+      (Real.rpow_nonneg (hc'.le.trans hcc) _)
+  linarith
+
+/-- **N-fold iteration with one base point.** `G (k+1)` is a primitive of `G k` on the rectangle
+`Ioo (A k) (B k) ×ℂ Ioo 0 (c k)` (rectangles shrink with `k`, all heights stay above `c'`), every `G (k+1)`
+vanishes at the common base point `x₀ + c' i`, and `‖G 0 z‖ ≤ K * (Im z)^(-α₀)` with `α₀ - k > 1` for `k < N`.
+Then for `k ≤ N`, `‖G k z‖ ≤ K * Π_{j<k} gam2_j * (Im z)^(-(α₀ - k))` on the `k`-th rectangle. The product
+depends only on the geometry, so the bound is linear in `K` (uniform in any parameter on which only `K` depends). -/
+theorem iterate_bound {N : ℕ} {A B c : ℕ → ℝ} {c' x₀ α₀ K : ℝ} {G : ℕ → ℂ → ℂ}
+    (hA : ∀ k, A k < A (k + 1)) (hB : ∀ k, B (k + 1) < B k) (hc : ∀ k, c (k + 1) < c k)
+    (hc'0 : 0 < c') (hc' : ∀ k, c' < c k) (hx₀ : ∀ k, x₀ ∈ Ioo (A k) (B k))
+    (hα : ∀ k < N, 1 < α₀ - k) (hK : 0 ≤ K)
+    (hG : ∀ k < N, ∀ z ∈ Ioo (A k) (B k) ×ℂ Ioo 0 (c k), HasDerivAt (G (k + 1)) (G k z) z)
+    (hG0c : ContinuousOn (G 0) (Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0)))
+    (hz : ∀ k, G (k + 1) (x₀ + c' * I) = 0)
+    (hb : ∀ z ∈ Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0), ‖G 0 z‖ ≤ K * z.im ^ (-α₀)) :
+    ∀ k ≤ N, ContinuousOn (G k) (Ioo (A k) (B k) ×ℂ Ioo 0 (c k)) ∧
+      ∀ z ∈ Ioo (A k) (B k) ×ℂ Ioo 0 (c k),
+        ‖G k z‖ ≤ K * (∏ j ∈ Finset.range k, gam2 (A (j + 1)) (B (j + 1)) c' (c (j + 1)) (α₀ - j))
+          * z.im ^ (-(α₀ - k)) := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    refine ⟨hG0c, ?_⟩
+    intro z hz
+    simpa using hb z hz
+  | succ k ih =>
+    intro hk
+    have hkN : k < N := Nat.lt_of_succ_le hk
+    obtain ⟨hcont, hbd⟩ := ih hkN.le
+    have hsub : Ioo (A (k + 1)) (B (k + 1)) ×ℂ Ioo 0 (c (k + 1)) ⊆ Ioo (A k) (B k) ×ℂ Ioo 0 (c k) := by
+      intro z hz
+      rw [mem_reProdIm] at hz ⊢
+      exact ⟨⟨(hA k).trans hz.1.1, hz.1.2.trans (hB k)⟩, ⟨hz.2.1, hz.2.2.trans (hc k)⟩⟩
+    refine ⟨?_, ?_⟩
+    · intro z hz
+      exact (hG k hkN z (hsub hz)).continuousAt.continuousWithinAt
+    · have hP : 0 ≤ ∏ j ∈ Finset.range k, gam2 (A (j + 1)) (B (j + 1)) c' (c (j + 1)) (α₀ - j) := by
+        apply Finset.prod_nonneg
+        intro j hj
+        have hjN : j < N := (Finset.mem_range.mp hj).trans hkN
+        exact gam2_nonneg ((hx₀ (j + 1)).1.le.trans (hx₀ (j + 1)).2.le) hc'0 (hc' (j + 1)).le (hα j hjN)
+      have hst := step_bound_strip (G := G (k + 1)) (g := G k) (hG k hkN) hcont (hA k) (hB k)
+        ⟨hc'0, hc' k⟩ (hc' (k + 1)).le (hc k) (hα k hkN) (mul_nonneg hK hP)
+        ⟨(hx₀ (k + 1)).1.le, (hx₀ (k + 1)).2.le⟩ (hz k) hbd
+      intro z hz
+      rw [mem_reProdIm] at hz
+      have h := hst z.re ⟨hz.1.1.le, hz.1.2.le⟩ z.im ⟨hz.2.1, hz.2.2.le⟩
+      rw [re_add_im] at h
+      rw [Finset.prod_range_succ]
+      have he : -(α₀ - ((k + 1 : ℕ) : ℝ)) = -(α₀ - (k : ℝ) - 1) := by push_cast; ring
+      rw [he]
+      refine h.trans (le_of_eq ?_)
+      ring
+
 end C4a3
 
-#print axioms C4a3.norm_top_le
-#print axioms C4a3.step_bound_explicit
-#print axioms C4a3.step_bound_linear
-#print axioms C4a3.norm_upper_le
 #print axioms C4a3.step_bound_strip
+#print axioms C4a3.iterate_bound
