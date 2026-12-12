@@ -261,6 +261,7 @@ theorem iterPrim_clamp_measurable_continuous {f : X → ℂ → E} (hAB : A ≤ 
   exact C4a.iterPrim_measurable_continuous hf'
     (fun a => continuous_comp_clamp hAB hcd (hc a)) z k
 
+omit [MeasurableSpace X] in
 /-- **Iterated primitive on the open rectangle.** If `f a` is holomorphic on the open rectangle
 `U = (A, B) ×ℂ (c, d)` and the base point lies in `U`, then on `U` every step of the clamped
 iterated wedge primitive is holomorphic and is the complex derivative of the next step. -/
