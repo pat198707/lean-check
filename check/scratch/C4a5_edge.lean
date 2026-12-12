@@ -866,7 +866,7 @@ theorem step_bound {A B c A' B' c' α K : ℝ} {G g : ℂ → ℂ}
         gcongr; exact le_mul_of_one_le_right hC'0 hP1
     _ = (C' * c' ^ (α - 1) + K / (α - 1)) * P := by ring
 
-/-! ### Part 2 (Session 53): edge continuity for α < 1. -/
+/-! ### Part 2: edge continuity for α < 1. -/
 
 lemma rect_open {A B c : ℝ} : IsOpen (Ioo A B ×ℂ Ioo 0 c) := isOpen_Ioo.reProdIm isOpen_Ioo
 
