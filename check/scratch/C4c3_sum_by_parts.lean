@@ -155,41 +155,41 @@ end C4c2
 namespace C4c3
 open C4c2
 
-lemma continuous_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hφ : Continuous φ) : Continuous (fwdDiff h φ) :=
-  (hφ.comp (continuous_add_right h)).sub hφ
+lemma continuous_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hφ : Continuous φ) : Continuous (C4c2.fwdDiff h φ) :=
+  (hφ.comp (continuous_add_const h)).sub hφ
 
 lemma continuous_iterate_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hφ : Continuous φ) (m : ℕ) :
-    Continuous ((fwdDiff h)^[m] φ) := by
+    Continuous ((C4c2.fwdDiff h)^[m] φ) := by
   induction m with
   | zero => simpa using hφ
   | succ k ih => rw [Function.iterate_succ_apply']; exact continuous_fwdDiff h ih
 
 lemma hasCompactSupport_fwdDiff (h : ℝ) {φ : ℝ → ℝ} (hs : HasCompactSupport φ) :
-    HasCompactSupport (fwdDiff h φ) :=
+    HasCompactSupport (C4c2.fwdDiff h φ) :=
   (hs.comp_homeomorph (Homeomorph.addRight h)).sub hs
 
 /-- **One summation by parts.** `∫ e · Δ_h ρ = ∫ (Δ_{-h} e) · ρ`. -/
 theorem integral_mul_fwdDiff {e ρ : ℝ → ℝ} (he : Continuous e) (hρ : Continuous ρ)
     (hs : HasCompactSupport ρ) (h : ℝ) :
-    ∫ x, e x * fwdDiff h ρ x = ∫ x, fwdDiff (-h) e x * ρ x := by
+    ∫ x, e x * C4c2.fwdDiff h ρ x = ∫ x, C4c2.fwdDiff (-h) e x * ρ x := by
   have i1 : Integrable (fun x => e x * ρ (x + h)) :=
-    (he.mul (hρ.comp (continuous_add_right h))).integrable_of_hasCompactSupport
+    (he.mul (hρ.comp (continuous_add_const h))).integrable_of_hasCompactSupport
       (HasCompactSupport.mul_left (hs.comp_homeomorph (Homeomorph.addRight h)))
   have i2 : Integrable (fun x => e x * ρ x) :=
     (he.mul hρ).integrable_of_hasCompactSupport (HasCompactSupport.mul_left hs)
   have i3 : Integrable (fun x => e (x + -h) * ρ x) :=
-    ((he.comp (continuous_add_right (-h))).mul hρ).integrable_of_hasCompactSupport
+    ((he.comp (continuous_add_const (-h))).mul hρ).integrable_of_hasCompactSupport
       (HasCompactSupport.mul_left hs)
   have shift : ∫ x, e x * ρ (x + h) = ∫ x, e (x + -h) * ρ x := by
     have := integral_add_right_eq_self (μ := (volume : Measure ℝ)) (fun y => e (y + -h) * ρ y) h
     simpa [add_neg_cancel_right] using this
-  simp only [fwdDiff, mul_sub, sub_mul]
+  simp only [C4c2.fwdDiff, mul_sub, sub_mul]
   rw [integral_sub i1 i2, integral_sub i3 i2, shift]
 
 /-- **m summations by parts.** `∫ e · Δ_h^m ρ = ∫ (Δ_{-h}^m e) · ρ`. -/
 theorem integral_mul_iterate_fwdDiff {e ρ : ℝ → ℝ} (he : Continuous e) (hρ : Continuous ρ)
     (hs : HasCompactSupport ρ) (h : ℝ) (m : ℕ) :
-    ∫ x, e x * (fwdDiff h)^[m] ρ x = ∫ x, (fwdDiff (-h))^[m] e x * ρ x := by
+    ∫ x, e x * (C4c2.fwdDiff h)^[m] ρ x = ∫ x, (C4c2.fwdDiff (-h))^[m] e x * ρ x := by
   induction m generalizing ρ with
   | zero => simp
   | succ k ih =>
