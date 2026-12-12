@@ -46,8 +46,52 @@ theorem measurable_wedgeIntegral_param {f : X → ℂ → ℂ}
     Measurable fun a => wedgeIntegral z w (f a) :=
   (stronglyMeasurable_wedgeIntegral_param hf.stronglyMeasurable z w).measurable
 
+/-- For a globally continuous integrand the wedge integral is continuous in its end point. -/
+theorem continuous_wedgeIntegral_right {g : ℂ → E} (hg : Continuous g) (z : ℂ) :
+    Continuous fun w => wedgeIntegral z w g := by
+  unfold wedgeIntegral
+  have h1 : Continuous fun w : ℂ => ∫ x in z.re..w.re, g (x + z.im * I) :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+      (f := fun (_ : ℂ) (x : ℝ) => g (x + z.im * I)) (by fun_prop) continuous_re
+  have h2 : Continuous fun w : ℂ => ∫ y in z.im..w.im, g (w.re + y * I) :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous
+      (f := fun (w : ℂ) (y : ℝ) => g (w.re + y * I)) (by fun_prop) continuous_im
+  exact h1.add (h2.const_smul I)
+
+/-- **Joint measurability** (Carathéodory): if `f a` is continuous for every `a` and `f` is jointly
+strongly measurable, then `(a, w) ↦ wedgeIntegral z w (f a)` is jointly strongly measurable. -/
+theorem stronglyMeasurable_wedgeIntegral_joint {f : X → ℂ → E}
+    (hf : StronglyMeasurable (uncurry f)) (hc : ∀ a, Continuous (f a)) (z : ℂ) :
+    StronglyMeasurable (uncurry fun a w => wedgeIntegral z w (f a)) := by
+  have h : StronglyMeasurable (uncurry fun (w : ℂ) (a : X) => wedgeIntegral z w (f a)) :=
+    stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable
+      (fun a => continuous_wedgeIntegral_right (hc a) z)
+      (fun w => stronglyMeasurable_wedgeIntegral_param hf z w)
+  exact h.comp_measurable measurable_swap
+
+/-- The explicit iterated wedge primitive with base point `z`: `P 0 = f`,
+`P (k+1) a w = wedgeIntegral z w (P k a)`. Unlike a chosen primitive it is a definite formula. -/
+noncomputable def iterPrim (f : X → ℂ → E) (z : ℂ) : ℕ → X → ℂ → E
+  | 0 => f
+  | k + 1 => fun a w => wedgeIntegral z w (iterPrim f z k a)
+
+/-- Every explicit iterated primitive is jointly strongly measurable in `(a, w)` and continuous
+in `w`, provided `f` is jointly strongly measurable and continuous in the point. -/
+theorem iterPrim_measurable_continuous {f : X → ℂ → E}
+    (hf : StronglyMeasurable (uncurry f)) (hc : ∀ a, Continuous (f a)) (z : ℂ) :
+    ∀ k, StronglyMeasurable (uncurry (iterPrim f z k)) ∧ ∀ a, Continuous (iterPrim f z k a) := by
+  intro k
+  induction k with
+  | zero => exact ⟨hf, hc⟩
+  | succ k ih =>
+    exact ⟨stronglyMeasurable_wedgeIntegral_joint ih.1 ih.2 z,
+      fun a => continuous_wedgeIntegral_right (ih.2 a) z⟩
+
 end C4a
 
 #print axioms C4a.stronglyMeasurable_intervalIntegral_param
 #print axioms C4a.stronglyMeasurable_wedgeIntegral_param
 #print axioms C4a.measurable_wedgeIntegral_param
+#print axioms C4a.continuous_wedgeIntegral_right
+#print axioms C4a.stronglyMeasurable_wedgeIntegral_joint
+#print axioms C4a.iterPrim_measurable_continuous
