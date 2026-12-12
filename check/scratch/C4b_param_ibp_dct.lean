@@ -222,8 +222,51 @@ theorem tendsto_param_line_integral {X : Type*} [MeasurableSpace X] {μ : Measur
   · exact Eventually.of_forall fun p =>
       (B4.tendsto_line_integral hab hc (hF p) hχ).const_mul (ψ p)
 
+/-- **IBP followed by the edge limit, under a parameter integral.** If `G p (k+1)` is a primitive of
+`G p k` on every line of height `y ∈ (0, c)`, and `E p` is a function that is continuous up to the edge and agrees with
+`G p m` above it (e.g. the edge extension of the iterated primitive), then the weighted pairings of `G p 0`
+with `φ` converge, as `y → 0+`, to `(-1)^m` times the weighted pairing of the edge values of `E p` with `φ^(m)`. -/
+theorem tendsto_param_ibp {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {a b c : ℝ} (hab : a ≤ b) (hc : 0 < c) {G : X → ℕ → ℂ → ℂ} {E : X → ℂ → ℂ}
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hsupp : tsupport φ ⊆ Ioo a b) (m : ℕ)
+    (hG : ∀ y ∈ Ioo 0 c, ∀ p k, ∀ x ∈ uIcc a b,
+      HasDerivAt (G p (k + 1)) (G p k (x + y * I)) (x + y * I))
+    (hc0 : ∀ y ∈ Ioo 0 c, ∀ p, ContinuousOn (fun x : ℝ => G p 0 (x + y * I)) (uIcc a b))
+    (hE : ∀ p, ∀ y ∈ Ioo 0 c, ∀ x : ℝ, E p (x + y * I) = G p m (x + y * I))
+    (hF : ∀ p, ContinuousOn (E p) (Icc a b ×ℂ Icc 0 c))
+    {Cχ : ℝ} (hCχ : ∀ x, ‖((iteratedDeriv m φ x : ℝ) : ℂ)‖ ≤ Cχ) {M : X → ℝ}
+    (hM : ∀ p, ∀ w ∈ Icc a b ×ℂ Icc 0 c, ‖E p w‖ ≤ M p) {ψ : X → ℂ}
+    (hint : Integrable (fun p => ‖ψ p‖ * M p) μ)
+    (hmeas : ∀ y ∈ Ioo 0 c, AEStronglyMeasurable
+      (fun p => ψ p * ∫ x in a..b, E p (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ)) μ) :
+    Tendsto (fun y : ℝ => ∫ p, ψ p * (∫ x : ℝ, G p 0 (x + y * I) * (φ x : ℂ)) ∂μ) (𝓝[>] 0)
+      (𝓝 ((-1) ^ m * ∫ p, ψ p *
+        (∫ x in a..b, E p (x + (0:ℝ) * I) * ((iteratedDeriv m φ x : ℝ) : ℂ)) ∂μ)) := by
+  have hχ : Continuous (fun x => ((iteratedDeriv m φ x : ℝ) : ℂ)) :=
+    continuous_ofReal.comp (B4.contDiff_iteratedDeriv hφ m).continuous
+  have hlim := (tendsto_param_line_integral hab hc hF hχ hCχ hM hint hmeas).const_mul ((-1) ^ m)
+  refine hlim.congr' ?_
+  filter_upwards [Ioo_mem_nhdsGT hc] with y hy
+  rw [param_ibp μ hab (hG y hy) (hc0 y hy) hφ hsupp ψ m]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun p => ?_)
+  beta_reduce
+  have e1 : ∫ x : ℝ, G p m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) =
+      ∫ x in a..b, G p m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) := by
+    rw [intervalIntegral.integral_of_le hab, setIntegral_eq_integral_of_forall_compl_eq_zero]
+    intro x hx
+    rw [B4.iteratedDeriv_eq_zero_of_notMem (fun h => hx (Ioo_subset_Ioc_self (hsupp h))) m,
+      ofReal_zero, mul_zero]
+  have e2 : ∫ x in a..b, E p (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) =
+      ∫ x in a..b, G p m (x + y * I) * ((iteratedDeriv m φ x : ℝ) : ℂ) := by
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    beta_reduce
+    rw [hE p y hy x]
+  rw [e2, e1]
+
 end C4b
 end PartC4b
 
 #print axioms C4b.param_ibp
 #print axioms C4b.tendsto_param_line_integral
+#print axioms C4b.tendsto_param_ibp
