@@ -71,8 +71,6 @@ lemma mo234254_deg_lin : (X 0 + X 1 - 1 : MvPolynomial (Fin 9) ℂ).totalDegree 
     have e1 := congrArg (eval (0 : Fin 9 → ℂ)) h0
     have e2 := congrArg (eval mo234254p) h0
     simp [mo234254p] at e1 e2
-    rw [← e1] at e2
-    norm_num at e2
 
 open MvPolynomial in
 lemma mo234254_deg (e : Equation) : (mo234254F e).totalDegree = degree e := by
