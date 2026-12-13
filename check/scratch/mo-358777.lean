@@ -189,10 +189,14 @@ lemma loc_const (r : Rr) :
 instance isLoc2 : IsLocalization.Away (2 : ℤ) (Localization.Away (2 : Rr)) where
   map_units := by
     rintro ⟨_, k, rfl⟩
-    have hu : IsUnit (algebraMap Rr (Localization.Away (2 : Rr)) 2) :=
-      IsLocalization.Away.algebraMap_isUnit 2
-    have hu' : IsUnit (2 : Localization.Away (2 : Rr)) := by simpa using hu
-    simpa using hu'.pow k
+    have e : algebraMap ℤ (Localization.Away (2 : Rr)) =
+        (algebraMap Rr (Localization.Away (2 : Rr))).comp (algebraMap ℤ Rr) := RingHom.ext_int _ _
+    have e2 : algebraMap ℤ Rr (2 ^ k) = (2 : Rr) ^ k := by
+      rw [algebraMap_int_eq, eq_intCast, Int.cast_pow, Int.cast_ofNat]
+    change IsUnit (algebraMap ℤ (Localization.Away (2 : Rr)) (2 ^ k))
+    rw [e, RingHom.comp_apply, e2]
+    exact IsLocalization.map_units (Localization.Away (2 : Rr))
+      (⟨(2 : Rr) ^ k, k, rfl⟩ : Submonoid.powers (2 : Rr))
   surj z := by
     obtain ⟨⟨r, ⟨_, k, rfl⟩⟩, hr⟩ := IsLocalization.surj (Submonoid.powers (2 : Rr)) z
     obtain ⟨n, hn⟩ := loc_const r
