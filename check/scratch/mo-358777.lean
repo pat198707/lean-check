@@ -192,7 +192,10 @@ instance isLoc2 : IsLocalization.Away (2 : ℤ) (Localization.Away (2 : Rr)) whe
     have e : algebraMap ℤ (Localization.Away (2 : Rr)) =
         (algebraMap Rr (Localization.Away (2 : Rr))).comp (algebraMap ℤ Rr) := RingHom.ext_int _ _
     have e2 : algebraMap ℤ Rr (2 ^ k) = (2 : Rr) ^ k := by
-      rw [algebraMap_int_eq, eq_intCast, Int.cast_pow, Int.cast_ofNat]
+      first
+      | rw [eq_intCast (algebraMap ℤ Rr), Int.cast_pow, Int.cast_ofNat]
+      | (rw [eq_intCast (algebraMap ℤ Rr)]; push_cast; rfl)
+      | simp [eq_intCast]
     change IsUnit (algebraMap ℤ (Localization.Away (2 : Rr)) (2 ^ k))
     rw [e, RingHom.comp_apply, e2]
     exact IsLocalization.map_units (Localization.Away (2 : Rr))
