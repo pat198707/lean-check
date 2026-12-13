@@ -1,3 +1,4 @@
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Topology.Algebra.MvPolynomial
