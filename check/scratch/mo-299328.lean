@@ -134,7 +134,7 @@ theorem main :
     have h0 : ((0 : UnitCircle), (0 : UnitCircle)) ∈ horizontalSlice 0 := rfl
     rw [h] at h0
     change (0 : UnitCircle) = ((1 / 2 : ℝ) : UnitCircle) at h0
-    obtain ⟨m, hm⟩ := AddCircle.coe_eq_zero_iff.1 h0.symm
+    obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff (1 : ℝ)).1 h0.symm
     rw [zsmul_eq_mul, mul_one] at hm
     have h2 : ((2 * m : ℤ) : ℝ) = ((1 : ℤ) : ℝ) := by push_cast; linarith
     have h3 : 2 * m = 1 := by exact_mod_cast h2
