@@ -80,8 +80,11 @@ theorem ode_exp_aux (h : ℝ → ℝ) (hd : ∀ s, HasDerivAt h (h s) s) (t : �
     h t = Real.exp t * h 0 := by
   have hg : ∀ s, HasDerivAt (fun s => Real.exp (-s) * h s) 0 s := by
     intro s
-    have h1 := (hasDerivAt_neg s).exp
-    convert h1.mul (hd s) using 1
+    have h1 : HasDerivAt (fun s => Real.exp (-s)) (-Real.exp (-s)) s := by
+      have := ((hasDerivAt_id s).neg).exp
+      simpa using this
+    have h2 := h1.mul (hd s)
+    convert h2 using 1
     ring
   have hc := is_const_of_deriv_eq_zero (fun s => (hg s).differentiableAt)
     (fun s => (hg s).deriv) t 0
@@ -93,14 +96,13 @@ theorem char_aux (U : ℝ × ℝ → ℝ) (hU : Differentiable ℝ U) (c s : ℝ
     HasDerivAt (fun s => U (s, c + s)) (fderiv ℝ U (s, c + s) (1, 1)) s := by
   have hγ : HasDerivAt (fun s : ℝ => (s, c + s)) ((1 : ℝ), (1 : ℝ)) s :=
     (hasDerivAt_id s).prodMk ((hasDerivAt_id s).const_add c)
-  exact (hU (s, c + s)).hasFDerivAt.comp_hasDerivAt hγ
+  exact (hU (s, c + s)).hasFDerivAt.comp_hasDerivAt s hγ
 
 theorem main_proof : type_of% @main := by
   have hR : HasDerivAt reaction 1 1 := by
     show HasDerivAt (fun u => u * Real.log u) 1 1
-    have := (hasDerivAt_id (1:ℝ)).mul (Real.hasDerivAt_log one_ne_zero)
-    convert this using 1
-    simp
+    have := (hasDerivAt_id' (1:ℝ)).mul (Real.hasDerivAt_log one_ne_zero)
+    exact this.congr_deriv (by simp)
   refine ⟨?_, ?_, hR, ?_, ?_, ?_, ?_⟩
   · simp only [reaction, Real.log_one, mul_zero, add_zero]
     exact mul_ne_zero two_ne_zero (Real.log_pos one_lt_two).ne'
@@ -180,8 +182,10 @@ theorem main_proof : type_of% @main := by
         simp [tangentEvolution]
   · intro v t x
     have h2 := (((hasDerivAt_id (0:ℝ)).mul_const (v (x - t))).const_mul (Real.exp t)).exp
-    convert h2.congr_of_eventuallyEq (Filter.Eventually.of_forall fun ε => by
-      simp [evolution, Real.log_exp]) using 1
+    have h3 : HasDerivAt (fun ε => evolution (fun y => Real.exp (ε * v y)) t x) _ 0 :=
+      h2.congr_of_eventuallyEq (Filter.Eventually.of_forall fun ε => by
+        simp [evolution, Real.log_exp])
+    convert h3 using 1
     simp [tangentEvolution]
   · intro v hv hb hne
     have hsup : ∀ t, supNorm (tangentEvolution v t) = Real.exp t * supNorm v := by
@@ -196,7 +200,7 @@ theorem main_proof : type_of% @main := by
     have hS : 0 < supNorm v := by
       obtain ⟨x, hx⟩ : ∃ x, v x ≠ 0 := by
         by_contra h
-        push_neg at h
+        push Not at h
         exact hne (funext h)
       exact lt_of_lt_of_le (abs_pos.mpr hx) (le_csSup hb ⟨x, rfl⟩)
     refine ⟨hsup, ⟨fun t => ⟨?_, ?_⟩, ?_⟩⟩
