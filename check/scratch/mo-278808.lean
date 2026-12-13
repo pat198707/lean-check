@@ -1,3 +1,4 @@
+import Mathlib.Tactic
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -83,6 +84,7 @@ lemma mo278808_factor_ne (b : P) (hb : b ≠ 0) : (1 : AddMonoidAlgebra ℤ P) -
   simp [mon, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
     hb] at h1
 
+open Classical in
 lemma mo278808_coeff_sum {κ : Type*} (s : Finset κ) (v : κ → P) (μ : P) :
     (∑ x ∈ s, mon (v x)).coeff μ = ∑ x ∈ s, (if v x = μ then (1 : ℤ) else 0) := by
   simp [mon, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
@@ -113,23 +115,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_278808.main := by
   intro P ι _ _ _ α ρ hα
   classical
   refine ⟨?_, fun m => ?_⟩
-  · let χ : AddMonoidAlgebra ℤ P := mon ρ * ∏ i, (1 + mon (-α i))
-    have hχ : alternant α ρ 1 * χ = alternant α ρ 2 := by
-      have hf : ∀ i, (1 - mon (1 • -α i)) * (1 + mon (-α i)) = 1 - mon (2 • -α i) := by
-        intro i
-        rw [one_nsmul, two_nsmul, ← mo278808_mon_mul]
-        ring
+  · have hf : ∀ i, (1 - mon (1 • -α i)) * (1 + mon (-α i)) = 1 - mon (2 • -α i) := by
+      intro i
+      rw [one_nsmul, two_nsmul, ← mo278808_mon_mul]
+      ring
+    have hχ : alternant α ρ 1 * (mon ρ * ∏ i, (1 + mon (-α i))) = alternant α ρ 2 := by
       unfold alternant
-      calc mon (1 • ρ) * ∏ i, (1 - mon (1 • -α i)) * χ
-          = (mon (1 • ρ) * mon ρ) * ∏ i, ((1 - mon (1 • -α i)) * (1 + mon (-α i))) := by
-            rw [Finset.prod_mul_distrib]
+      calc (mon (1 • ρ) * ∏ i, (1 - mon (1 • -α i))) * (mon ρ * ∏ i, (1 + mon (-α i)))
+          = (mon (1 • ρ) * mon ρ) * ((∏ i, (1 - mon (1 • -α i))) * ∏ i, (1 + mon (-α i))) := by
             ring
+        _ = (mon (1 • ρ) * mon ρ) * ∏ i, ((1 - mon (1 • -α i)) * (1 + mon (-α i))) := by
+            rw [Finset.prod_mul_distrib]
         _ = mon (2 • ρ) * ∏ i, (1 - mon (2 • -α i)) := by
             rw [mo278808_mon_mul, one_nsmul, ← two_nsmul]
             simp only [hf]
-    refine ⟨χ, mo278808_uniq α ρ hα 2 χ hχ, fun μ => ?_⟩
-    have hexp : χ = ∑ t ∈ (Finset.univ : Finset ι).powerset, mon (ρ + ∑ i ∈ t, -α i) := by
-      simp only [χ, Finset.prod_one_add, Finset.mul_sum]
+    refine ⟨_, mo278808_uniq α ρ hα 2 _ hχ, fun μ => ?_⟩
+    have hexp : mon ρ * ∏ i, (1 + mon (-α i))
+        = ∑ t ∈ (Finset.univ : Finset ι).powerset, mon (ρ + ∑ i ∈ t, -α i) := by
+      rw [Finset.prod_one_add, Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ => ?_
       simp [mon, AddMonoidAlgebra.single_mul_single]
     rw [hexp, mo278808_coeff_sum, subsetCount, Finset.card_filter]
@@ -138,11 +141,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_278808.main := by
     have hiff : (ρ + ∑ i ∈ S, -α i = μ) ↔ (∑ i ∈ S, α i = ρ - μ) := by
       rw [Finset.sum_neg_distrib]
       constructor
-      · intro h; rw [← h]; abel
-      · intro h; rw [h]; abel
-    simp only [hiff]
+      · intro h
+        rw [← h]
+        abel
+      · intro h
+        rw [h]
+        abel
+    rcases em (ρ + ∑ i ∈ S, -α i = μ) with h1 | h1
+    · rw [if_pos h1, if_pos (hiff.1 h1)]
+    · rw [if_neg h1, if_neg (mt hiff.2 h1)]
   · let S : ι → AddMonoidAlgebra ℤ P := fun i => ∑ k : Fin (m + 1), mon ((k : ℕ) • -α i)
-    let χ : AddMonoidAlgebra ℤ P := mon (m • ρ) * ∏ i, S i
     have hS : ∀ i, S i = ∑ k ∈ Finset.range (m + 1), mon (-α i) ^ k := by
       intro i
       simp only [S, mo278808_mon_pow]
@@ -150,18 +158,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_278808.main := by
     have hf : ∀ i, (1 - mon (1 • -α i)) * S i = 1 - mon ((m + 1) • -α i) := by
       intro i
       rw [hS, one_nsmul, mul_comm, geom_sum_mul_neg, mo278808_mon_pow]
-    have hχ : alternant α ρ 1 * χ = alternant α ρ (m + 1) := by
+    have hχ : alternant α ρ 1 * (mon (m • ρ) * ∏ i, S i) = alternant α ρ (m + 1) := by
       unfold alternant
-      calc mon (1 • ρ) * ∏ i, (1 - mon (1 • -α i)) * χ
-          = (mon (1 • ρ) * mon (m • ρ)) * ∏ i, ((1 - mon (1 • -α i)) * S i) := by
-            rw [Finset.prod_mul_distrib]
+      calc (mon (1 • ρ) * ∏ i, (1 - mon (1 • -α i))) * (mon (m • ρ) * ∏ i, S i)
+          = (mon (1 • ρ) * mon (m • ρ)) * ((∏ i, (1 - mon (1 • -α i))) * ∏ i, S i) := by
             ring
+        _ = (mon (1 • ρ) * mon (m • ρ)) * ∏ i, ((1 - mon (1 • -α i)) * S i) := by
+            rw [Finset.prod_mul_distrib]
         _ = mon ((m + 1) • ρ) * ∏ i, (1 - mon ((m + 1) • -α i)) := by
             rw [mo278808_mon_mul, add_nsmul, one_nsmul, one_nsmul, add_comm]
             simp only [hf]
-    refine ⟨χ, mo278808_uniq α ρ hα (m + 1) χ hχ, fun μ => ?_⟩
-    have hexp : χ = ∑ c : ι → Fin (m + 1), mon (m • ρ + ∑ i, ((c i : ℕ) • -α i)) := by
-      simp only [χ, S, Finset.prod_univ_sum, Fintype.piFinset_univ, Finset.mul_sum]
+    refine ⟨_, mo278808_uniq α ρ hα (m + 1) _ hχ, fun μ => ?_⟩
+    have hexp : mon (m • ρ) * ∏ i, S i
+        = ∑ c : ι → Fin (m + 1), mon (m • ρ + ∑ i, ((c i : ℕ) • -α i)) := by
+      simp only [S, Finset.prod_univ_sum, Fintype.piFinset_univ, Finset.mul_sum]
       refine Finset.sum_congr rfl fun c _ => ?_
       simp [mon, AddMonoidAlgebra.single_mul_single]
     rw [hexp, mo278808_coeff_sum, choiceCount, Finset.card_filter]
@@ -170,8 +180,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_278808.main := by
     have hiff : (m • ρ + ∑ i, ((c i : ℕ) • -α i) = μ) ↔ (∑ i, (c i).val • α i = m • ρ - μ) := by
       simp only [smul_neg, Finset.sum_neg_distrib]
       constructor
-      · intro h; rw [← h]; abel
-      · intro h; rw [h]; abel
-    simp only [hiff]
+      · intro h
+        rw [← h]
+        abel
+      · intro h
+        rw [h]
+        abel
+    rcases em (m • ρ + ∑ i, ((c i : ℕ) • -α i) = μ) with h1 | h1
+    · rw [if_pos h1, if_pos (hiff.1 h1)]
+    · rw [if_neg h1, if_neg (mt hiff.2 h1)]
 
 #print axioms OMA.solution
