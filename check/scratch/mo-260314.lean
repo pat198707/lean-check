@@ -81,7 +81,7 @@ open OMA.S_mo_260314 Matrix MvPolynomial
 
 lemma mo260314_cancel {n : ℕ} {A S T : Mat n} (hA : IsUnit A)
     (h : Aᵀ * S * A = Aᵀ * T * A) : S = T := by
-  have hAt : IsUnit Aᵀ := Matrix.isUnit_transpose.2 hA
+  have hAt : IsUnit Aᵀ := (Matrix.isUnit_transpose A).2 hA
   exact hAt.mul_left_cancel (hA.mul_right_cancel h)
 
 lemma mo260314_gram_act {n : ℕ} (g : (Mat n)ˣ) (x : Mat n × Mat n) :
@@ -119,8 +119,11 @@ lemma mo260314_key {n : ℕ} (f : Mat n × Mat n → ℂ) (hreg : RegularPair f)
     f x = f (1, gram x) := by
   have hunit : ∀ y : Mat n × Mat n, IsUnit y.1 → f y = f (1, gram y) := by
     intro y hy
-    rw [← hinv hy.unit⁻¹ y, mo260314_unit_form]
-    simp [act]
+    have h1 : (act hy.unit⁻¹ y).1 = 1 := by
+      show (↑hy.unit⁻¹ : Mat n) * y.1 = 1
+      have h := hy.unit.inv_mul
+      rwa [hy.unit_spec] at h
+    rw [← hinv hy.unit⁻¹ y, mo260314_unit_form _ _ h1]
   obtain ⟨p, hp⟩ := hreg
   have hfc : Continuous f := by
     have : f = (fun y => aeval y p) ∘ (fun x : Mat n × Mat n => pairEntry x) := funext hp
@@ -132,7 +135,7 @@ lemma mo260314_key {n : ℕ} (f : Mat n × Mat n → ℂ) (hreg : RegularPair f)
   have hφ : Continuous φ :=
     (hfc.comp hpath).sub (hfc.comp (continuous_const.prodMk (mo260314_gram_cont.comp hpath)))
   have hroots : {t : ℂ | (charpoly (-x.1)).IsRoot t}.Finite :=
-    Polynomial.finite_setOfPred_isRoot (charpoly_monic _).ne_zero
+    Polynomial.finite_setOfPred_isRoot (Matrix.charpoly_monic _).ne_zero
   have hdense : Dense {t : ℂ | (charpoly (-x.1)).IsRoot t}ᶜ :=
     Set.Countable.dense_compl ℂ hroots.countable
   have hzero : Set.EqOn φ (fun _ => 0) {t : ℂ | (charpoly (-x.1)).IsRoot t}ᶜ := by
@@ -159,11 +162,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_260314.main := by
   · intro x
     simp [act]
   · intro g h x
-    simp [act, mul_inv_rev, Units.val_mul, transpose_mul, Matrix.mul_assoc]
+    simp [act, _root_.mul_inv_rev, Units.val_mul, transpose_mul, Matrix.mul_assoc]
   · intro g x y
     simp [act, Matrix.mul_add, Matrix.add_mul]
   · intro g z x
-    simp [act, Matrix.mul_smul, Matrix.smul_mul]
+    simp [act]
   · intro B
     simp [gram]
   · intro f
@@ -172,9 +175,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_260314.main := by
       refine ⟨fun B => f (1, B), ⟨?_, fun x => mo260314_key f hreg hinv x⟩, ?_⟩
       · obtain ⟨p, hp⟩ := hreg
         refine ⟨bind₁ (Sum.elim (fun i => C (entry (1 : Mat n) i)) X) p, fun B => ?_⟩
+        show f (1, B) = _
         rw [hp, aeval_bind₁]
-        congr 1
-        funext i
+        refine congrArg (fun v => aeval v p) (funext fun i => ?_)
         cases i <;> simp [pairEntry]
       · rintro F' ⟨-, hF'⟩
         funext B
@@ -183,8 +186,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_260314.main := by
       refine ⟨⟨bind₁ (fun ij : Fin n × Fin n => ∑ l : Fin n, ∑ k : Fin n,
           X (Sum.inl (k, ij.1)) * X (Sum.inr (k, l)) * X (Sum.inl (l, ij.2))) q, fun x => ?_⟩, ?_⟩
       · rw [hF, hq, aeval_bind₁]
-        congr 1
-        funext ij
+        refine congrArg (fun v => aeval v q) (funext fun ij => ?_)
         simp [gram, entry, pairEntry, Matrix.mul_apply, Finset.sum_mul, Matrix.transpose_apply]
       · intro g x
         rw [hF, hF, mo260314_gram_act]
