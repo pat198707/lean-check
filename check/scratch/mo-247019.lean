@@ -133,8 +133,10 @@ lemma mo247019_mem {n : ℕ} (m : ℕ) (G : Finset (Point n)) (hG : LeadCover m 
   obtain ⟨hy, hdi⟩ := hdiv
   simp only [mo247019P] at hy hdi
   have hy0 : g.y = 0 := by omega
+  simp only [SameFiber, hy0, mul_zero, add_zero] at hgh
   rcases Nat.eq_zero_or_pos h.y with hh | hh
   · exfalso
+    simp only [hh, mul_zero, add_zero] at hgh
     apply hne
     apply mo247019_ext
     · funext i
