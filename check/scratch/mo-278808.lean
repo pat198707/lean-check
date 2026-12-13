@@ -166,7 +166,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_278808.main := by
         _ = (mon (1 • ρ) * mon (m • ρ)) * ∏ i, ((1 - mon (1 • -α i)) * S i) := by
             rw [Finset.prod_mul_distrib]
         _ = mon ((m + 1) • ρ) * ∏ i, (1 - mon ((m + 1) • -α i)) := by
-            rw [mo278808_mon_mul, add_nsmul, one_nsmul, one_nsmul, add_comm]
+            rw [mo278808_mon_mul, add_nsmul, one_nsmul, add_comm ρ]
             simp only [hf]
     refine ⟨_, mo278808_uniq α ρ hα (m + 1) _ hχ, fun μ => ?_⟩
     have hexp : mon (m • ρ) * ∏ i, S i
