@@ -1,3 +1,4 @@
+import Mathlib.Tactic
 import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.RingTheory.Polynomial.Basic
 
@@ -116,3 +117,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_310327.main := by
     simp only [SetLike.mem_coe, RingHom.mem_ker, map_sub]
     rw [← mo310327_eval, ← mo310327_eval, congrFun (h i' hi') j', sub_self]
   exact hker hmem
+
+#print axioms OMA.solution
