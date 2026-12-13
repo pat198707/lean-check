@@ -46,6 +46,19 @@ def zeros (F : System) : Set Point :=
 def fiber (F : System) (a : Point) (t : ℂ) : Set Point :=
   {x | ∀ e, MvPolynomial.eval x (F e) = (1 - t) * MvPolynomial.eval a (F e)}
 
+theorem main :
+    ∃ (F : System) (p : Point),
+      (∀ e, (F e).totalDegree = degree e) ∧
+      p ≠ p ∘ Equiv.swap (0 : Fin 9) 1 ∧
+      zeros F = {p, p ∘ Equiv.swap (0 : Fin 9) 1} ∧
+      ∀ a : Point, a ∈ fiber F a 0 ∧
+        (a 2 ≠ 0 → ∀ t : ℂ, t ≠ 0 → t ≠ 1 → fiber F a t = ∅) := by
+  sorry
+
+end OMA.S_mo_234254
+
+open OMA.S_mo_234254
+
 open MvPolynomial in
 noncomputable def mo234254F : System
   | .linear => X 0 + X 1 - 1
@@ -85,13 +98,7 @@ lemma mo234254_deg (e : Equation) : (mo234254F e).totalDegree = degree e := by
     split_ifs <;> simp [totalDegree_X_pow]
   | quartic i => simp [mo234254F, degree, totalDegree_X_pow]
 
-theorem main :
-    ∃ (F : System) (p : Point),
-      (∀ e, (F e).totalDegree = degree e) ∧
-      p ≠ p ∘ Equiv.swap (0 : Fin 9) 1 ∧
-      zeros F = {p, p ∘ Equiv.swap (0 : Fin 9) 1} ∧
-      ∀ a : Point, a ∈ fiber F a 0 ∧
-        (a 2 ≠ 0 → ∀ t : ℂ, t ≠ 0 → t ≠ 1 → fiber F a t = ∅) := by
+theorem OMA.solution : type_of% @OMA.S_mo_234254.main := by
   refine ⟨mo234254F, mo234254p, mo234254_deg, ?_, ?_, ?_⟩
   · rw [mo234254_swap]
     intro h
@@ -147,4 +154,4 @@ theorem main :
       intro h'; apply ht0; linear_combination -h'
     exact (mul_ne_zero (mul_ne_zero (pow_ne_zero _ hs) hs1) (pow_ne_zero _ ha)) key
 
-end OMA.S_mo_234254
+#print axioms OMA.solution
