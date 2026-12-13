@@ -40,6 +40,22 @@ theorem main :
   sorry
 
 
+theorem gelfand_exists (B : Type) [CommCStarAlgebra B] :
+    ∃ (X : Type) (t : TopologicalSpace X) (c : @CompactSpace X t) (h : @T2Space X t),
+      letI : TopologicalSpace X := t
+      ∃ e : B ≃⋆ₐ[ℂ] C(X, ℂ), Isometry e :=
+  ⟨WeakDual.characterSpace ℂ B, inferInstance, inferInstance, inferInstance,
+    gelfandStarTransform B, gelfandTransform_isometry B⟩
+
+noncomputable def closureCStar {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+    [CompleteSpace H] (A : StarSubalgebra ℂ (H →L[ℂ] H)) (hA : ∀ a b : A, a * b = b * a) :
+    CommCStarAlgebra (representedClosure A) := by
+  letI : CommRing (representedClosure A) := StarSubalgebra.commRingTopologicalClosure A hA
+  haveI : IsClosed ((representedClosure A : Set (H →L[ℂ] H))) := A.isClosed_topologicalClosure
+  letI : NormedCommRing (representedClosure A) :=
+    { SubringClass.toNormedRing (representedClosure A) with mul_comm := mul_comm }
+  exact { }
+
 theorem main_proof :
     ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
       (A : StarSubalgebra ℂ (H →L[ℂ] H)), (∀ a b : A, a * b = b * a) →
@@ -51,24 +67,12 @@ theorem main_proof :
         Isometry e ∧
           DenseRange (e ∘ StarSubalgebra.inclusion (A.le_topologicalClosure)) := by
   intro H _ _ _ A hA
-  letI : CommRing (representedClosure A) := StarSubalgebra.commRingTopologicalClosure A hA
-  haveI : IsClosed ((representedClosure A : Set (H →L[ℂ] H))) := A.isClosed_topologicalClosure
-  letI : NormedCommRing (representedClosure A) :=
-    { SubringClass.toNormedRing (representedClosure A) with mul_comm := mul_comm }
-  letI : CommCStarAlgebra (representedClosure A) := { }
   have hd : DenseRange (StarSubalgebra.inclusion A.le_topologicalClosure) :=
     (denseRange_inclusion_iff (s := (A : Set (H →L[ℂ] H)))
       (t := (A.topologicalClosure : Set (H →L[ℂ] H))) A.le_topologicalClosure).2
       A.topologicalClosure_coe.le
-  refine ⟨WeakDual.characterSpace ℂ (representedClosure A), inferInstance, inferInstance,
-    inferInstance, gelfandStarTransform (representedClosure A), ?_, ?_⟩
-  · exact gelfandTransform_isometry (representedClosure A)
-  · exact (gelfandStarTransform (representedClosure A)).surjective.denseRange.comp hd
-      (gelfandTransform_isometry (representedClosure A)).continuous
-
-example : True := by
-  have := @main_proof
-  trivial
+  obtain ⟨X, t, c, h, e, he⟩ := @gelfand_exists (representedClosure A) (closureCStar A hA)
+  exact ⟨X, t, c, h, e, he, e.surjective.denseRange.comp hd he.continuous⟩
 
 #print axioms main_proof
 
