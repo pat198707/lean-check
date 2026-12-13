@@ -267,26 +267,34 @@ universe w
 lemma tres_tmul {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
     (h : V ≤ U) (f : D.Fsec U) (g : D.Gsec U) :
     tensorResFun D h (f ⊗ₜ[D.Osec U] g) = D.resF h f ⊗ₜ[D.Osec V] D.resG h g := by
-  first
-  | rfl
-  | (unfold tensorResFun; exact TensorProduct.lift.tmul _ _)
+  rfl
 
 lemma tres_add {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
     (h : V ≤ U) (x y : tensorSec D U) :
     tensorResFun D h (x + y) = tensorResFun D h x + tensorResFun D h y := by
-  first
-  | exact map_add (TensorProduct.lift _) x y
-  | (unfold tensorResFun; exact map_add _ x y)
-  | (simp only [tensorResFun]; exact map_add _ x y)
-  | (unfold tensorResFun; simp only [map_add])
+  unfold tensorResFun; rw [map_add]
+
+lemma tres_add_b {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
+    (h : V ≤ U) (x y : tensorSec D U) :
+    tensorResFun D h (x + y) = tensorResFun D h x + tensorResFun D h y := by
+  unfold tensorResFun; exact map_add _ x y
+
+lemma tres_add_c {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
+    (h : V ≤ U) (x y : tensorSec D U) :
+    tensorResFun D h (x + y) = tensorResFun D h x + tensorResFun D h y := by
+  simp only [tensorResFun, map_add]
 
 lemma tres_zero {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
     (h : V ≤ U) : tensorResFun D h (0 : tensorSec D U) = 0 := by
-  first
-  | exact map_zero (TensorProduct.lift _)
-  | (unfold tensorResFun; exact map_zero _)
-  | (simp only [tensorResFun]; exact map_zero _)
-  | (unfold tensorResFun; simp only [map_zero])
+  unfold tensorResFun; rw [map_zero]
+
+lemma tres_zero_b {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
+    (h : V ≤ U) : tensorResFun D h (0 : tensorSec D U) = 0 := by
+  unfold tensorResFun; exact map_zero _
+
+lemma tres_zero_c {X : Type w} [TopologicalSpace X] (D : TensorSheafData X) {U V : Opens X}
+    (h : V ≤ U) : tensorResFun D h (0 : tensorSec D U) = 0 := by
+  simp only [tensorResFun, map_zero]
 
 theorem OMA.solution : type_of% @OMA.S_mo_128740.main := by
   intro X _ D hA
