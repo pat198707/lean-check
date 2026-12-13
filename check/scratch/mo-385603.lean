@@ -173,9 +173,9 @@ noncomputable def bwdG : ReesG Fil →ₗ[R] ReesN Fil ⧸ LinearMap.range (shif
 lemma fwdG_bwdG : fwdG Fil ∘ₗ bwdG Fil = LinearMap.id := by
   apply DirectSum.linearMap_ext
   intro n
-  refine Submodule.linearMap_qext ((Fil.F n).comap (Fil.F (n + 1)).subtype) ?_
   apply LinearMap.ext
-  intro y
+  intro q
+  refine Submodule.Quotient.induction_on _ q (fun y => ?_)
   simp only [LinearMap.comp_apply, LinearMap.id_apply, Submodule.mkQ_apply, bwdG,
     DirectSum.toModule_lof, grToCoker, Submodule.liftQ_apply, fwdG]
   rw [piG_lof Fil (n + 1) y (by simpa using y.2)]
