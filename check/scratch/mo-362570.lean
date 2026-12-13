@@ -82,8 +82,8 @@ theorem main_proof :
   have hN : ∀ x : ℝ, P {ω | W 1 ω = x} = 0 := by
     intro x
     have h1 := hlaw.measure_eq (p := fun y => y = x) (measurableSet_singleton x)
-    rw [h1, Set.setOf_eq_eq_singleton]
-    haveI := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+    rw [h1, Set.ofPred_eq_eq_singleton]
+    have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
     exact measure_singleton x
   let X : ℝ → ℝ≥0 → Ω → ℝ := fun x _ ω => x + Set.indicator {ω | W 1 ω = x} (fun _ => (1 : ℝ)) ω
   have hsol : Solves P F W (fun _ => 0) (fun _ => 0) X := by
@@ -91,10 +91,10 @@ theorem main_proof :
     have hmeas : MeasurableSet[F 0] {ω | W 1 ω = x} := hnull _ (hN x)
     refine ⟨?_, ?_, fun _ _ => 0, ?_, ?_, ?_, ?_⟩
     · intro t
-      have hmt : MeasurableSet[F t] {ω | W 1 ω = x} := F.mono (zero_le t) _ hmeas
-      exact ((measurable_const.indicator hmt).const_add x).stronglyMeasurable
+      have hmt : MeasurableSet[F t] {ω | W 1 ω = x} := F.mono (by simp) _ hmeas
+      exact (measurable_const.indicator hmt).const_add x
     · exact Filter.Eventually.of_forall fun ω => continuous_const
-    · intro t; exact stronglyMeasurable_const
+    · intro t; exact measurable_const
     · exact Filter.Eventually.of_forall fun ω => continuous_const
     · intro t ε hε
       simp [itoSum, hε.ne']
