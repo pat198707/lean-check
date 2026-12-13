@@ -43,7 +43,7 @@ lemma mo151404_comm_top (K : Type*) [Group K] [IsSimpleGroup K] (h : ¬ IsMulCom
     commutator K = ⊤ := by
   have hn : (commutator K).Normal := by rw [commutator_def]; infer_instance
   rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal (commutator K) hn with h1 | h1
-  · exact absurd (commutator_eq_bot_iff.mp h1) h
+  · exact absurd ((commutator_eq_bot_iff K).mp h1) h
   · exact h1
 
 lemma mo151404_order_ge (m : ℕ) : 8 ^ 12 ≤ reeOrder (m + 1) := by
@@ -77,13 +77,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_151404.main := by
       have h2 := congrArg (Subgroup.map T.subtype) h1
       rw [commutator_def, Subgroup.map_commutator] at h2
       have h3 : Subgroup.map T.subtype ⊤ = T := by
-        first | simp | exact Subgroup.map_subtype_top T
+        rw [← MonoidHom.range_eq_map]
+        exact Subgroup.range_subtype T
       rw [h3] at h2
       rw [commutator_def]
       calc T = ⁅T, T⁆ := h2.symm
         _ ≤ ⁅⊤, ⊤⁆ := Subgroup.commutator_mono le_top le_top
   · intro n
-    haveI := (hRee n).1
+    have := (hRee n).1
     exact mo151404_comm_top _ (hRee n).2
   · intro n
     refine ⟨fun e => ?_⟩
