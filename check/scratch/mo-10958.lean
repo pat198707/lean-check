@@ -103,6 +103,16 @@ open OMA.S_mo_10958
 open scoped Classical
 open Finset
 
+lemma mo10958_sub {n : ℕ} {Ω : Type} [Fintype Ω] (f : (Fin n → Option Ω) → ℝ)
+    (hf : ∀ s, 0 ≤ f s) : ∑ s : Fin n → Ω, f (fun i => some (s i)) ≤ ∑ s, f s := by
+  let e : (Fin n → Ω) ↪ (Fin n → Option Ω) :=
+    ⟨fun s i => some (s i), fun a b h => funext fun i => Option.some_injective _ (congrFun h i)⟩
+  have hmap : ∑ s' ∈ Finset.univ.map e, f s' = ∑ s : Fin n → Ω, f (e s) :=
+    Finset.sum_map Finset.univ e f
+  calc ∑ s : Fin n → Ω, f (fun i => some (s i)) = ∑ s' ∈ Finset.univ.map e, f s' := hmap.symm
+    _ ≤ ∑ s', f s' := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+        (fun s' _ _ => hf s')
+
 lemma mo10958_contam {n : ℕ} (test : (Fin n → Times) → ℝ) (htest : ∀ s, 0 ≤ test s ∧ test s ≤ 1)
     {Ω : Type} [Fintype Ω] (w : Ω → ℝ) (t : Ω → Times) (hw : Law w) (ht : ∀ x i, 0 ≤ t x i)
     (ε : ℝ) (h0 : 0 < ε) (h1 : ε < 1) :
@@ -154,15 +164,8 @@ lemma mo10958_contam {n : ℕ} (test : (Fin n → Times) → ℝ) (htest : ∀ s
         Finset.card_univ, Fintype.card_fin]
       ring
     rw [← hP]
-    let e : (Fin n → Ω) ↪ (Fin n → Option Ω) :=
-      ⟨fun s i => some (s i), fun a b h => funext fun i => Option.some_injective _ (congrFun h i)⟩
-    have hmap := Finset.sum_map (Finset.univ) e
-      (fun s' => (∏ i, w' (s' i)) * test (fun i => t' (s' i)))
-    calc ∑ s : Fin n → Ω, (∏ i, w' (some (s i))) * test (fun i => t' (some (s i)))
-        = ∑ s' ∈ Finset.univ.map e, (∏ i, w' (s' i)) * test (fun i => t' (s' i)) := hmap.symm
-      _ ≤ ∑ s', (∏ i, w' (s' i)) * test (fun i => t' (s' i)) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-          (fun s' _ _ => mul_nonneg (Finset.prod_nonneg fun i _ => hw'0 _) (htest _).1)
+    exact mo10958_sub (fun s' => (∏ i, w' (s' i)) * test (fun i => t' (s' i)))
+      (fun s' => mul_nonneg (Finset.prod_nonneg fun i _ => hw'0 _) (htest _).1)
 
 lemma mo10958_part1 : ∀ (n : ℕ) (test : (Fin n → Times) → ℝ) (α : ℝ), 0 ≤ α →
       (∀ s, 0 ≤ test s ∧ test s ≤ 1) →
