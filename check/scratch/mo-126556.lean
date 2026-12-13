@@ -84,8 +84,7 @@ theorem ode_exp_aux (h : ℝ → ℝ) (hd : ∀ s, HasDerivAt h (h s) s) (t : �
       have := ((hasDerivAt_id s).neg).exp
       simpa using this
     have h2 := h1.mul (hd s)
-    convert h2 using 1
-    ring
+    exact h2.congr_deriv (by first | ring | simp)
   have hc := is_const_of_deriv_eq_zero (fun s => (hg s).differentiableAt)
     (fun s => (hg s).deriv) t 0
   simp only [neg_zero, Real.exp_zero, one_mul] at hc
