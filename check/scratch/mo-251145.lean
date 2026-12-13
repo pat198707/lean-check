@@ -138,12 +138,12 @@ theorem mo251145_loop (l : List G) : ∀ s : Fin 5,
 theorem mo251145_init (l : List G) :
     initList (mo251145_tm G δ out) (List.map (Equiv.refl G).invFun l) =
       mo251145_cfgAt G 0 l := by
-  have e : List.map (Equiv.refl G).invFun l = l := List.map_id l
-  rw [e]
   show TM2.Cfg.mk (some ()) ((0 : Fin 5), false) _ =
     TM2.Cfg.mk (some ()) ((0 : Fin 5), false) _
   congr 1
-  funext k; cases k <;> rfl
+  funext k; cases k
+  · first | exact List.map_id l | simp [initList]
+  · rfl
 
 theorem mo251145_halt (b : Bool) :
     haltList (mo251145_tm G δ out) (List.map (Equiv.refl Bool).invFun [b]) =
