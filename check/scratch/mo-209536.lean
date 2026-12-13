@@ -130,11 +130,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_209536.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro w z c
     funext h
-    simp [read]
+    rfl
   · intro g w
     refine ⟨?_, ?_⟩
     · funext h
-      simp only [read, relabel, left]
+      simp only [OMA.S_mo_209536.read, relabel, left]
       rfl
     · rintro ⟨hml, z, hz⟩
       refine ⟨?_, relabel g z, ?_⟩
@@ -166,11 +166,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_209536.main := by
           have hv' : v = (v ∘ (place a).symm) ∘ place a := by funext x; simp
           rw [hv']
           exact hb.comp (place a).bijective
-        simp [z, hnb]
+        simp only [z, dif_neg hnb, mul_zero]
       have hread : read (actOnSlots L M z) = y := by
         funext h
         refine Eq.trans ?_ ((hc h).trans (mo209536_key L M c h)).symm
-        simp only [read, actOnSlots]
+        simp only [OMA.S_mo_209536.read, actOnSlots]
         refine Finset.sum_congr rfl fun a _ => ?_
         have hb : Function.Bijective (⇑h ∘ ⇑(place a).symm) :=
           h.bijective.comp (place a).symm.bijective
@@ -183,7 +183,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_209536.main := by
       refine ⟨fun g => z ⇑g, fun h => ?_⟩
       refine Eq.trans ?_ (mo209536_key L M (fun g => z ⇑g) h).symm
       rw [← hr]
-      simp only [read]
+      simp only [OMA.S_mo_209536.read]
       rw [← hz]
       rfl
 
