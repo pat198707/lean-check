@@ -51,25 +51,26 @@ theorem mo217540_step (A : CommAlgCat.{0} R) (p q : PrimeSpectrum R) (hpq : p �
     rw [Set.disjoint_left]
     intro x hx hxp
     exact hx (hpq hxp)
-  haveI hP : P.IsPrime :=
+  have hP : P.IsPrime :=
     IsLocalization.isPrime_of_isPrime_disjoint q.asIdeal.primeCompl A _ p.isPrime hd
   have hcomap : P.comap (algebraMap R A) = p.asIdeal :=
     IsLocalization.under_map_of_isPrime_disjoint q.asIdeal.primeCompl A p.isPrime hd
   have hT : stepDenominators A p = P.primeCompl := by
     show Submonoid.closure (P.primeCompl : Set A) = P.primeCompl
     exact Submonoid.closure_eq _
-  letI : Algebra R (Localization (stepDenominators A p)) :=
-    ((algebraMap A (Localization (stepDenominators A p))).comp (algebraMap R A)).toAlgebra
-  haveI : IsScalarTower R A (Localization (stepDenominators A p)) :=
-    IsScalarTower.of_algebraMap_eq (fun _ => rfl)
-  haveI hloc : IsLocalization.AtPrime (Localization (stepDenominators A p)) P := by
-    show IsLocalization P.primeCompl (Localization (stepDenominators A p))
+  let B := localizeStep A p
+  letI iA : Algebra A B :=
+    (inferInstance : Algebra A (Localization (stepDenominators A p)))
+  have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  have hloc : IsLocalization.AtPrime B P := by
+    show IsLocalization P.primeCompl B
     rw [← hT]
-    infer_instance
+    exact Localization.isLocalization
   have key := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
-    q.asIdeal.primeCompl (Localization (stepDenominators A p)) P
-  rw [hcomap] at key
-  exact key
+    q.asIdeal.primeCompl B P
+  have key' : IsLocalization (P.comap (algebraMap R A)).primeCompl B := key
+  convert key' using 2
+  all_goals exact hcomap.symm
 
 theorem mo217540_isLoc : ∀ (p : PrimeSpectrum R) (qs : List (PrimeSpectrum R)),
     (p :: qs).Pairwise (· ≤ ·) →
@@ -79,7 +80,7 @@ theorem mo217540_isLoc : ∀ (p : PrimeSpectrum R) (qs : List (PrimeSpectrum R))
       infer_instance
   | p, q :: qs, h => by
       have h' := List.pairwise_cons.mp h
-      haveI := mo217540_isLoc q qs h'.2
+      have := mo217540_isLoc q qs h'.2
       show IsLocalization p.asIdeal.primeCompl (localizeStep (iteratedLocalization q qs) p)
       exact mo217540_step _ p q (h'.1 q (by simp))
 
@@ -88,7 +89,7 @@ theorem main_proof :
       (p :: qs).Pairwise (· ≤ ·) →
       Nonempty (iteratedLocalization p qs ≃ₐ[R] Localization.AtPrime p.asIdeal) := by
   intro R _ p qs h
-  haveI := mo217540_isLoc p qs h
+  have := mo217540_isLoc p qs h
   exact ⟨IsLocalization.algEquiv p.asIdeal.primeCompl _ _⟩
 
 #print axioms main_proof
