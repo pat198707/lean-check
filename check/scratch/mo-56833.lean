@@ -44,12 +44,18 @@ open AlgebraicGeometry CategoryTheory OMA.S_mo_56833
 universe v
 
 noncomputable def toOfEmptyLRS (X Y : LocallyRingedSpace.{v}) (h : IsEmpty X.carrier) : X ⟶ Y :=
-  ⟨⟨TopCat.ofHom ⟨fun x => (h.false x).elim, by fun_prop⟩,
+  ⟨⟨TopCat.ofHom ⟨fun x => (h.false x).elim,
+    ⟨fun s _ => by
+      have := h
+      first
+      | (rw [Set.eq_empty_of_isEmpty (_ ⁻¹' s)]; exact isOpen_empty)
+      | exact (Set.eq_empty_of_isEmpty _).symm ▸ isOpen_empty
+      | (convert isOpen_empty; exact Set.eq_empty_of_isEmpty _)⟩⟩,
     { app := fun U => by
-        haveI := h
+        have := h
         exact (TopCat.Sheaf.isTerminalOfEqEmpty X.sheaf (Subsingleton.elim _ _)).from _
       naturality := fun U V i => by
-        haveI := h
+        have := h
         exact (TopCat.Sheaf.isTerminalOfEqEmpty X.sheaf (Subsingleton.elim _ _)).hom_ext _ _ }⟩,
     fun x => (h.false x).elim⟩
 
@@ -59,10 +65,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_56833.main) := by
     inferInstanceAs (DiscreteTopology PEmpty)⟩⟩
   let P : FiniteZeroSymp := ⟨⟨TopCat.of PUnit⟩, ⟨inferInstanceAs (Finite PUnit),
     inferInstanceAs (DiscreteTopology PUnit)⟩⟩
-  have hE : IsEmpty (F.obj E).carrier := ⟨fun x => by
-    first
-    | exact PEmpty.elim (e.hom.app E x)
-    | exact (e.hom.app E x).elim⟩
+  have hE : IsEmpty (F.obj E).carrier := ⟨fun x => PEmpty.elim (e.hom.app E x)⟩
   let g : E ⟶ P := F.preimage (toOfEmptyLRS (F.obj E) (F.obj P) hE)
   exact PEmpty.elim (g.hom.iso.inv PUnit.unit)
 
