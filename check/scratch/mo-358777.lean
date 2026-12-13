@@ -148,6 +148,11 @@ end OMA.S_mo_358777
 
 open AlgebraicGeometry CategoryTheory Polynomial OMA.S_mo_358777
 
+set_option linter.deprecated false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
+
 noncomputable section
 
 /-- The ideal `(x ^ 2, 2 x)` of `ℤ[x]`. -/
@@ -224,17 +229,19 @@ lemma genEtale_f : GenEtale (Spec.map (CommRingCat.ofHom (algebraMap ℤ Rr))) :
         obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp (cuspI_le ha)
         simp)
     let η : PrimeSpectrum Rr := PrimeSpectrum.comap ψ ⟨⊥, Ideal.bot_prime⟩
-    have hη' : η ∈ (Spec.map (CommRingCat.ofHom
-        (algebraMap Rr (Localization.Away (2 : Rr))))).opensRange := by
-      rw [Scheme.Hom.opensRange_localizationAway (R := CommRingCat.of Rr) (2 : Rr)]
-      rw [SetLike.mem_coe, PrimeSpectrum.mem_basicOpen]
+    have h2η : (2 : Rr) ∉ η.asIdeal := by
       intro h2
       have h3 : ψ 2 ∈ (⊥ : Ideal ℚ) := h2
       rw [Ideal.mem_bot, map_ofNat] at h3
       norm_num at h3
-    have hη : η ∈ Set.range (Spec.map (CommRingCat.ofHom
+    have hη' : (show ↥(Spec (CommRingCat.of Rr)) from η) ∈ (Spec.map (CommRingCat.ofHom
+        (algebraMap Rr (Localization.Away (2 : Rr))))).opensRange := by
+      rw [Scheme.Hom.opensRange_localizationAway (R := CommRingCat.of Rr) (2 : Rr)]
+      exact h2η
+    have hη : (show ↥(Spec (CommRingCat.of Rr)) from η) ∈ Set.range (Spec.map (CommRingCat.ofHom
         (algebraMap Rr (Localization.Away (2 : Rr))))) := hη'
-    have hle : η ≤ p := by
+    let p' : PrimeSpectrum Rr := p
+    have hle : η ≤ p' := by
       rw [← PrimeSpectrum.asIdeal_le_asIdeal]
       intro r hr
       have hr' : ψ r = 0 := hr
@@ -248,8 +255,10 @@ lemma genEtale_f : GenEtale (Spec.map (CommRingCat.ofHom (algebraMap ℤ Rr))) :
         rw [← X_mul_divX_add q, hc, map_zero, add_zero, ← map_pow, Ideal.Quotient.eq_zero_iff_mem,
           mul_pow]
         exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_insert _ _))
-      exact p.isPrime.mem_of_pow_mem 2 (by rw [hsq]; exact Ideal.zero_mem _)
-    exact closure_mono (Set.singleton_subset_iff.mpr hη) ((PrimeSpectrum.le_iff_mem_closure η p).mp hle)
+      exact p'.isPrime.mem_of_pow_mem 2 (by rw [hsq]; exact Ideal.zero_mem _)
+    have hcl : p' ∈ closure ({η} : Set (PrimeSpectrum Rr)) :=
+      (PrimeSpectrum.le_iff_mem_closure η p').mp hle
+    exact closure_mono (Set.singleton_subset_iff.mpr hη) hcl
   · rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
     have e : (algebraMap Rr (Localization.Away (2 : Rr))).comp (algebraMap ℤ Rr) =
         algebraMap ℤ (Localization.Away (2 : Rr)) := RingHom.ext_int _ _
@@ -260,9 +269,9 @@ lemma genEtale_f : GenEtale (Spec.map (CommRingCat.ofHom (algebraMap ℤ Rr))) :
 
 lemma lci_f : LCIOver (Spec.map (CommRingCat.ofHom (algebraMap ℤ Rr))) := by
   let σ : MvPolynomial PUnit ℤ →+* Rr :=
-    (Ideal.Quotient.mk cuspI).comp (MvPolynomial.pUnitAlgEquiv ℤ).toRingEquiv.toRingHom
+    (Ideal.Quotient.mk cuspI).comp (MvPolynomial.uniqueAlgEquiv ℤ PUnit).toRingEquiv.toRingHom
   have hσ : Function.Surjective σ :=
-    Ideal.Quotient.mk_surjective.comp (MvPolynomial.pUnitAlgEquiv ℤ).surjective
+    Ideal.Quotient.mk_surjective.comp (MvPolynomial.uniqueAlgEquiv ℤ PUnit).surjective
   refine ⟨Spec (CommRingCat.of (MvPolynomial PUnit ℤ)),
     Spec.map (CommRingCat.ofHom (algebraMap ℤ (MvPolynomial PUnit ℤ))), ?_,
     Spec.map (CommRingCat.ofHom σ), IsClosedImmersion.spec_of_surjective _ hσ, ?_⟩
@@ -295,7 +304,7 @@ def jet1 : Rr →+* jetRing (ZMod 2) 1 :=
         · rw [SetLike.mem_coe, RingHom.mem_ker, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_mul,
             Polynomial.eval₂_C, Polynomial.eval₂_X]
           simp [two_B1]
-      exact hle ha)
+      exact (RingHom.mem_ker).mp (hle ha))
 
 lemma no_lift (p q : (ZMod 2)[X]) (hq : p - X = X ^ (1 + 1) * q)
     (hb : X ^ (2 * 1 + 1 + 1) ∣ p ^ 2) : False := by
