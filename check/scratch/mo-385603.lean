@@ -150,7 +150,8 @@ lemma piG_shift : piG Fil ∘ₗ shiftMap Fil = 0 := by
 
 /-- The cokernel of `t` maps to the associated graded. -/
 noncomputable def fwdG : (ReesN Fil ⧸ LinearMap.range (shiftMap Fil)) →ₗ[R] ReesG Fil :=
-  (LinearMap.range (shiftMap Fil)).liftQ (piG Fil) (LinearMap.range_le_ker_iff.mpr (piG_shift Fil))
+  Submodule.liftQ (M₂ := ReesG Fil) (τ₁₂ := RingHom.id R) (LinearMap.range (shiftMap Fil)) (piG Fil)
+    (LinearMap.range_le_ker_iff.mpr (piG_shift Fil))
 
 /-- One graded piece maps to the cokernel of `t`. -/
 noncomputable def grToCoker (n : ℤ) :
@@ -172,7 +173,7 @@ noncomputable def bwdG : ReesG Fil →ₗ[R] ReesN Fil ⧸ LinearMap.range (shif
 lemma fwdG_bwdG : fwdG Fil ∘ₗ bwdG Fil = LinearMap.id := by
   apply DirectSum.linearMap_ext
   intro n
-  apply Submodule.linearMap_qext
+  refine Submodule.linearMap_qext ((Fil.F n).comap (Fil.F (n + 1)).subtype) ?_
   apply LinearMap.ext
   intro y
   simp only [LinearMap.comp_apply, LinearMap.id_apply, Submodule.mkQ_apply, bwdG,
@@ -181,7 +182,7 @@ lemma fwdG_bwdG : fwdG Fil ∘ₗ bwdG Fil = LinearMap.id := by
   exact lofG_congr Fil (by ring) _ _ _
 
 lemma bwdG_fwdG : bwdG Fil ∘ₗ fwdG Fil = LinearMap.id := by
-  apply Submodule.linearMap_qext
+  refine Submodule.linearMap_qext (LinearMap.range (shiftMap Fil)) ?_
   apply DirectSum.linearMap_ext
   intro m
   apply LinearMap.ext
@@ -275,7 +276,7 @@ lemma fwdM_bwdM : fwdM Fil ∘ₗ bwdM Fil = LinearMap.id := by
   simp [fwdM, sigmaM, Submodule.liftQ_apply, DirectSum.toModule_lof]
 
 lemma bwdM_fwdM : bwdM Fil ∘ₗ fwdM Fil = LinearMap.id := by
-  apply Submodule.linearMap_qext
+  refine Submodule.linearMap_qext (LinearMap.range (shiftMap Fil - LinearMap.id)) ?_
   apply DirectSum.linearMap_ext
   intro m
   apply LinearMap.ext
@@ -316,11 +317,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_385603.main := by
   have hX1 : Polynomial.aeval (shiftMap Fil) ((Polynomial.X : Polynomial R) - 1) =
       shiftMap Fil - LinearMap.id := by
     rw [map_sub, Polynomial.aeval_X, map_one, Module.End.one_eq_id]
-  exact ⟨{ RM := Module.AEval' (shiftMap Fil),
-    underIso := ⟨(Module.AEval'.of (shiftMap Fil)).symm⟩,
-    fiber0Iso := ⟨(Submodule.Quotient.equiv _ _ (Module.AEval'.of (shiftMap Fil))
-      (by rw [← range_lsmul, hX])).symm.trans (cokerGEquiv Fil)⟩,
-    fiber1Iso := ⟨(Submodule.Quotient.equiv _ _ (Module.AEval'.of (shiftMap Fil))
-      (by rw [← range_lsmul, hX1])).symm.trans (cokerMEquiv Fil)⟩ }⟩
+  exact ⟨ReesData.mk (Module.AEval' (shiftMap Fil))
+    ⟨(Module.AEval'.of (shiftMap Fil)).symm⟩
+    ⟨(Submodule.Quotient.equiv _ _ (Module.AEval'.of (shiftMap Fil))
+      (by rw [← range_lsmul, hX])).symm.trans (cokerGEquiv Fil)⟩
+    ⟨(Submodule.Quotient.equiv _ _ (Module.AEval'.of (shiftMap Fil))
+      (by rw [← range_lsmul, hX1])).symm.trans (cokerMEquiv Fil)⟩⟩
 
 #print axioms OMA.solution
