@@ -123,4 +123,6 @@ theorem main :
   rw [A1, A3] at key
   linarith
 
+#print axioms main
+
 end OMA.S_mo_365457
