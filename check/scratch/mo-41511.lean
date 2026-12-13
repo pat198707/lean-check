@@ -32,9 +32,7 @@ theorem main :
 end OMA.S_mo_41511
 
 open OMA.S_mo_41511
-
-lemma mo41511_eq_tac_test : ((⟨-2, 1⟩ : R) * 2 : R) = (⟨1, 1⟩ : R) * ⟨1, 1⟩ := by
-  ext <;> simp [Zsqrtd.re_mul, Zsqrtd.im_mul]
+open scoped Pointwise
 
 lemma mo41511_mem_parity {z : R} (h : z ∈ primeAboveTwo) : (2 : ℤ) ∣ z.re + z.im := by
   rw [primeAboveTwo, Ideal.mem_span_pair] at h
@@ -55,9 +53,9 @@ lemma mo41511_not_principal : ¬ primeAboveTwo.IsPrincipal := by
   have n3 := congrArg Zsqrtd.norm hc3
   rw [smul_eq_mul, Zsqrtd.norm_mul] at n2 n3
   have e2 : (2 : R).norm = 4 := by
-    first | rfl | decide | simp [Zsqrtd.norm_def]
+    rfl
   have e3 : (⟨1, 1⟩ : R).norm = 6 := by
-    first | rfl | decide | simp [Zsqrtd.norm_def]
+    rfl
   rw [e2] at n2
   rw [e3] at n3
   have hd : γ.norm ∣ 2 := by
