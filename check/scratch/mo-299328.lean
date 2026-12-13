@@ -57,6 +57,15 @@ theorem main :
       (∑ i, (w i : ℝ) • winding (γ i)) = horizontalStep →
       1 ≤ ∑ i, ENNReal.ofReal |(w i : ℝ)| * curveLength (γ i)) ∧
     horizontalSlice 0 ≠ horizontalSlice ((1 / 2 : ℝ) : UnitCircle) := by
+  sorry
+
+end OMA.S_mo_299328
+
+open OMA.S_mo_299328
+open Set
+open scoped BigOperators ENNReal
+
+theorem OMA.solution : type_of% @OMA.S_mo_299328.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro c
     set y : ℝ := (AddCircle.equivIco (1 : ℝ) 0 c : ℝ) with hy
@@ -140,4 +149,5 @@ theorem main :
     have h3 : 2 * m = 1 := by exact_mod_cast h2
     omega
 
-end OMA.S_mo_299328
+
+#print axioms OMA.solution
