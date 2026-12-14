@@ -68,7 +68,7 @@ theorem main_proof : type_of% @main := by
         refine (hcn.continuousWithinAt (s := Set.Iio c)).tendsto.congr' ?_
         filter_upwards [self_mem_nhdsWithin] with x hx
         unfold splice
-        rw [if_pos hx]
+        rw [if_pos (Set.mem_Iio.mp hx)]
       have hval : splice (f^[n]) (f^[n + 1]) c c = f^[n + 1] c := by
         unfold splice
         rw [if_neg (lt_irrefl c)]
