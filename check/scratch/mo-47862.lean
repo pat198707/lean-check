@@ -180,8 +180,8 @@ theorem main_proof : type_of% @main := by
     have hA := ((((hasDerivAt_id' (0:ℝ)).const_mul 4).const_add θs).cos.const_mul 2).const_add 1
     have hB := ((((hasDerivAt_id' (0:ℝ)).const_mul (2 * Real.sqrt 2)).const_add θs).cos.const_mul
       2).const_add 1
-    have hGA : HasDerivWithinAt (splice (trigMap^[4]) (trigMap^[3]) switchPoint ∘ x) _
-        (Set.Ioi 0) 0 := by
+    have hGA : HasDerivWithinAt (splice (trigMap^[4]) (trigMap^[3]) switchPoint ∘ x)
+        (2 * (-Real.sin (θs + 4 * 0) * (4 * 1))) (Set.Ioi 0) 0 := by
       refine hA.hasDerivWithinAt.congr_of_eventuallyEq ?_ (by rw [hG0]; simp)
       filter_upwards [Ioo_mem_nhdsGT (show (0:ℝ) < 1/4 by norm_num)] with s hs
       have hlt : x s < switchPoint := by
@@ -193,8 +193,8 @@ theorem main_proof : type_of% @main := by
       show splice (trigMap^[4]) (trigMap^[3]) switchPoint (x s) = _
       unfold splice
       rw [if_pos hlt, (F s (by rw [abs_of_pos hs.1]; linarith [hs.2])).2, abs_of_pos hs.1]
-    have hGB : HasDerivWithinAt (splice (trigMap^[4]) (trigMap^[3]) switchPoint ∘ x) _
-        (Set.Iio 0) 0 := by
+    have hGB : HasDerivWithinAt (splice (trigMap^[4]) (trigMap^[3]) switchPoint ∘ x)
+        (2 * (-Real.sin (θs + 2 * Real.sqrt 2 * 0) * (2 * Real.sqrt 2 * 1))) (Set.Iio 0) 0 := by
       refine hB.hasDerivWithinAt.congr_of_eventuallyEq ?_ (by rw [hG0]; simp)
       filter_upwards [Ioo_mem_nhdsLT (show (-(1/4):ℝ) < 0 by norm_num)] with s hs
       have hgt : ¬ x s < switchPoint := by
