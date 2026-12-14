@@ -48,8 +48,21 @@ theorem main :
       g ≠ g' ∧ ¬ arithmeticallyEquivalent (D, g) (D, g') := by
   sorry
 
+end OMA.S_mo_426437
 
-theorem main_proof :
+
+-- Problem: mo-426437: Dependence on the Green current in Arakelov theory
+-- Upstream: formal-conjectures statements/mo-426437.lean:0 (declaration OMA.S_mo_426437.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: D = 0, g = 1, g' = 0. If (0,1) = principal f, the finite part forces num.natAbs and den
+-- to have the same factorization, so num.natAbs = den, coprime with itself, so |f| = 1 and the
+-- Green part -log |f|^2 = 0, not 1.
+
+open OMA.S_mo_426437
+
+namespace OMA.Sol_S_mo_426437
+
+theorem main_aux :
     ∃ (D : FiniteDivisor) (g g' : ℝ),
       g ≠ g' ∧ ¬ arithmeticallyEquivalent (D, g) (D, g') := by
   refine ⟨0, 1, 0, one_ne_zero, ?_⟩
@@ -80,12 +93,14 @@ theorem main_proof :
   have hden : q.den = 1 := by rw [Nat.Coprime, Nat.gcd_self] at hcop; exact hcop
   have hnat : q.num.natAbs = 1 := heq.trans hden
   have habs : |q| = 1 := by
-    rw [Rat.abs_def, hnat, hden]; first | rfl | simp | norm_num
+    rw [Rat.abs_def, hnat, hden]; rfl
   have habsR : |(q : ℝ)| = 1 := by
     rw [← Rat.cast_abs, habs, Rat.cast_one]
   rw [habsR] at h2
   norm_num at h2
 
-#print axioms main_proof
+end OMA.Sol_S_mo_426437
 
-end OMA.S_mo_426437
+theorem OMA.solution : type_of% @OMA.S_mo_426437.main := OMA.Sol_S_mo_426437.main_aux
+
+#print axioms OMA.solution

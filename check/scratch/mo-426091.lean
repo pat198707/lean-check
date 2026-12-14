@@ -138,7 +138,7 @@ noncomputable def ratOrder : FieldOrder ℚ where
   lt := (· < ·)
   irrefl := fun a => lt_irrefl a
   trans := fun h1 h2 => lt_trans h1 h2
-  cotrans := fun {a b} h x => (lt_or_le a x).imp id (fun hx => lt_of_le_of_lt hx h)
+  cotrans := fun {a b} h x => (lt_or_ge a x).imp id (fun hx => lt_of_le_of_lt hx h)
   tight := fun h1 h2 => le_antisymm (not_lt.mp h2) (not_lt.mp h1)
   zero_lt_one := zero_lt_one
   add_pos := fun h1 h2 => add_pos h1 h2

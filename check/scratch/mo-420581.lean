@@ -92,7 +92,7 @@ theorem findSome_some {α β : Type} {f : α → Option β} :
       exact ⟨c, List.mem_cons_of_mem _ hc, hc'⟩
     | some z =>
       rw [ha] at h
-      exact ⟨a, List.mem_cons_self .., by rw [ha, h]⟩
+      exact ⟨a, List.mem_cons_self .., by rw [ha]; exact h⟩
 
 theorem findSome_isSome {α β : Type} {f : α → Option β} :
     ∀ {l : List α} {a : α}, a ∈ l → (f a).isSome → ∃ y, l.findSome? f = some y
@@ -219,20 +219,21 @@ theorem main_proof :
       exact absurd hc' (by simp)
   · intro T hT H
     set m := candidates.length
-    set k := Nat.clog 2 T with hkdef
-    have hTk : T ≤ 2 ^ k := Nat.le_pow_clog (by norm_num) T
+    obtain ⟨k, hkdef⟩ : ∃ k, Nat.clog 2 T = k := ⟨_, rfl⟩
+    have hTk : T ≤ 2 ^ k := hkdef ▸ Nat.le_pow_clog (by norm_num) T
     have hk2 : 2 ^ k ≤ 2 * T := by
       rcases Nat.lt_or_ge 1 T with h1 | h1
-      · have := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) h1
-        rw [← hkdef] at this
-        rcases Nat.eq_zero_or_pos k with h0 | h0
-        · rw [h0]; omega
-        · have : 2 ^ k = 2 * 2 ^ k.pred := by
-            rw [← pow_succ']; congr 1; omega
-          omega
+      · have h2 := Nat.pow_pred_clog_lt_self (b := 2) (by norm_num) h1
+        rw [hkdef] at h2
+        rcases k with _ | j
+        · rw [pow_zero]; omega
+        · have h3 : 2 ^ j < T := by simpa using h2
+          rw [pow_succ]; omega
       · have hT1 : T = 1 := by omega
-        have : k = 0 := by rw [hkdef, hT1]; simp
-        rw [this]; omega
+        subst hT1
+        have : k = 0 := by rw [← hkdef]; simp
+        subst this
+        rw [pow_zero]; omega
     -- the probe at budget 2^k succeeds via b₀
     have hsome : ∃ x, attempt solver candidates g (2 ^ k) = some x := by
       unfold attempt
