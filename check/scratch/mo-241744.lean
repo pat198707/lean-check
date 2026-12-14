@@ -84,6 +84,22 @@ theorem main :
         sum = gamma a₀ b₀ (a t) (b t) * db + (deltaCoefficient a₀ b₀ (a t) (b t) * da).re) := by
   sorry
 
+end OMA.S_mo_241744
+
+
+-- Problem: mo-241744: Tangent sections and the real derivative identity in Polygons and gravitons
+-- Upstream: formal-conjectures statements/mo-241744.lean:0 (declaration OMA.S_mo_241744.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: part 1 is the Bezout identity with degree control: solutions differ by a multiple of (x, -y), and
+-- the leading coefficient fixes the multiple. Part 2 is the logarithmic derivative of the product formula
+-- for |A|^2 together with the chain rule for the square root.
+
+open scoped BigOperators
+open Polynomial
+open OMA.S_mo_241744
+
+namespace OMA.Sol_S_mo_241744
+
 theorem productVariation_natDegree {k : ℕ} (p : Fin k → Polynomial ℂ) (z dz : Polynomial ℂ)
     (hp : ∀ i, (p i).natDegree ≤ 2) (hz : z.natDegree ≤ 2) (hdz : dz.natDegree ≤ 2) :
     (productVariation p z dz).natDegree ≤ 2 * k := by
@@ -237,7 +253,7 @@ theorem term_eq (a a₀ da : ℂ) (b b₀ db : ℝ) (h : a ≠ a₀) :
   field_simp
   ring
 
-theorem main_proof :
+theorem main_aux :
     (∀ (k : ℕ) (hk : 0 < k) (p : Fin k → Polynomial ℂ)
       (a b c : ℂ) (x y : Polynomial ℂ),
       (∀ i, (p i).natDegree ≤ 2) →
@@ -299,6 +315,8 @@ theorem main_proof :
       rw [(hd i).deriv]
       exact term_eq (a t) (a₀ i) da (b t) (b₀ i) db (hne i)
 
-#print axioms main_proof
+end OMA.Sol_S_mo_241744
 
-end OMA.S_mo_241744
+theorem OMA.solution : type_of% @OMA.S_mo_241744.main := OMA.Sol_S_mo_241744.main_aux
+
+#print axioms OMA.solution

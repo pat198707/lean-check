@@ -178,6 +178,22 @@ theorem main :
       Nonempty (R ≅ S) ∧ ¬ Nonempty (B ≅ C) := by
   sorry
 
+end OMA.S_mo_254697
+
+
+-- Problem: mo-254697: RHom(A,B) does not determine B for a nonempty dg category A
+-- Upstream: formal-conjectures statements/mo-254697.lean:0 (declaration OMA.S_mo_254697.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: having an object whose identity is a boundary is preserved by dg functors and reflected by
+-- quasi-equivalences, hence passes along morphisms of Hqe. The integers as a one-object dg category B have no
+-- such object and neither does the empty category C, so for the zero category A both RHom(A,B) and RHom(A,C)
+-- are empty, while B and C are not isomorphic since B has an object.
+
+open CategoryTheory
+open OMA.S_mo_254697
+
+namespace OMA.Sol_S_mo_254697
+
 /-- A property of dg categories that is preserved by dg functors and reflected by
 quasi-equivalences is preserved by morphisms of the localization. -/
 theorem inv_of_hom (p : Dg → Prop) (mono : ∀ (X Y : Dg), (X ⟶ Y) → p X → p Y)
@@ -217,8 +233,11 @@ theorem hasZero_reflect (X Y : Dg) (F : X ⟶ Y) (hF : quasiEquiv F) :
   obtain ⟨x, f, g, hf, hg, ⟨r, hr, hdr⟩, _⟩ := hF.2.2 y
   refine ⟨x, hF.1 x x 0 (X.ident x) ⟨X.id_degree x, X.id_closed x⟩ ?_⟩
   have h1 : Y.d _ _ (Y.comp _ _ _ f s) = f := by
-    rw [Y.leibniz _ _ _ (0 - 1) f s hs, hd, hf.2, map_zero, LinearMap.zero_apply,
-      smul_zero, add_zero, Y.comp_id]
+    rw [Y.leibniz _ _ _ (0 - 1) f s hs, hd, hf.2, map_zero, LinearMap.zero_apply]
+    first
+      | exact (congrArg₂ (fun p q => p + q) (Y.comp_id _ _ f) (smul_zero _)).trans (add_zero _)
+      | (erw [smul_zero, add_zero]; exact Y.comp_id _ _ f)
+      | simp [Y.comp_id]
   have h2 : Y.d _ _ (Y.comp _ _ _ (Y.comp _ _ _ f s) g) = Y.comp _ _ _ f g := by
     rw [Y.leibniz _ _ _ 0 _ g hg.1, hg.2, map_zero, zero_add, h1, if_pos (by decide), one_smul]
   have h3 := Y.comp_degree _ _ _ _ 0 _ g (Y.comp_degree _ _ _ 0 (0 - 1) f s hf.1 hs) hg.1
@@ -362,7 +381,7 @@ theorem not_iso_empty (X : Dg) (h : Nonempty X.Obj) :
   rintro ⟨e⟩
   exact (nonempty_of_hom e.hom h).elim fun x => Empty.elim x
 
-theorem main_proof :
+theorem main_aux :
     ¬ Nonempty (Q.obj A ≅ Q.obj emptyDg) ∧
     ∃ B C R S : Hqe, IsRHom B R ∧ IsRHom C S ∧
       Nonempty (R ≅ S) ∧ ¬ Nonempty (B ≅ C) :=
@@ -370,6 +389,8 @@ theorem main_proof :
     isRHom_of_not_hasZero _ not_hasZero_int, isRHom_of_not_hasZero _ not_hasZero_empty,
     ⟨Iso.refl _⟩, not_iso_empty intDg ⟨()⟩⟩
 
-#print axioms main_proof
+end OMA.Sol_S_mo_254697
 
-end OMA.S_mo_254697
+theorem OMA.solution : type_of% @OMA.S_mo_254697.main := OMA.Sol_S_mo_254697.main_aux
+
+#print axioms OMA.solution
