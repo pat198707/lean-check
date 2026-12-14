@@ -178,7 +178,7 @@ theorem main_proof : type_of% @main := by
       unfold splice
       rw [if_neg (lt_irrefl _), e3]
     have hA := ((((hasDerivAt_id' (0:ℝ)).const_mul 4).const_add θs).cos.const_mul 2).const_add 1
-    have hB := (((((hasDerivAt_id' (0:ℝ)).neg).const_mul (2 * Real.sqrt 2)).const_sub θs).cos.const_mul
+    have hB := ((((hasDerivAt_id' (0:ℝ)).const_mul (2 * Real.sqrt 2)).const_add θs).cos.const_mul
       2).const_add 1
     have hGA : HasDerivWithinAt (splice (trigMap^[4]) (trigMap^[3]) switchPoint ∘ x) _
         (Set.Ioi 0) 0 := by
@@ -205,11 +205,12 @@ theorem main_proof : type_of% @main := by
         linarith
       show splice (trigMap^[4]) (trigMap^[3]) switchPoint (x s) = _
       unfold splice
-      rw [if_neg hgt, (F s (by rw [abs_of_neg hs.2]; linarith [hs.1])).1, abs_of_neg hs.2]
+      rw [if_neg hgt, (F s (by rw [abs_of_neg hs.2]; linarith [hs.1])).1, abs_of_neg hs.2,
+        show θs - 2 * Real.sqrt 2 * -s = θs + 2 * Real.sqrt 2 * s by ring]
     have hL1 := UniqueDiffWithinAt.eq_deriv _ (uniqueDiffWithinAt_Ioi 0) hG.hasDerivWithinAt hGA
     have hL2 := UniqueDiffWithinAt.eq_deriv _ (uniqueDiffWithinAt_Iio 0) hG.hasDerivWithinAt hGB
     have hsa : Real.sin (θs + 4 * 0) = Real.sin θs := by simp
-    have hsb : Real.sin (θs - 2 * Real.sqrt 2 * -0) = Real.sin θs := by simp
+    have hsb : Real.sin (θs + 2 * Real.sqrt 2 * 0) = Real.sin θs := by simp
     rw [hsa] at hL1
     rw [hsb] at hL2
     have hsin : 0 < Real.sin θs := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
