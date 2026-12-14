@@ -208,8 +208,10 @@ theorem main :
       simp only [mapY, mapXD_eq]
       linear_combination key
     refine ⟨(AdjoinRoot.lift ψ _ hroot).toRatAlgHom, ?_, ?_⟩
-    · rw [RingHom.toRatAlgHom_apply, xCoord, AdjoinRoot.algebraMap_eq, AdjoinRoot.lift_of, hψ]
-    · rw [RingHom.toRatAlgHom_apply, yCoord, AdjoinRoot.lift_root]
+    · change AdjoinRoot.lift ψ _ hroot (xCoord target) = _
+      rw [xCoord, AdjoinRoot.algebraMap_eq, AdjoinRoot.lift_of, hψ]
+    · change AdjoinRoot.lift ψ _ hroot (yCoord target) = _
+      rw [yCoord, AdjoinRoot.lift_root]
 
 end OMA.S_mo_155439
 
