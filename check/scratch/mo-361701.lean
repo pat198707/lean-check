@@ -81,12 +81,18 @@ instance leftHorns_isCardinal :
       infer_instance
     infer_instance
 
-theorem OMA.solution : type_of% @OMA.S_mo_361701.main := by
+theorem main_aux :
+    ∃ F : FunctorialFactorizationData (leftAnodyne.{u}) (leftFibrations.{u}),
+      ∀ f : Arrow SSet.{u},
+        transfiniteCompositionsOfShape (coproducts.{u} leftHorns.{u}).pushouts ℕ
+          (F.i.app f) := by
   let e : ℕ ≃o Cardinal.aleph0.{u}.ord.ToType :=
     ULift.orderIso.{u}.symm.trans
       (OrderIso.ofRelIsoLT (Nonempty.some (by simp [← Ordinal.type_eq])))
   refine ⟨SmallObject.functorialFactorizationData leftHorns.{u} Cardinal.aleph0.{u}, fun f => ?_⟩
   rw [MorphismProperty.transfiniteCompositionsOfShape_eq_of_orderIso _ e]
   exact SmallObject.transfiniteCompositionsOfShape_ιObj leftHorns.{u} Cardinal.aleph0.{u} f.hom
+
+theorem OMA.solution : type_of% @OMA.S_mo_361701.main := main_aux
 
 #print axioms OMA.solution
