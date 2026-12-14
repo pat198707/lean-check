@@ -105,7 +105,9 @@ theorem main_aux : ¬ (∀ (n m : ℕ), 0 < n → 0 < m → ∀ A : Fin m → Ma
   obtain ⟨g, hg⟩ := hB 0
   have h1 : B 0 = 1 := by
     rw [← hg]
-    simp [conjugate]
+    change (g : Mat 1) * 1 * (↑(g⁻¹) : Mat 1) = 1
+    rw [mul_one]
+    exact Units.mul_inv g
   have hs' : B 0 = 0 := by simpa using hs
   rw [h1] at hs'
   exact one_ne_zero hs'

@@ -258,8 +258,6 @@ theorem two_form_eq (f : Coord 2 [⋀^Fin 2]→L[ℝ] ℝ) :
   have h2 : (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.det v = detC 2 v := by
     rw [Module.Basis.det_apply, detC_apply, ← Matrix.det_transpose]
     congr 1
-    ext i j
-    simp [Module.Basis.toMatrix_apply]
   have h3 : f v = f (fun i => (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis i) *
       (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.det v := h
   rw [h2] at h3
@@ -353,17 +351,14 @@ theorem R_mem (θ : ℝ) (p : E3) (hp : p ∈ Metric.sphere (0 : E3) 1) :
 theorem D3_R (θ : ℝ) (p u w : E3) : D3 (R θ p) (R θ u) (R θ w) = D3 p u w := by
   unfold D3
   simp only [R0, R1, R2]
-  linear_combination (D3 p u w) * Real.sin_sq_add_cos_sq θ + (by unfold D3; ring :
-    D3 p u w = p 0 * (u 1 * w 2 - u 2 * w 1) - p 1 * (u 0 * w 2 - u 2 * w 0) +
-      p 2 * (u 0 * w 1 - u 1 * w 0)) * (Real.sin θ ^ 2 + Real.cos θ ^ 2 - 1)
+  linear_combination (p 0 * (u 1 * w 2 - u 2 * w 1) - p 1 * (u 0 * w 2 - u 2 * w 0) +
+      p 2 * (u 0 * w 1 - u 1 * w 0)) * Real.sin_sq_add_cos_sq θ
 
 noncomputable def rot (s : Lie 1) (x : Sph) : Sph := ⟨R (4 * Real.pi * s 0) x, R_mem _ _ x.2⟩
 
 theorem rot_coe (s : Lie 1) (x : Sph) : ((rot s x : Sph) : E3) = R (4 * Real.pi * s 0) x := rfl
 
-theorem rot_smooth : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) (Model 2) ∞
-    (fun p : Lie 1 × Sph => rot p.1 p.2) := by
-  have h1 : ContDiff ℝ ∞ (fun q : Lie 1 × E3 => R (4 * Real.pi * q.1 0) q.2) := by
+theorem R_contDiff : ContDiff ℝ ∞ (fun q : Lie 1 × E3 => R (4 * Real.pi * q.1 0) q.2) := by
     rw [contDiff_euclidean]
     intro i
     fin_cases i
@@ -375,16 +370,36 @@ theorem rot_smooth : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) (Model 2) ∞
       fun_prop
     · change ContDiff ℝ ∞ (fun q : Lie 1 × E3 => q.2 2)
       fun_prop
-  have h2 : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) 𝓘(ℝ, E3) ∞
-      (fun p : Lie 1 × Sph => R (4 * Real.pi * p.1 0) (p.2 : E3)) :=
-    h1.contMDiff.comp (contMDiff_fst.prodMk_space (coe_smooth.comp contMDiff_snd))
-  exact h2.codRestrict_sphere (n := 2) (fun p => R_mem _ _ p.2.2)
+
+theorem pair_smooth : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) 𝓘(ℝ, Lie 1 × E3) ∞
+    (fun p : Lie 1 × Sph => ((p.1, (p.2 : E3)) : Lie 1 × E3)) := by
+  have h : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) 𝓘(ℝ, E3) ∞
+      (fun p : Lie 1 × Sph => (p.2 : E3)) :=
+    ContMDiff.comp (g := ((↑) : Sph → E3)) (f := fun p : Lie 1 × Sph => p.2)
+      coe_smooth contMDiff_snd
+  exact ContMDiff.prodMk_space (f := fun p : Lie 1 × Sph => p.1)
+    (g := fun p : Lie 1 × Sph => (p.2 : E3)) contMDiff_fst h
+
+theorem R_pair_smooth : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) 𝓘(ℝ, E3) ∞
+    (fun p : Lie 1 × Sph => R (4 * Real.pi * p.1 0) (p.2 : E3)) :=
+  ContMDiff.comp (g := fun q : Lie 1 × E3 => R (4 * Real.pi * q.1 0) q.2)
+    (f := fun p : Lie 1 × Sph => ((p.1, (p.2 : E3)) : Lie 1 × E3))
+    R_contDiff.contMDiff pair_smooth
+
+set_option maxHeartbeats 1000000 in
+theorem rot_smooth : ContMDiff (𝓘(ℝ, Lie 1).prod (Model 2)) (Model 2) ∞
+    (fun p : Lie 1 × Sph => rot p.1 p.2) := by
+  have hm : ∀ p : Lie 1 × Sph,
+      (fun p : Lie 1 × Sph => R (4 * Real.pi * p.1 0) (p.2 : E3)) p ∈ Metric.sphere (0 : E3) 1 :=
+    fun p => R_mem (4 * Real.pi * p.1 0) (p.2 : E3) p.2.2
+  have h3 := ContMDiff.codRestrict_sphere (n := 2) R_pair_smooth hm
+  exact h3
 
 theorem rot_fix_smooth (s : Lie 1) : ContMDiff (Model 2) (Model 2) ∞ (rot s) :=
-  rot_smooth.comp (contMDiff_const.prodMk contMDiff_id)
+  rot_smooth.comp (f := fun x : Sph => ((s, x) : Lie 1 × Sph)) (contMDiff_const.prodMk contMDiff_id)
 
 theorem mfderiv_clm {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] (L : E3 →L[ℝ] F)
-    (h : Sph → F) (hh : h = fun x => L (x : E3)) (x : Sph) (v : TangentSpace (Model 2) x) :
+    (h : Sph → F) (hh : h = fun y : Sph => L (y : E3)) (x : Sph) (v : TangentSpace (Model 2) x) :
     (mfderiv (Model 2) 𝓘(ℝ, F) h x v : F) = L (iD x v) := by
   subst hh
   have h := mfderiv_comp_apply x (g := (L : E3 → F)) (f := ((↑) : Sph → E3))
@@ -488,13 +503,13 @@ noncomputable def rotAction : HamiltonianAction S2 1 where
   act := rot
   zero_act := rot_zero
   add_act := by
-    intro s t x
+    intro s t (x : Sph)
     apply Subtype.ext
     change R (4 * Real.pi * (s 0 + t 0)) x = R (4 * Real.pi * s 0) (R (4 * Real.pi * t 0) x)
     rw [mul_add]
     apply ext3 <;> simp only [R0, R1, R2, Real.cos_add, Real.sin_add] <;> ring
   period := by
-    intro z x
+    intro z (x : Sph)
     apply Subtype.ext
     change R (4 * Real.pi * ((z 0 : ℤ) : ℝ)) x = (x : E3)
     have h : 4 * Real.pi * ((z 0 : ℤ) : ℝ) = ((2 * z 0 : ℤ) : ℝ) * (2 * Real.pi) := by
@@ -630,7 +645,7 @@ theorem toLie_one : toLie (fun _ => 1 : Lattice 1) = fun _ => 1 := by
 
 theorem regular_level (ε : ℝ) (h1 : -(4 * Real.pi) < ε) (h2 : ε < 4 * Real.pi) :
     IsRegular S2 (fun x => pairing (rotAction.moment x) (toLie (fun _ => 1))) ε := by
-  intro x hx r
+  intro (x : Sph) hx r
   have hx' : pairing (mom x) (toLie (fun _ => 1)) = ε := hx
   rw [pairing_mom, toLie_one, mul_one] at hx'
   have hpi := Real.pi_pos
@@ -646,16 +661,21 @@ theorem regular_level (ε : ℝ) (h1 : -(4 * Real.pi) < ε) (h2 : ε < 4 * Real.
   have hS := (mem_sph x).mp x.2
   obtain ⟨v, hv⟩ := iD_surj x (!₂[-((x : E3) 2 * (x : E3) 0), -((x : E3) 2 * (x : E3) 1),
     1 - (x : E3) 2 ^ 2]) (by
-      simp
+      change (x : E3) 0 * -((x : E3) 2 * (x : E3) 0) + (x : E3) 1 * -((x : E3) 2 * (x : E3) 1) +
+        (x : E3) 2 * (1 - (x : E3) 2 ^ 2) = 0
       linear_combination (-(x : E3) 2) * hS)
   have hv2 : iD x v 2 = 1 - (x : E3) 2 ^ 2 := by rw [hv]; rfl
-  have hne : 4 * Real.pi * (1 - (x : E3) 2 ^ 2) ≠ 0 := by positivity
+  have hne : 4 * Real.pi * (1 - (x : E3) 2 ^ 2) ≠ 0 :=
+    mul_ne_zero (by positivity) h5.ne'
+  have h6 : 1 - (x : E3) 2 ^ 2 ≠ 0 := h5.ne'
   refine ⟨((r : ℝ) / (4 * Real.pi * (1 - (x : E3) 2 ^ 2))) • v, ?_⟩
   refine (mfderiv_pairing (toLie (fun _ => 1)) x _).trans ?_
   rw [map_smul, PiLp.smul_apply, hv2, toLie_one, smul_eq_mul]
   change 4 * Real.pi * 1 * ((r : ℝ) / (4 * Real.pi * (1 - (x : E3) 2 ^ 2)) *
     (1 - (x : E3) 2 ^ 2)) = (r : ℝ)
-  field_simp
+  first
+    | (field_simp; done)
+    | (field_simp; ring)
 
 theorem not_free (ε : ℝ) (h1 : -(4 * Real.pi) < ε) (h2 : ε < 4 * Real.pi) :
     ¬ FreeOnLevel rotAction (fun _ => 1) ε := by
