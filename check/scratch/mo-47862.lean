@@ -188,7 +188,7 @@ theorem main_proof : type_of% @main := by
         rw [hc]
         show 1 + 2 * Real.cos (θ0 + s) < 1 + 2 * Real.cos (θ0 + 0)
         have := Real.cos_lt_cos_of_nonneg_of_le_pi (x := θ0 + 0) (y := θ0 + s) (by linarith)
-          (by linarith) (by linarith [hs.1])
+          (by linarith [hs.2]) (by linarith [hs.1])
         linarith
       show splice (trigMap^[4]) (trigMap^[3]) switchPoint (x s) = _
       unfold splice
