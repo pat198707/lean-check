@@ -79,6 +79,20 @@ theorem main :
         totalBudget candidates.length k ≤ 8 * candidates.length * (candidates.length + 1) * T) := by
   sorry
 
+end OMA.S_mo_420581
+
+
+-- Problem: mo-420581: Computing multiplicative orders using finite-field discrete logarithms
+-- Upstream: formal-conjectures statements/mo-420581.lean:0 (declaration OMA.S_mo_420581.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: a returned base c has verified logs of all candidates, including the primitive b0, so
+-- orderOf b0 divides orderOf c, which divides card F units = N; hence c is primitive. With c^e = g,
+-- r = N / gcd N e = orderOf g (orderOf_pow). Termination: at k = clog 2 T the probe at budget 2^k >= T
+-- succeeds through b0, and the budget sum is at most 2^(k+2) <= 8T.
+
+open OMA.S_mo_420581
+
+namespace OMA.Sol_S_mo_420581
 
 theorem findSome_some {α β : Type} {f : α → Option β} :
     ∀ {l : List α} {y : β}, l.findSome? f = some y → ∃ a ∈ l, f a = some y
@@ -157,7 +171,7 @@ theorem sum_le (k : ℕ) : ∑ i ∈ Finset.range (k + 1), ((2 : ℕ) ^ i + 1) �
     have h3 : 1 ≤ (2 : ℕ) ^ (k + 1) := Nat.one_le_two_pow
     omega
 
-theorem main_proof :
+theorem main_aux :
     ∀ (p n : ℕ) (_hp : p.Prime) (_hn : 0 < n)
       (F : Type) [Field F] [Fintype F] [DecidableEq F] (_hF : Fintype.card F = p ^ n)
       (solver : BoundedLog Fˣ (p ^ n - 1)) (candidates : List Fˣ)
@@ -265,6 +279,8 @@ theorem main_proof :
           omega
       _ = 8 * m * (m + 1) * T := by ring
 
-#print axioms main_proof
+end OMA.Sol_S_mo_420581
 
-end OMA.S_mo_420581
+theorem OMA.solution : type_of% @OMA.S_mo_420581.main := OMA.Sol_S_mo_420581.main_aux
+
+#print axioms OMA.solution

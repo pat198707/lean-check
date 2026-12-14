@@ -47,6 +47,18 @@ abbrev WeightZeroTopCohomology (m : ℕ) :=
 theorem main : ∀ m : ℕ, Nontrivial (WeightZeroTopCohomology m) := by
   sorry
 
+end OMA.S_mo_397389
+
+
+-- Problem: mo-397389: Top polyrelative cohomology of the semilocal simplex in weight zero
+-- Upstream: formal-conjectures statements/mo-397389.lean:0 (declaration OMA.S_mo_397389.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: the coordinate sum vanishes on every e_i - e_j, hence on the range of topDifferential,
+-- while Pi.single 0 1 has sum 1; so the range is not top and the quotient is nontrivial.
+
+open OMA.S_mo_397389
+
+namespace OMA.Sol_S_mo_397389
 
 theorem sum_topDifferential (m : ℕ) (a : OmittedPair m → ℤ) :
     ∑ i, (topDifferential m a) i = 0 := by
@@ -58,7 +70,7 @@ theorem sum_topDifferential (m : ℕ) (a : OmittedPair m → ℤ) :
   rw [← Finset.mul_sum, Finset.sum_sub_distrib]
   simp
 
-theorem main_proof : ∀ m : ℕ, Nontrivial (WeightZeroTopCohomology m) := by
+theorem main_aux : ∀ m : ℕ, Nontrivial (WeightZeroTopCohomology m) := by
   intro m
   rw [WeightZeroTopCohomology, Submodule.Quotient.nontrivial_iff]
   intro htop
@@ -69,6 +81,8 @@ theorem main_proof : ∀ m : ℕ, Nontrivial (WeightZeroTopCohomology m) := by
   rw [ha] at h
   simp at h
 
-#print axioms main_proof
+end OMA.Sol_S_mo_397389
 
-end OMA.S_mo_397389
+theorem OMA.solution : type_of% @OMA.S_mo_397389.main := OMA.Sol_S_mo_397389.main_aux
+
+#print axioms OMA.solution

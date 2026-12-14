@@ -91,6 +91,20 @@ theorem main :
           GeneratesClosure i s l) := by
   sorry
 
+end OMA.S_mo_426091
+
+
+-- Problem: mo-426091: Adjoining a positive transcendental and closing under lattice operations
+-- Upstream: formal-conjectures statements/mo-426091.lean:0 (declaration OMA.S_mo_426091.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: false in classical Lean. Any FieldOrder has meets and joins: meet a b = if lt b a then b else a
+-- (the iff uses trans and cotrans only), join dually. So for K = Q with its usual order, part 1 would
+-- give an order s on Q(X) with no LatticeOps, contradicting the same construction for s.
+
+open OMA.S_mo_426091
+
+namespace OMA.Sol_S_mo_426091
+universe u
 
 /-- Classically every constructive strict field order has meets and joins. -/
 noncomputable def latticeOpsOf {K : Type u} [CommRing K] (r : FieldOrder K) : LatticeOps r := by
@@ -145,11 +159,13 @@ noncomputable def ratOrder : FieldOrder ℚ where
   mul_pos := fun h1 h2 => mul_pos h1 h2
   inverse := fun a h => ⟨a⁻¹, mul_inv_cancel₀ (by rcases h with h | h; exacts [h.ne, h.ne'])⟩
 
-theorem disproof_proof : ¬ (type_of% @main) := by
+theorem main_aux : ¬ (type_of% @main) := by
   intro h
   obtain ⟨s, -, -, hs⟩ := h.1 ℚ ratOrder ⟨latticeOpsOf ratOrder⟩
   exact hs ⟨latticeOpsOf s⟩
 
-#print axioms disproof_proof
+end OMA.Sol_S_mo_426091
 
-end OMA.S_mo_426091
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_426091.main) := OMA.Sol_S_mo_426091.main_aux
+
+#print axioms OMA.disproof
