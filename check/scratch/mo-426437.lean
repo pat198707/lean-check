@@ -68,15 +68,16 @@ theorem main_proof :
     · have := congrArg (fun F : FiniteDivisor => F ⟨p, hp⟩) h1
       simp only [finitePrincipal, Finsupp.comapDomain_apply, Finsupp.coe_sub, Pi.sub_apply,
         Finsupp.mapRange_apply, Finsupp.coe_zero, Pi.zero_apply] at this
+      try rw [← hqdef] at this
       omega
-    · simp [Nat.factorization_eq_zero_of_non_prime _ hp]
+    · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
   have hnum : q.num.natAbs ≠ 0 := by
     simpa [Int.natAbs_eq_zero] using (Rat.num_ne_zero.mpr hq)
   have heq : q.num.natAbs = q.den :=
     Nat.eq_of_factorization_eq hnum q.den_nz (fun p => by rw [key])
   have hcop : Nat.Coprime q.num.natAbs q.den := q.reduced
   rw [heq] at hcop
-  have hden : q.den = 1 := Nat.coprime_self.mp hcop
+  have hden : q.den = 1 := by rw [Nat.Coprime, Nat.gcd_self] at hcop; exact hcop
   have hnat : q.num.natAbs = 1 := heq.trans hden
   have habs : |q| = 1 := by
     rw [Rat.abs_def, hnat, hden]; first | rfl | simp | norm_num
