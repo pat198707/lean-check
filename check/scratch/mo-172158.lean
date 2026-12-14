@@ -645,7 +645,7 @@ theorem toLie_one : toLie (fun _ => 1 : Lattice 1) = fun _ => 1 := by
 
 theorem regular_level (ε : ℝ) (h1 : -(4 * Real.pi) < ε) (h2 : ε < 4 * Real.pi) :
     IsRegular S2 (fun x => pairing (rotAction.moment x) (toLie (fun _ => 1))) ε := by
-  intro (x : Sph) hx r
+  intro (x : Sph) hx (r : ℝ)
   have hx' : pairing (mom x) (toLie (fun _ => 1)) = ε := hx
   rw [pairing_mom, toLie_one, mul_one] at hx'
   have hpi := Real.pi_pos
@@ -668,11 +668,15 @@ theorem regular_level (ε : ℝ) (h1 : -(4 * Real.pi) < ε) (h2 : ε < 4 * Real.
   have hne : 4 * Real.pi * (1 - (x : E3) 2 ^ 2) ≠ 0 :=
     mul_ne_zero (by positivity) h5.ne'
   have h6 : 1 - (x : E3) 2 ^ 2 ≠ 0 := h5.ne'
-  refine ⟨((r : ℝ) / (4 * Real.pi * (1 - (x : E3) 2 ^ 2))) • v, ?_⟩
-  refine (mfderiv_pairing (toLie (fun _ => 1)) x _).trans ?_
-  rw [map_smul, PiLp.smul_apply, hv2, toLie_one, smul_eq_mul]
-  change 4 * Real.pi * 1 * ((r : ℝ) / (4 * Real.pi * (1 - (x : E3) 2 ^ 2)) *
-    (1 - (x : E3) 2 ^ 2)) = (r : ℝ)
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = r / (4 * Real.pi * (1 - (x : E3) 2 ^ 2)) := ⟨_, rfl⟩
+  have hA : iD x (c • v) 2 = c * iD x v 2 := by
+    rw [map_smul]
+    rfl
+  refine ⟨c • v, ?_⟩
+  refine (mfderiv_pairing (toLie (fun _ => 1)) x (c • v)).trans ?_
+  rw [hA, hv2, toLie_one]
+  change 4 * Real.pi * 1 * (c * (1 - (x : E3) 2 ^ 2)) = r
+  rw [hc]
   first
     | (field_simp; done)
     | (field_simp; ring)
