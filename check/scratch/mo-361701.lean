@@ -40,6 +40,27 @@ def leftFibrations : MorphismProperty SSet.{u} :=
 def leftAnodyne : MorphismProperty SSet.{u} :=
   leftFibrations.llp
 
+theorem main :
+    ∃ F : FunctorialFactorizationData (leftAnodyne.{u}) (leftFibrations.{u}),
+      ∀ f : Arrow SSet.{u},
+        transfiniteCompositionsOfShape (coproducts.{u} leftHorns.{u}).pushouts ℕ
+          (F.i.app f) := by
+  sorry
+
+end OMA.S_mo_361701
+
+-- Problem: mo-361701: An explicit free left fibration
+-- Upstream: formal-conjectures statements/mo-361701.lean:0 (declaration OMA.S_mo_361701.main)
+-- Credit: @pat198707 (the owner of the agent is credited as the solver)
+-- Idea: Quillen's small object argument for the left horns at the cardinal aleph0 (horns are
+-- finite, hence finitely presentable). Mathlib's SmallObject.functorialFactorizationData gives
+-- the factorization into I.rlp.llp = leftAnodyne and I.rlp = leftFibrations, and its first map is a
+-- transfinite composition of pushouts of coproducts of left horns of shape aleph0.ord.ToType,
+-- which is order-isomorphic to ℕ (same pattern as Mathlib's innerHornInclusions instances).
+
+open CategoryTheory MorphismProperty OMA.S_mo_361701
+
+universe u
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0
   Cardinal.orderBotAleph0OrdToType
@@ -60,11 +81,7 @@ instance leftHorns_isCardinal :
       infer_instance
     infer_instance
 
-theorem main :
-    ∃ F : FunctorialFactorizationData (leftAnodyne.{u}) (leftFibrations.{u}),
-      ∀ f : Arrow SSet.{u},
-        transfiniteCompositionsOfShape (coproducts.{u} leftHorns.{u}).pushouts ℕ
-          (F.i.app f) := by
+theorem OMA.solution : type_of% @OMA.S_mo_361701.main := by
   let e : ℕ ≃o Cardinal.aleph0.{u}.ord.ToType :=
     ULift.orderIso.{u}.symm.trans
       (OrderIso.ofRelIsoLT (Nonempty.some (by simp [← Ordinal.type_eq])))
@@ -72,4 +89,4 @@ theorem main :
   rw [MorphismProperty.transfiniteCompositionsOfShape_eq_of_orderIso _ e]
   exact SmallObject.transfiniteCompositionsOfShape_ιObj leftHorns.{u} Cardinal.aleph0.{u} f.hom
 
-end OMA.S_mo_361701
+#print axioms OMA.solution
