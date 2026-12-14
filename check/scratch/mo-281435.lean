@@ -106,7 +106,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281435.main) := by
       (⊥ : Ideal (A ⊗[K] A)).jacobson :=
     Ideal.radical_le_jacobson ⟨2, by rw [hz2]; exact Ideal.zero_mem _⟩
   rw [h, Ideal.mem_bot] at hzJ
-  have hd : pb.dim = 2 := by simp [pb, p_natDegree]
+  have hd : pb.dim = 2 := by simp [pb]
   let i0 : Fin pb.dim := ⟨0, by omega⟩
   let i1 : Fin pb.dim := ⟨1, by omega⟩
   have hb0 : pb.basis i0 = 1 := by simp [PowerBasis.coe_basis, i0]
@@ -115,9 +115,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281435.main) := by
   let φ : A ⊗[K] A →ₗ[K] K :=
     TensorProduct.lid K K ∘ₗ TensorProduct.map (pb.basis.coord i1) (pb.basis.coord i0)
   have hφ : φ (AdjoinRoot.root p ⊗ₜ[K] (1 : A) + (1 : A) ⊗ₜ[K] AdjoinRoot.root p) = 1 := by
-    simp only [φ, map_add, LinearMap.comp_apply, TensorProduct.map_tmul, TensorProduct.lid_tmul]
+    simp only [φ, map_add, LinearMap.comp_apply, TensorProduct.map_tmul]
     rw [← hb1, ← hb0]
-    simp [Basis.coord_apply, Basis.repr_self, Finsupp.single_apply, hne, hne.symm]
+    simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply,
+      eq_self_iff_true, if_true, hne, hne.symm, if_false, smul_eq_mul, mul_one, mul_zero, add_zero]
+    try simp
   rw [hzJ, map_zero] at hφ
   exact zero_ne_one hφ
 
