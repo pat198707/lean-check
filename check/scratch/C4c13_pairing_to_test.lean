@@ -1,4 +1,12 @@
 import Mathlib
+/-! # C4c part 13: from the edge pairing identity to C4c12's local tensor tests (camp 3, pure Mathlib)
+
+Contents: the C4c12 file unchanged (minus import/`#print`), then section C4c13:
+* `C4c13.integral_mul_iterate_fwdDiffC_eq`: summation by parts, `∫ g · Δ_{-h}^m e = ∫ (I_h^m g)^(m) · e`.
+* `C4c13.tsupport_iterShift_subset`: `tsupport g ⊆ Ioo (A + m h) B`, `h ≥ 0` ⇒ `tsupport (I_h^m g) ⊆ Ioo A B`.
+* `C4c13.htest_of_pairing`: if `∫ f(p) ∫ φ^(m) e_p = 0` for all smooth c.s. `f` and all smooth `φ` with
+  `tsupport φ ⊆ Ioo A B`, then C4c12's hypothesis `htest` holds (Fubini on the local-integrable product).
+* `C4c13.ae_exists_poly_of_pairing`: combined with C4c12: for a.e. parameter, `e p` is a polynomial on `Ioo A B`. -/
 /-! # C4c part 12: local tensor tests ⇒ a.e. polynomial on an interval (camp 3, pure Mathlib)
 
 Contents: the C4c10 file unchanged (minus import/`#print`), the C4c11 section unchanged, then section C4c12:
@@ -1664,4 +1672,103 @@ theorem ae_exists_poly_of_local_tensor
 
 end C4c12
 
-#print axioms C4c12.ae_exists_poly_of_local_tensor
+
+namespace C4c13
+
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+/-- Summation by parts with the `m`-fold shift integral. -/
+theorem integral_mul_iterate_fwdDiffC_eq {e : ℝ → ℂ} (he : Continuous e) {g : ℝ → ℝ}
+    (hg : ContDiff ℝ ∞ g) (hgs : HasCompactSupport g) (h : ℝ) (m : ℕ) :
+    ∫ x, ((g x : ℝ) : ℂ) * (C4c3b.fwdDiffC (-h))^[m] e x
+      = ∫ x, ((iteratedDeriv m (C4c2.iterShift h m g) x : ℝ) : ℂ) * e x := by
+  rw [C4c2.iteratedDeriv_iterShift h hg m, C4c3b.integral_iterate_fwdDiff_mul he hg.continuous hgs h m]
+
+lemma iterShift_zero_fun (h : ℝ) (m : ℕ) : C4c2.iterShift h m (fun _ => (0:ℝ)) = fun _ => 0 := by
+  induction m with
+  | zero => rfl
+  | succ k ih =>
+    rw [C4c2.iterShift_succ, ih]
+    funext x; simp [C4c1.shiftIntegral]
+
+/-- Support of the shift integral of a test supported in the shrunken interval. -/
+theorem tsupport_iterShift_subset {g : ℝ → ℝ} (hgs : HasCompactSupport g) {A B h : ℝ} (hh : 0 ≤ h) (m : ℕ)
+    (hsupp : tsupport g ⊆ Ioo (A + m * h) B) :
+    tsupport (C4c2.iterShift h m g) ⊆ Ioo A B := by
+  rcases (tsupport g).eq_empty_or_nonempty with he | hne
+  · have hg0 : g = fun _ => 0 := by
+      funext u; exact image_eq_zero_of_notMem_tsupport (by rw [he]; exact notMem_empty u)
+    rw [hg0, iterShift_zero_fun]; simp
+  · have hK : IsCompact (tsupport g) := hgs
+    set a := sInf (tsupport g)
+    set b := sSup (tsupport g)
+    have ha : a ∈ tsupport g := hK.sInf_mem hne
+    have hb : b ∈ tsupport g := hK.sSup_mem hne
+    have hgz : ∀ u, u ∉ Icc a b → g u = 0 := by
+      intro u hu
+      refine image_eq_zero_of_notMem_tsupport fun hu' => hu ⟨?_, ?_⟩
+      · exact csInf_le hK.bddBelow hu'
+      · exact le_csSup hK.bddAbove hu'
+    have hsub : Function.support (C4c2.iterShift h m g) ⊆ Icc (a - m * h) b := by
+      intro x hx
+      by_contra hx'
+      exact hx (C4c2.iterShift_eq_zero_of_notMem hh hgz m hx')
+    have hcl : tsupport (C4c2.iterShift h m g) ⊆ Icc (a - m * h) b :=
+      closure_minimal hsub isClosed_Icc
+    refine hcl.trans fun x hx => ⟨?_, ?_⟩
+    · have := (hsupp ha).1; linarith [hx.1]
+    · have := (hsupp hb).2; linarith [hx.2]
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ]
+
+/-- The edge pairing identity (whole-line form) gives C4c12's tensor-test hypothesis for one step `h ≥ 0`. -/
+theorem htest_of_pairing {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B h : ℝ} (hh : 0 ≤ h)
+    (hint : LocallyIntegrable (fun q : E × ℝ => (C4c3b.fwdDiffC (-h))^[m] (e q.1) q.2)
+      (μ.prod (volume : Measure ℝ)))
+    (hpair : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Ioo A B →
+      ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+        ∫ p, ((f p : ℝ) : ℂ) * ∫ x, ((iteratedDeriv m φ x : ℝ) : ℂ) * e p x ∂μ = 0)
+    (f : E → ℝ) (hf : ContDiff ℝ ∞ f) (hfs : HasCompactSupport f)
+    (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (hgs : HasCompactSupport g)
+    (hsupp : tsupport g ⊆ Ioo (A + m * h) B) :
+    ∫ q, (f q.1 * g q.2) • (C4c3b.fwdDiffC (-h))^[m] (e q.1) q.2 ∂(μ.prod (volume : Measure ℝ)) = 0 := by
+  have hcs : HasCompactSupport (fun q : E × ℝ => f q.1 * g q.2) := by
+    refine HasCompactSupport.intro (IsCompact.prod hfs hgs) fun q hq => ?_
+    by_cases h1 : q.1 ∈ tsupport f
+    · have h2 : q.2 ∉ tsupport g := fun h2 => hq ⟨h1, h2⟩
+      simp [image_eq_zero_of_notMem_tsupport h2]
+    · simp [image_eq_zero_of_notMem_tsupport h1]
+  have hcont : Continuous (fun q : E × ℝ => f q.1 * g q.2) :=
+    (hf.continuous.comp continuous_fst).mul (hg.continuous.comp continuous_snd)
+  have hI := hint.integrable_smul_left_of_hasCompactSupport hcont hcs
+  rw [integral_prod _ hI]
+  have hinner : ∀ p, ∫ u, (f p * g u) • (C4c3b.fwdDiffC (-h))^[m] (e p) u
+      = ((f p : ℝ) : ℂ) * ∫ x, ((iteratedDeriv m (C4c2.iterShift h m g) x : ℝ) : ℂ) * e p x := by
+    intro p
+    rw [← integral_mul_iterate_fwdDiffC_eq (he p) hg hgs h m, ← integral_const_mul]
+    congr 1; funext u
+    simp only [Complex.real_smul]; push_cast; ring
+  calc _ = ∫ p, ((f p : ℝ) : ℂ) * ∫ x, ((iteratedDeriv m (C4c2.iterShift h m g) x : ℝ) : ℂ) * e p x ∂μ := by
+          congr 1; funext p; exact hinner p
+    _ = 0 := hpair _ (C4c2.contDiff_iterShift h m hg) (tsupport_iterShift_subset hgs hh m hsupp) f hf hfs
+
+/-- Combined: edge pairing identity ⇒ for a.e. parameter, `e p` is a polynomial of degree `< m` on `Ioo A B`. -/
+theorem ae_exists_poly_of_pairing {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B : ℝ}
+    (hint : ∀ k : ℕ, LocallyIntegrable
+      (fun q : E × ℝ => (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2)
+      (μ.prod (volume : Measure ℝ)))
+    (hpair : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Ioo A B →
+      ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+        ∫ p, ((f p : ℝ) : ℂ) * ∫ x, ((iteratedDeriv m φ x : ℝ) : ℂ) * e p x ∂μ = 0) :
+    ∀ᵐ p ∂μ, ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e p x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) :=
+  C4c12.ae_exists_poly_of_local_tensor he m hint fun k f hf hfs g hg hgs hsupp =>
+    htest_of_pairing he m (by positivity) (hint k) hpair f hf hfs g hg hgs hsupp
+
+end C4c13
+
+#print axioms C4c13.integral_mul_iterate_fwdDiffC_eq
+#print axioms C4c13.tsupport_iterShift_subset
+#print axioms C4c13.htest_of_pairing
+#print axioms C4c13.ae_exists_poly_of_pairing
