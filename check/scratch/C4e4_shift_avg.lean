@@ -20,11 +20,12 @@ theorem integral_mul_shiftAvg_eq_zero {X : Type*} [MeasurableSpace X] {ν : Meas
     (hzero : ∀ t ∈ Ioc 0 h, ∫ q, E q * Φ (q.1, q.2 + t) ∂ν = 0) :
     ∫ q, E q * (∫ t in Ioc 0 h, Φ (q.1, q.2 + t)) ∂ν = 0 := by
   have h1 : ∫ q, E q * (∫ t in Ioc 0 h, Φ (q.1, q.2 + t)) ∂ν =
-      ∫ q, ∫ t in Ioc 0 h, E q * Φ (q.1, q.2 + t) ∂ν := by
+      ∫ q, (∫ t in Ioc 0 h, E q * Φ (q.1, q.2 + t)) ∂ν := by
     refine integral_congr_ae (Filter.Eventually.of_forall fun q => ?_)
     exact (integral_const_mul (E q) _).symm
-  rw [h1, integral_integral_swap (f := fun q t => E q * Φ (q.1, q.2 + t)) hint]
-  rw [setIntegral_congr_fun measurableSet_Ioc (g := fun _ => (0 : ℂ)) (fun t ht => hzero t ht)]
+  rw [h1]
+  refine (integral_integral_swap (f := fun q t => E q * Φ (q.1, q.2 + t)) hint).trans ?_
+  refine (setIntegral_congr_fun measurableSet_Ioc (g := fun _ => (0 : ℂ)) (fun t ht => hzero t ht)).trans ?_
   simp
 
 end C4e4
