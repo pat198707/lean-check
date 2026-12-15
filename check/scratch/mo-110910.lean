@@ -52,7 +52,7 @@ namespace OMA.D_mo_110910
 
 abbrev R := MonoidAlgebra ℤ_[2] Unit
 
-noncomputable def φ : R →+* ℚ_[2] := (MonoidAlgebra.lift ℤ_[2] Unit ℚ_[2] 1).toRingHom
+noncomputable def φ : R →+* ℚ_[2] := (MonoidAlgebra.lift ℤ_[2] ℚ_[2] Unit 1).toRingHom
 
 abbrev M := ℚ_[2] × ℚ_[2]
 
@@ -113,12 +113,20 @@ theorem top_eq (k : ℕ) : pPowerSubmodule R M 2 k = ⊤ := by
   rw [LinearMap.mem_range]
   have h2 : ((2 : ℚ_[2]) ^ k) ≠ 0 := pow_ne_zero _ two_ne_zero
   refine ⟨(((2 : ℚ_[2]) ^ k)⁻¹ * x.1, ((2 : ℚ_[2]) ^ k)⁻¹ * x.2), ?_⟩
-  ext <;> simp [LinearMap.smul_apply, nsmul_eq_mul, h2]
+  show ((2 ^ k) • (LinearMap.id : M →ₗ[R] M)) _ = x
+  rw [LinearMap.smul_apply, LinearMap.id_apply]
+  ext
+  · rw [Prod.smul_fst, nsmul_eq_mul]
+    push_cast
+    exact mul_inv_cancel_left₀ h2 x.1
+  · rw [Prod.smul_snd, nsmul_eq_mul]
+    push_cast
+    exact mul_inv_cancel_left₀ h2 x.2
 
 theorem not_decomp_red (k : ℕ) : ¬ Decomposable R (Reduction R M 2 k) := by
   rintro ⟨U', V', hU', _, _⟩
-  haveI : Subsingleton (Reduction R M 2 k) :=
-    (Submodule.subsingleton_quotient_iff_eq_top).2 (top_eq k)
+  have : Subsingleton (Reduction R M 2 k) :=
+    Submodule.Quotient.subsingleton_iff.2 (top_eq k)
   apply hU'
   ext x
   simp [Subsingleton.elim x 0]
