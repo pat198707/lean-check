@@ -1,4 +1,11 @@
 import Mathlib
+/-! # C4c part 16: interval edge pairing ⇒ a.e. polynomial edge value (gap (c') abstract plug-in; camp 3, pure Mathlib)
+
+Contents: the C4c15 accepted file unchanged (minus import/`#print`), the C4c14 accepted section unchanged (minus
+import/`#print`), then section C4c16:
+* `C4c16.ae_exists_poly_of_interval_pairing`: edge values `e0 p` continuous on `[A, B]`, jointly strongly measurable
+  on `E × ℝ`, bounded by a locally integrable `M p` on `[A, B]`, whose INTERVAL pairings (C4am's shape) vanish against
+  all `f(p) φ^(m)(x)` ⇒ for a.e. `p`, `e0 p` is a polynomial of degree `< m` on `Ioo A B`. -/
 /-! # C4c part 15: local integrability of the finite differences on the product (gap (b); camp 3, pure Mathlib)
 
 Contents: the C4c13 accepted file unchanged (minus import/`#print`), then section C4c15:
@@ -1827,6 +1834,104 @@ theorem locallyIntegrable_iterate_fwdDiffC {e : E → ℝ → ℂ} {M : E → �
 
 end C4c15
 
-#print axioms C4c15.iterate_fwdDiffC_meas_bound
-#print axioms C4c15.locallyIntegrable_of_bound
-#print axioms C4c15.locallyIntegrable_iterate_fwdDiffC
+/-! # C4c part 14: interval pairing ⇒ whole-line pairing with a clamped continuous edge value (camp 3, pure Mathlib)
+
+Bookkeeping for gap (c): C4am's edge value is only continuous on a strip, and its pairing is an interval integral
+over `[A, B]`. Clamping `x ↦ e0 (projIcc A B x)` gives a function continuous on all of `ℝ`, equal to `e0` on `[A, B]`,
+whose whole-line pairing with `φ^(m)` (`tsupport φ ⊆ Ioo A B`) is the interval pairing (C4c13's `hpair` shape).
+* `C4c14.continuous_clamp`, `C4c14.clamp_eq`, `C4c14.intervalIntegral_eq_integral_clamp`. -/
+
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+namespace C4c14
+
+/-- Clamped extension of a function on `[A, B]` to all of `ℝ`. -/
+noncomputable def clamp {A B : ℝ} (hAB : A ≤ B) (e0 : ℝ → ℂ) (x : ℝ) : ℂ := e0 (projIcc A B hAB x)
+
+theorem continuous_clamp {A B : ℝ} (hAB : A ≤ B) {e0 : ℝ → ℂ} (he : ContinuousOn e0 (Icc A B)) :
+    Continuous (clamp hAB e0) :=
+  he.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun x => (projIcc A B hAB x).2
+
+theorem clamp_eq {A B : ℝ} (hAB : A ≤ B) (e0 : ℝ → ℂ) {x : ℝ} (hx : x ∈ Icc A B) :
+    clamp hAB e0 x = e0 x := by
+  simp [clamp, projIcc_of_mem hAB hx]
+
+lemma tsupport_iteratedDeriv_subset {φ : ℝ → ℝ} :
+    ∀ m : ℕ, tsupport (iteratedDeriv m φ) ⊆ tsupport φ
+  | 0 => by simp
+  | m + 1 => by
+    rw [iteratedDeriv_succ]
+    exact tsupport_deriv_subset.trans (tsupport_iteratedDeriv_subset m)
+
+/-- The interval pairing equals the whole-line pairing with the clamped extension. -/
+theorem intervalIntegral_eq_integral_clamp {A B : ℝ} (hAB : A ≤ B) (e0 : ℝ → ℂ) {φ : ℝ → ℝ}
+    (hsupp : tsupport φ ⊆ Ioo A B) (m : ℕ) :
+    ∫ x in A..B, e0 x * ((iteratedDeriv m φ x : ℝ) : ℂ)
+      = ∫ x, ((iteratedDeriv m φ x : ℝ) : ℂ) * clamp hAB e0 x := by
+  rw [intervalIntegral.integral_of_le hAB]
+  have hz : ∀ x, x ∉ Ioc A B → ((iteratedDeriv m φ x : ℝ) : ℂ) * clamp hAB e0 x = 0 := by
+    intro x hx
+    have : x ∉ tsupport (iteratedDeriv m φ) := fun hx' =>
+      hx (Ioo_subset_Ioc_self (hsupp (tsupport_iteratedDeriv_subset m hx')))
+    simp [image_eq_zero_of_notMem_tsupport this]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hz]
+  refine setIntegral_congr_fun measurableSet_Ioc fun x hx => ?_
+  simp only [clamp_eq hAB e0 (Ioc_subset_Icc_self hx)]
+  ring
+
+end C4c14
+
+
+namespace C4c16
+
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ]
+
+theorem stronglyMeasurable_clamp {A B : ℝ} (hAB : A ≤ B) {e0 : E → ℝ → ℂ}
+    (hm : StronglyMeasurable (fun q : E × ℝ => e0 q.1 q.2)) :
+    StronglyMeasurable (fun q : E × ℝ => C4c14.clamp hAB (e0 q.1) q.2) := by
+  have hpm : Measurable (fun q : E × ℝ => (q.1, (projIcc A B hAB q.2 : ℝ))) :=
+    measurable_fst.prodMk ((continuous_subtype_val.comp continuous_projIcc).measurable.comp measurable_snd)
+  exact hm.comp_measurable hpm
+
+theorem norm_clamp_le {A B : ℝ} (hAB : A ≤ B) {e0 : ℝ → ℂ} {M : ℝ}
+    (hb : ∀ x ∈ Icc A B, ‖e0 x‖ ≤ M) (x : ℝ) : ‖C4c14.clamp hAB e0 x‖ ≤ M :=
+  hb _ (projIcc A B hAB x).2
+
+/-- **Plug-in.** Interval edge pairing identity ⇒ a.e. polynomial edge value on `Ioo A B`. -/
+theorem ae_exists_poly_of_interval_pairing {A B : ℝ} (hAB : A ≤ B) {e0 : E → ℝ → ℂ} {M : E → ℝ}
+    (hc : ∀ p, ContinuousOn (e0 p) (Icc A B))
+    (hm : StronglyMeasurable (fun q : E × ℝ => e0 q.1 q.2))
+    (hb : ∀ p, ∀ x ∈ Icc A B, ‖e0 p x‖ ≤ M p) (hM : LocallyIntegrable M μ) (m : ℕ)
+    (hpair : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Ioo A B →
+      ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+        ∫ p, ((f p : ℝ) : ℂ) * (∫ x in A..B, e0 p x * ((iteratedDeriv m φ x : ℝ) : ℂ)) ∂μ = 0) :
+    ∀ᵐ p ∂μ, ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e0 p x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) := by
+  set e : E → ℝ → ℂ := fun p => C4c14.clamp hAB (e0 p)
+  have hec : ∀ p, Continuous (e p) := fun p => C4c14.continuous_clamp hAB (hc p)
+  have hem : StronglyMeasurable (fun q : E × ℝ => e q.1 q.2) := stronglyMeasurable_clamp hAB hm
+  have heb : ∀ p u, ‖e p u‖ ≤ M p := fun p u => norm_clamp_le hAB (hb p) u
+  have hint : ∀ k : ℕ, LocallyIntegrable
+      (fun q : E × ℝ => (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2)
+      (μ.prod (volume : Measure ℝ)) := fun k =>
+    C4c15.locallyIntegrable_iterate_fwdDiffC hem heb hM _ m
+  have hpair' : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Ioo A B →
+      ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+        ∫ p, ((f p : ℝ) : ℂ) * (∫ x, ((iteratedDeriv m φ x : ℝ) : ℂ) * e p x) ∂μ = 0 := by
+    intro φ hφ hsupp f hf hfs
+    have hrw : ∀ p, (∫ x, ((iteratedDeriv m φ x : ℝ) : ℂ) * e p x)
+        = ∫ x in A..B, e0 p x * ((iteratedDeriv m φ x : ℝ) : ℂ) := fun p =>
+      (C4c14.intervalIntegral_eq_integral_clamp hAB (e0 p) hsupp m).symm
+    simp only [hrw]
+    exact hpair φ hφ hsupp f hf hfs
+  filter_upwards [C4c13.ae_exists_poly_of_pairing hec m hint hpair'] with p ⟨a, ha⟩
+  exact ⟨a, fun x hx => (C4c14.clamp_eq hAB (e0 p) (Ioo_subset_Icc_self hx)).symm.trans (ha x hx)⟩
+
+end C4c16
+
+#print axioms C4c16.stronglyMeasurable_clamp
+#print axioms C4c16.ae_exists_poly_of_interval_pairing
