@@ -1,14 +1,10 @@
 import Mathlib
-/-! # C4c part 10: local a.e. swap + local polynomial step (camp 3, pure Mathlib)
+/-! # C4c part 11: B3c+ on a strip (local tensor tests) (camp 3, pure Mathlib)
 
-Contents: the C4c9 accepted file unchanged (minus its import/`#print` lines), then section C4c10:
-* `C4c10.exists_poly_of_local_fwdDiff`: if for every step `h = 1/(k+1)` the backward difference
-  `Δ_{-h}^m e` vanishes on `Ioo (A + m h) B` (the points where it only uses values inside `Ioo A B`),
-  then `e` is a polynomial of degree `< m` on `Ioo A B` (C4c9 + B4a; no information outside the interval).
-* `C4c10.ae_forall_local_of_ae_prod`: local a.e. swap: a.e. on (parameter, u) with `u` in the shrunken
-  interval ⇒ for a.e. parameter, for all steps, everywhere on the shrunken interval (continuity).
-* `C4c10.ae_exists_poly_local_of_ae_prod`: combination: for a.e. parameter, `e p` is a polynomial on `Ioo A B`.
-Not yet here: deriving the a.e.-on-product hypothesis from LOCAL tensor tests (B3c+ on an open subset). -/
+Contents: the C4c9 accepted file unchanged (minus its import/`#print` lines), then section C4c11:
+* `C4c11.ae_eq_zero_on_strip_of_local_tensor`: if `H : E × ℝ → V` is locally integrable and pairs to zero with
+  every tensor test `f(p) g(u)` whose `g` has `tsupport g ⊆ Ioo a b`, then `H = 0` a.e. on `E × Ioo a b`
+  (apply B3c+ to `β_n(u) • H` for an exhausting sequence of smooth bumps `β_n` with closed support in `Ioo a b`). -/
 /-! # C4c part 9: the du Bois-Reymond step from finite differences that vanish only LOCALLY (camp 3, pure Mathlib)
 
 Contents: the C4c8 accepted file unchanged (minus its import/`#print` lines), then section C4c9:
@@ -1503,70 +1499,69 @@ theorem integral_iteratedDeriv_mul_eq_zero_of_tsupport {e : ℝ → ℂ} (he : C
 end C4c9
 
 
-namespace C4c10
+namespace C4c11
 
 open MeasureTheory Set Filter
 open scoped ContDiff
 
-/-- Local polynomial step: differences vanishing on the shrunken interval for every step. -/
-theorem exists_poly_of_local_fwdDiff {e : ℝ → ℂ} (he : Continuous e) (m : ℕ) {A B : ℝ}
-    (hΔ : ∀ k : ℕ, ∀ x ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B,
-      (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] e x = 0) :
-    ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) := by
-  refine B4a.exists_poly_of_integral_iteratedDeriv_mul_eq_zero m he.continuousOn
-    (fun ψ hψ hs hsub => C4c9.integral_iteratedDeriv_mul_eq_zero_of_tsupport he m hψ hs (fun K => ?_))
-  by_cases hne : (tsupport ψ).Nonempty
-  · obtain ⟨x0, hx0, hmin⟩ := hs.isCompact.exists_isMinOn hne continuousOn_id
-    have hA : A < x0 := (hsub hx0).1
-    have hd : 0 < x0 - A := sub_pos.mpr hA
-    obtain ⟨n, hn⟩ := exists_nat_gt ((m : ℝ) / (x0 - A))
-    refine ⟨max K n, le_max_left _ _, fun x hx => hΔ (max K n) x ⟨?_, (hsub hx).2⟩⟩
-    have hk : (n : ℝ) ≤ ((max K n : ℕ) : ℝ) := by exact_mod_cast le_max_right K n
-    have hpos : (0 : ℝ) < ((max K n : ℕ) : ℝ) + 1 := by positivity
-    have h1 : (m : ℝ) < (x0 - A) * (((max K n : ℕ) : ℝ) + 1) := by
-      rw [div_lt_iff₀ hd] at hn
-      nlinarith
-    have h2 : (m : ℝ) * (1 / (((max K n : ℕ) : ℝ) + 1)) < x0 - A := by
-      rw [mul_one_div, div_lt_iff₀ hpos]
-      exact h1
-    have h3 : x0 ≤ x := by simpa using isMinOn_iff.mp hmin x hx
-    linarith
-  · exact ⟨K, le_rfl, fun x hx => absurd ⟨x, hx⟩ hne⟩
+variable {E V : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  {μ : Measure E} [SFinite μ]
 
-/-- Local a.e. swap. -/
-theorem ae_forall_local_of_ae_prod
-    {E : Type*} [MeasurableSpace E] {μ : Measure E}
-    {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B : ℝ}
-    (h : ∀ k : ℕ, ∀ᵐ q ∂(μ.prod (volume : Measure ℝ)),
-      q.2 ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B →
-        (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2 = 0) :
-    ∀ᵐ p ∂μ, ∀ k : ℕ, ∀ x ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B,
-      (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e p) x = 0 := by
-  have h0 := ae_all_iff.2 h
-  have h1 := Measure.ae_ae_of_ae_prod h0
-  filter_upwards [h1] with p hp
-  intro k
-  have h2 : (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e p)
-      =ᵐ[(volume : Measure ℝ).restrict (Ioo (A + m * (1 / ((k : ℝ) + 1))) B)] (0 : ℝ → ℂ) := by
-    rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
-    filter_upwards [hp] with u hu hmem
-    exact hu k hmem
-  exact Measure.eqOn_open_of_ae_eq h2 isOpen_Ioo
-    (C4c3b.continuous_iterate_fwdDiffC _ (he p) m).continuousOn continuousOn_const
+/-- B3c+ localised to the strip `E × Ioo a b`. -/
+theorem ae_eq_zero_on_strip_of_local_tensor
+    (H : E × ℝ → V) (hH : LocallyIntegrable H (μ.prod (volume : Measure ℝ))) {a b : ℝ}
+    (h : ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+      ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ioo a b →
+        ∫ q, (f q.1 * g q.2) • H q ∂(μ.prod (volume : Measure ℝ)) = 0) :
+    ∀ᵐ q ∂(μ.prod (volume : Measure ℝ)), q.2 ∈ Ioo a b → H q = 0 := by
+  by_cases hab : a < b
+  swap
+  · exact Eventually.of_forall (fun q hq => absurd (hq.1.trans hq.2) hab)
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = (a + b) / 2 := ⟨_, rfl⟩
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, r = (b - a) / 2 := ⟨_, rfl⟩
+  have hr0 : 0 < r := by rw [hr]; linarith
+  have hlt : ∀ n : ℕ, r * ((n : ℝ) + 1) / ((n : ℝ) + 3) < r * ((n : ℝ) + 2) / ((n : ℝ) + 3) := by
+    intro n
+    rw [div_lt_div_iff_of_pos_right (by positivity)]
+    nlinarith
+  let β : ℕ → ContDiffBump c := fun n =>
+    ⟨r * ((n : ℝ) + 1) / ((n : ℝ) + 3), r * ((n : ℝ) + 2) / ((n : ℝ) + 3), div_pos (mul_pos hr0 (by positivity)) (by positivity), hlt n⟩
+  have hout : ∀ n : ℕ, r * ((n : ℝ) + 2) / ((n : ℝ) + 3) < r := by
+    intro n
+    rw [div_lt_iff₀ (by positivity)]
+    nlinarith
+  have hsupp : ∀ n : ℕ, tsupport (β n) ⊆ Ioo a b := by
+    intro n x hx
+    rw [ContDiffBump.tsupport_eq, Metric.mem_closedBall, Real.dist_eq] at hx
+    have hx' : |x - c| ≤ r * ((n : ℝ) + 2) / ((n : ℝ) + 3) := hx
+    have h1 := abs_le.mp hx'
+    have h2 := hout n
+    constructor <;> linarith [h1.1, h1.2]
+  have key : ∀ n : ℕ, ∀ᵐ q ∂(μ.prod (volume : Measure ℝ)), (β n q.2) • H q = 0 := by
+    intro n
+    refine B3c.ae_eq_zero_of_integral_tensor_smul_eq_zero (fun q => (β n q.2) • H q) ?_ ?_
+    · exact LocallyIntegrable.continuous_smul (g := fun q : E × ℝ => β n q.2)
+        ((β n).continuous.comp continuous_snd) hH
+    · intro f hf hfs g hg hgs
+      have hT := h f hf hfs (fun u => g u * β n u) (hg.mul (β n).contDiff)
+        (HasCompactSupport.mul_right (f' := β n) hgs)
+        (tsupport_mul_subset_right.trans (hsupp n))
+      simpa only [smul_smul, mul_assoc] using hT
+  filter_upwards [ae_all_iff.2 key] with q hq hmem
+  have hd : |q.2 - c| < r := abs_sub_lt_iff.2 ⟨by linarith [hmem.2], by linarith [hmem.1]⟩
+  have hd0 : 0 < r - |q.2 - c| := sub_pos.mpr hd
+  obtain ⟨n, hn⟩ := exists_nat_gt (2 * r / (r - |q.2 - c|))
+  have hin : |q.2 - c| ≤ r * ((n : ℝ) + 1) / ((n : ℝ) + 3) := by
+    rw [le_div_iff₀ (by positivity)]
+    rw [div_lt_iff₀ hd0] at hn
+    nlinarith [abs_nonneg (q.2 - c)]
+  have h1 : β n q.2 = 1 := (β n).one_of_mem_closedBall (by
+    rw [Metric.mem_closedBall, Real.dist_eq]; exact hin)
+  have := hq n
+  rwa [h1, one_smul] at this
 
-/-- Combination: for a.e. parameter, `e p` is a polynomial of degree `< m` on `Ioo A B`. -/
-theorem ae_exists_poly_local_of_ae_prod
-    {E : Type*} [MeasurableSpace E] {μ : Measure E}
-    {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B : ℝ}
-    (h : ∀ k : ℕ, ∀ᵐ q ∂(μ.prod (volume : Measure ℝ)),
-      q.2 ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B →
-        (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2 = 0) :
-    ∀ᵐ p ∂μ, ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e p x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) := by
-  filter_upwards [ae_forall_local_of_ae_prod he m h] with p hp
-  exact exists_poly_of_local_fwdDiff (he p) m hp
+end C4c11
 
-end C4c10
-
-#print axioms C4c10.exists_poly_of_local_fwdDiff
-#print axioms C4c10.ae_forall_local_of_ae_prod
-#print axioms C4c10.ae_exists_poly_local_of_ae_prod
+#print axioms C4c11.ae_eq_zero_on_strip_of_local_tensor
