@@ -1,10 +1,20 @@
 import Mathlib
-/-! # C4c part 11: B3c+ on a strip (local tensor tests) (camp 3, pure Mathlib)
+/-! # C4c part 12: local tensor tests ⇒ a.e. polynomial on an interval (camp 3, pure Mathlib)
 
-Contents: the C4c9 accepted file unchanged (minus its import/`#print` lines), then section C4c11:
-* `C4c11.ae_eq_zero_on_strip_of_local_tensor`: if `H : E × ℝ → V` is locally integrable and pairs to zero with
-  every tensor test `f(p) g(u)` whose `g` has `tsupport g ⊆ Ioo a b`, then `H = 0` a.e. on `E × Ioo a b`
-  (apply B3c+ to `β_n(u) • H` for an exhausting sequence of smooth bumps `β_n` with closed support in `Ioo a b`). -/
+Contents: the C4c10 file unchanged (minus import/`#print`), the C4c11 section unchanged, then section C4c12:
+* `C4c12.ae_exists_poly_of_local_tensor`: if for each step `h = 1/(k+1)` the difference `Δ_{-h}^m e_p(u)` is locally
+  integrable on (parameter, u) and pairs to zero with all tensor tests `f(p) g(u)`, `tsupport g ⊆ Ioo (A + m h) B`,
+  then for a.e. parameter `e p` is a polynomial of degree `< m` on `Ioo A B`. -/
+/-! # C4c part 10: local a.e. swap + local polynomial step (camp 3, pure Mathlib)
+
+Contents: the C4c9 accepted file unchanged (minus its import/`#print` lines), then section C4c10:
+* `C4c10.exists_poly_of_local_fwdDiff`: if for every step `h = 1/(k+1)` the backward difference
+  `Δ_{-h}^m e` vanishes on `Ioo (A + m h) B` (the points where it only uses values inside `Ioo A B`),
+  then `e` is a polynomial of degree `< m` on `Ioo A B` (C4c9 + B4a; no information outside the interval).
+* `C4c10.ae_forall_local_of_ae_prod`: local a.e. swap: a.e. on (parameter, u) with `u` in the shrunken
+  interval ⇒ for a.e. parameter, for all steps, everywhere on the shrunken interval (continuity).
+* `C4c10.ae_exists_poly_local_of_ae_prod`: combination: for a.e. parameter, `e p` is a polynomial on `Ioo A B`.
+Not yet here: deriving the a.e.-on-product hypothesis from LOCAL tensor tests (B3c+ on an open subset). -/
 /-! # C4c part 9: the du Bois-Reymond step from finite differences that vanish only LOCALLY (camp 3, pure Mathlib)
 
 Contents: the C4c8 accepted file unchanged (minus its import/`#print` lines), then section C4c9:
@@ -1499,6 +1509,70 @@ theorem integral_iteratedDeriv_mul_eq_zero_of_tsupport {e : ℝ → ℂ} (he : C
 end C4c9
 
 
+namespace C4c10
+
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+/-- Local polynomial step: differences vanishing on the shrunken interval for every step. -/
+theorem exists_poly_of_local_fwdDiff {e : ℝ → ℂ} (he : Continuous e) (m : ℕ) {A B : ℝ}
+    (hΔ : ∀ k : ℕ, ∀ x ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B,
+      (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] e x = 0) :
+    ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) := by
+  refine B4a.exists_poly_of_integral_iteratedDeriv_mul_eq_zero m he.continuousOn
+    (fun ψ hψ hs hsub => C4c9.integral_iteratedDeriv_mul_eq_zero_of_tsupport he m hψ hs (fun K => ?_))
+  by_cases hne : (tsupport ψ).Nonempty
+  · obtain ⟨x0, hx0, hmin⟩ := hs.isCompact.exists_isMinOn hne continuousOn_id
+    have hA : A < x0 := (hsub hx0).1
+    have hd : 0 < x0 - A := sub_pos.mpr hA
+    obtain ⟨n, hn⟩ := exists_nat_gt ((m : ℝ) / (x0 - A))
+    refine ⟨max K n, le_max_left _ _, fun x hx => hΔ (max K n) x ⟨?_, (hsub hx).2⟩⟩
+    have hk : (n : ℝ) ≤ ((max K n : ℕ) : ℝ) := by exact_mod_cast le_max_right K n
+    have hpos : (0 : ℝ) < ((max K n : ℕ) : ℝ) + 1 := by positivity
+    have h1 : (m : ℝ) < (x0 - A) * (((max K n : ℕ) : ℝ) + 1) := by
+      rw [div_lt_iff₀ hd] at hn
+      nlinarith
+    have h2 : (m : ℝ) * (1 / (((max K n : ℕ) : ℝ) + 1)) < x0 - A := by
+      rw [mul_one_div, div_lt_iff₀ hpos]
+      exact h1
+    have h3 : x0 ≤ x := by simpa using isMinOn_iff.mp hmin x hx
+    linarith
+  · exact ⟨K, le_rfl, fun x hx => absurd ⟨x, hx⟩ hne⟩
+
+/-- Local a.e. swap. -/
+theorem ae_forall_local_of_ae_prod
+    {E : Type*} [MeasurableSpace E] {μ : Measure E}
+    {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B : ℝ}
+    (h : ∀ k : ℕ, ∀ᵐ q ∂(μ.prod (volume : Measure ℝ)),
+      q.2 ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B →
+        (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2 = 0) :
+    ∀ᵐ p ∂μ, ∀ k : ℕ, ∀ x ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B,
+      (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e p) x = 0 := by
+  have h0 := ae_all_iff.2 h
+  have h1 := Measure.ae_ae_of_ae_prod h0
+  filter_upwards [h1] with p hp
+  intro k
+  have h2 : (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e p)
+      =ᵐ[(volume : Measure ℝ).restrict (Ioo (A + m * (1 / ((k : ℝ) + 1))) B)] (0 : ℝ → ℂ) := by
+    rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
+    filter_upwards [hp] with u hu hmem
+    exact hu k hmem
+  exact Measure.eqOn_open_of_ae_eq h2 isOpen_Ioo
+    (C4c3b.continuous_iterate_fwdDiffC _ (he p) m).continuousOn continuousOn_const
+
+/-- Combination: for a.e. parameter, `e p` is a polynomial of degree `< m` on `Ioo A B`. -/
+theorem ae_exists_poly_local_of_ae_prod
+    {E : Type*} [MeasurableSpace E] {μ : Measure E}
+    {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B : ℝ}
+    (h : ∀ k : ℕ, ∀ᵐ q ∂(μ.prod (volume : Measure ℝ)),
+      q.2 ∈ Ioo (A + m * (1 / ((k : ℝ) + 1))) B →
+        (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2 = 0) :
+    ∀ᵐ p ∂μ, ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e p x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) := by
+  filter_upwards [ae_forall_local_of_ae_prod he m h] with p hp
+  exact exists_poly_of_local_fwdDiff (he p) m hp
+
+end C4c10
+
 namespace C4c11
 
 open MeasureTheory Set Filter
@@ -1564,4 +1638,30 @@ theorem ae_eq_zero_on_strip_of_local_tensor
 
 end C4c11
 
-#print axioms C4c11.ae_eq_zero_on_strip_of_local_tensor
+
+namespace C4c12
+
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ]
+
+/-- Step (iv) + 1-D part of (v), interval-local form. -/
+theorem ae_exists_poly_of_local_tensor
+    {e : E → ℝ → ℂ} (he : ∀ p, Continuous (e p)) (m : ℕ) {A B : ℝ}
+    (hint : ∀ k : ℕ, LocallyIntegrable
+      (fun q : E × ℝ => (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2)
+      (μ.prod (volume : Measure ℝ)))
+    (htest : ∀ k : ℕ, ∀ f : E → ℝ, ContDiff ℝ ∞ f → HasCompactSupport f →
+      ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
+        tsupport g ⊆ Ioo (A + m * (1 / ((k : ℝ) + 1))) B →
+        ∫ q, (f q.1 * g q.2) • (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (e q.1) q.2
+          ∂(μ.prod (volume : Measure ℝ)) = 0) :
+    ∀ᵐ p ∂μ, ∃ a : Fin m → ℂ, ∀ x ∈ Ioo A B, e p x = ∑ i, a i * (x : ℂ) ^ (i : ℕ) :=
+  C4c10.ae_exists_poly_local_of_ae_prod he m fun k =>
+    C4c11.ae_eq_zero_on_strip_of_local_tensor _ (hint k) (htest k)
+
+end C4c12
+
+#print axioms C4c12.ae_exists_poly_of_local_tensor
