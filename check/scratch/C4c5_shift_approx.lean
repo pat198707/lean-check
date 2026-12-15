@@ -1,5 +1,13 @@
 import Mathlib
-/-! # C4c part 4: the m-th forward difference of a smooth function is an m-fold shift integral (camp 3, pure Mathlib)
+/-! # C4c part 5: iterated shift integrals approximate h^m g uniformly (camp 3, pure Mathlib)
+
+Section `C4c5` (after the unchanged C4c parts 1-4): for continuous compactly supported `g`, for every `ε > 0`
+there is `δ > 0` with `|I_h^m g x - h^m g x| ≤ ε h^m` for all `0 ≤ h < δ` and all `x`
+(`C4c5.iterShift_approx`). With part 4 (`Δ_h^m ψ = I_h^m ψ^(m)`) this gives `Δ_h^m ψ / h^m → ψ^(m)` uniformly.
+
+Original part 4 header:
+
+# C4c part 4: the m-th forward difference of a smooth function is an m-fold shift integral (camp 3, pure Mathlib)
 
 Section `C4c4` (after the unchanged C4c parts 1-3b): for smooth `ψ` and any step `h`,
 `Δ_h^m ψ = I_h^m (ψ^(m))` (`C4c4.iterate_fwdDiff_eq_iterShift`), where `I_h g x = ∫_0^h g (x + t) dt`.
@@ -312,5 +320,85 @@ theorem iterate_fwdDiff_eq_iterShift (h : ℝ) (m : ℕ) {ψ : ℝ → ℝ} (hψ
 
 end C4c4
 
-#print axioms C4c4.fwdDiff_eq_shiftIntegral_deriv
-#print axioms C4c4.iterate_fwdDiff_eq_iterShift
+namespace C4c5
+open C4c1
+
+lemma continuous_shiftIntegral (h : ℝ) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous (shiftIntegral h f) :=
+  continuous_iff_continuousAt.2 fun x => (hasDerivAt_shiftIntegral h hf x).continuousAt
+
+lemma continuous_iterShift (h : ℝ) (m : ℕ) {f : ℝ → ℝ} (hf : Continuous f) :
+    Continuous (C4c2.iterShift h m f) := by
+  induction m with
+  | zero => simpa [C4c2.iterShift] using hf
+  | succ k ih => rw [C4c2.iterShift_succ]; exact continuous_shiftIntegral h ih
+
+/-- A shift integral over `[0, h]` of a function bounded by `M` is bounded by `M h`. -/
+lemma abs_shiftIntegral_le {h M : ℝ} (hh : 0 ≤ h) {f : ℝ → ℝ} (hf : ∀ x, |f x| ≤ M) (x : ℝ) :
+    |shiftIntegral h f x| ≤ M * h := by
+  have hb : ∀ t ∈ Ι (0:ℝ) h, ‖f (x + t)‖ ≤ M := fun t _ => by
+    rw [Real.norm_eq_abs]; exact hf (x + t)
+  have := intervalIntegral.norm_integral_le_of_norm_le_const hb
+  simpa [shiftIntegral, Real.norm_eq_abs, abs_of_nonneg hh] using this
+
+lemma shiftIntegral_sub_mul (h : ℝ) {g : ℝ → ℝ} (hg : Continuous g) (x : ℝ) :
+    shiftIntegral h g x - h * g x = ∫ t in (0:ℝ)..h, (g (x + t) - g x) := by
+  unfold shiftIntegral
+  rw [intervalIntegral.integral_sub
+    ((hg.comp (continuous_const.add continuous_id)).intervalIntegrable _ _) intervalIntegrable_const]
+  simp
+
+/-- One shift integral of a uniformly continuous function is `h g(x)` up to `ε h`, uniformly in `x`. -/
+lemma shiftIntegral_approx {g : ℝ → ℝ} (hg : Continuous g) (hs : HasCompactSupport g) {ε : ℝ}
+    (hε : 0 < ε) : ∃ δ > 0, ∀ h, 0 ≤ h → h < δ → ∀ x, |shiftIntegral h g x - h * g x| ≤ ε * h := by
+  obtain ⟨δ, hδ, hU⟩ := Metric.uniformContinuous_iff.mp (hs.uniformContinuous_of_continuous hg) ε hε
+  refine ⟨δ, hδ, fun h hh hhδ x => ?_⟩
+  rw [shiftIntegral_sub_mul h hg x]
+  have hb : ∀ t ∈ Ι (0:ℝ) h, ‖g (x + t) - g x‖ ≤ ε := by
+    intro t ht
+    rw [Set.uIoc_of_le hh] at ht
+    have hd : dist (x + t) x < δ := by
+      rw [Real.dist_eq]; simp [abs_of_pos ht.1]; linarith [ht.2]
+    rw [Real.norm_eq_abs, ← Real.dist_eq]; exact (hU hd).le
+  have := intervalIntegral.norm_integral_le_of_norm_le_const hb
+  simpa [Real.norm_eq_abs, abs_of_nonneg hh] using this
+
+/-- **Uniform approximation by iterated shift integrals.** For continuous compactly supported `g`,
+`I_h^m g = h^m g + o(h^m)` uniformly in `x` as `h → 0⁺`. -/
+theorem iterShift_approx {g : ℝ → ℝ} (hg : Continuous g) (hs : HasCompactSupport g) (m : ℕ) {ε : ℝ}
+    (hε : 0 < ε) : ∃ δ > 0, ∀ h, 0 ≤ h → h < δ → ∀ x,
+      |C4c2.iterShift h m g x - h ^ m * g x| ≤ ε * h ^ m := by
+  induction m generalizing ε with
+  | zero => exact ⟨1, one_pos, fun h _ _ x => by simp [C4c2.iterShift, hε.le]⟩
+  | succ m ih =>
+    obtain ⟨δ1, hδ1, h1⟩ := ih (half_pos hε)
+    obtain ⟨δ2, hδ2, h2⟩ := shiftIntegral_approx hg hs (half_pos hε)
+    refine ⟨min δ1 δ2, lt_min hδ1 hδ2, fun h hh hhδ x => ?_⟩
+    have hc : Continuous (C4c2.iterShift h m g) := continuous_iterShift h m hg
+    have key : C4c2.iterShift h (m + 1) g x - h ^ (m + 1) * g x =
+        shiftIntegral h (fun y => C4c2.iterShift h m g y - h ^ m * g y) x
+          + h ^ m * (shiftIntegral h g x - h * g x) := by
+      rw [C4c2.iterShift_succ]
+      unfold shiftIntegral
+      rw [intervalIntegral.integral_sub
+        ((hc.comp (continuous_const.add continuous_id)).intervalIntegrable _ _)
+        ((continuous_const.mul (hg.comp (continuous_const.add continuous_id))).intervalIntegrable _ _),
+        intervalIntegral.integral_const_mul]
+      ring
+    rw [key]
+    have hpow : 0 ≤ h ^ m := pow_nonneg hh m
+    have b1 := abs_shiftIntegral_le hh
+      (fun y => h1 h hh (lt_of_lt_of_le hhδ (min_le_left _ _)) y) x
+    have b2 := h2 h hh (lt_of_lt_of_le hhδ (min_le_right _ _)) x
+    calc |shiftIntegral h (fun y => C4c2.iterShift h m g y - h ^ m * g y) x
+            + h ^ m * (shiftIntegral h g x - h * g x)|
+        ≤ |shiftIntegral h (fun y => C4c2.iterShift h m g y - h ^ m * g y) x|
+            + |h ^ m * (shiftIntegral h g x - h * g x)| := abs_add_le _ _
+      _ ≤ ε / 2 * h ^ m * h + h ^ m * (ε / 2 * h) := by
+          rw [abs_mul, abs_of_nonneg hpow]
+          exact add_le_add b1 (mul_le_mul_of_nonneg_left b2 hpow)
+      _ = ε * h ^ (m + 1) := by ring
+
+end C4c5
+
+#print axioms C4c5.iterShift_approx
