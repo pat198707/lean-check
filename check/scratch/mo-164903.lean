@@ -39,6 +39,8 @@ theorem main :
   sorry
 
 end OMA.S_mo_164903
+open OMA.S_mo_164903
+
 namespace OMA.D_mo_164903
 
 open Polynomial
