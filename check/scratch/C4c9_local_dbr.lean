@@ -1,4 +1,11 @@
 import Mathlib
+/-! # C4c part 9: the du Bois-Reymond step from finite differences that vanish only LOCALLY (camp 3, pure Mathlib)
+
+Contents: the C4c8 accepted file unchanged (minus its import/`#print` lines), then section C4c9:
+* `C4c9.integral_iteratedDeriv_mul_eq_zero_of_frequently`: as `C4c6.integral_iteratedDeriv_mul_eq_zero`, but the
+  difference `Δ_{-1/(k+1)}^m e` only has to pair to zero with `ψ` itself, and only for infinitely many `k`.
+* `C4c9.integral_iteratedDeriv_mul_eq_zero_of_tsupport`: enough that `Δ_{-1/(k+1)}^m e = 0` on `tsupport ψ` for
+  infinitely many `k` (the shape an interval-local edge identity gives). -/
 /-! # C4c part 8: the a.e. swap of step (iv) (camp 3, pure Mathlib)
 
 Contents: the C4c7 accepted file unchanged (minus its import/`#print` lines), the B3c+ accepted file unchanged
@@ -1359,5 +1366,131 @@ theorem ae_exists_poly_of_tensor
 
 end C4c8
 
-#print axioms C4c8.ae_forall_iterate_fwdDiffC_eq_zero_of_ae_prod
-#print axioms C4c8.ae_exists_poly_of_tensor
+
+namespace C4c9
+
+open MeasureTheory Set Filter
+open C4c6
+open scoped ContDiff
+
+/-- Local du Bois-Reymond step: pairing hypothesis only for infinitely many steps. -/
+theorem integral_iteratedDeriv_mul_eq_zero_of_frequently {e : ℝ → ℂ} (he : Continuous e) (m : ℕ)
+    {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hs : HasCompactSupport ψ)
+    (hΔ : ∀ K : ℕ, ∃ k : ℕ, K ≤ k ∧
+      ∫ x, ((ψ x : ℝ) : ℂ) * (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] e x = 0) :
+    ∫ x, ((iteratedDeriv m ψ x : ℝ) : ℂ) * e x = 0 := by
+  have hg : Continuous (iteratedDeriv m ψ) :=
+    hψ.continuous_iteratedDeriv m (by exact_mod_cast le_of_lt (ENat.coe_lt_top m))
+  have hgs : HasCompactSupport (iteratedDeriv m ψ) := hasCompactSupport_iteratedDeriv hs m
+  obtain ⟨a, b, hab⟩ := exists_Icc_of_hasCompactSupport hgs
+  set g := iteratedDeriv m ψ with hgdef
+  set I := ∫ x, ((g x : ℝ) : ℂ) * e x with hIdef
+  have hzero : ∀ k : ℕ,
+      ∫ x, ((ψ x : ℝ) : ℂ) * (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] e x = 0 →
+      ∫ x, ((C4c2.iterShift (1 / ((k : ℝ) + 1)) m g x : ℝ) : ℂ) * e x = 0 := by
+    intro k hk
+    rw [hgdef, ← C4c4.iterate_fwdDiff_eq_iterShift _ m hψ,
+      C4c3b.integral_iterate_fwdDiff_mul he hψ.continuous hs]
+    exact hk
+  have hC : 0 ≤ ∫ x in Set.Icc (a - m) b, ‖e x‖ :=
+    setIntegral_nonneg measurableSet_Icc (fun _ _ => norm_nonneg _)
+  have main : ∀ ε > 0, ‖I‖ ≤ ε * ∫ x in Set.Icc (a - m) b, ‖e x‖ := by
+    intro ε hε
+    obtain ⟨δ, hδ, happ⟩ := C4c5.iterShift_approx hg hgs m hε
+    obtain ⟨k0, hk0⟩ := exists_nat_one_div_lt (K := ℝ) (lt_min hδ one_pos)
+    obtain ⟨k, hk0k, hkz⟩ := hΔ k0
+    have hk0k' : (k0 : ℝ) + 1 ≤ (k : ℝ) + 1 := by
+      have : (k0 : ℝ) ≤ k := by exact_mod_cast hk0k
+      linarith
+    have hk : 1 / ((k : ℝ) + 1) < min δ 1 :=
+      lt_of_le_of_lt (one_div_le_one_div_of_le (by positivity) hk0k') hk0
+    set h : ℝ := 1 / ((k : ℝ) + 1) with hhdef
+    have hh0 : 0 < h := by rw [hhdef]; positivity
+    have hpos : 0 < h ^ m := pow_pos hh0 m
+    have hle1 : h ≤ 1 := (lt_of_lt_of_le hk (min_le_right _ _)).le
+    have hlt : h < δ := lt_of_lt_of_le hk (min_le_left _ _)
+    have hz := hzero k hkz
+    try rw [← hhdef] at hz
+    have hsupp : ∀ x, x ∉ Set.Icc (a - m) b → C4c2.iterShift h m g x = 0 := by
+      intro x hx
+      refine C4c2.iterShift_eq_zero_of_notMem hh0.le hab m (fun hx' => hx ⟨?_, hx'.2⟩)
+      have : (m : ℝ) * h ≤ m := mul_le_of_le_one_right (Nat.cast_nonneg m) hle1
+      linarith [hx'.1]
+    have hgsupp : ∀ x, x ∉ Set.Icc (a - m) b → g x = 0 := by
+      intro x hx
+      refine hab x (fun hx' => hx ⟨?_, hx'.2⟩)
+      have : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+      linarith [hx'.1]
+    have hcI : Continuous (C4c2.iterShift h m g) := C4c5.continuous_iterShift h m hg
+    have i1 : Integrable (fun x => ((g x : ℝ) : ℂ) * e x) :=
+      ((Complex.continuous_ofReal.comp hg).mul he).integrable_of_hasCompactSupport
+        (HasCompactSupport.mul_right (hgs.comp_left Complex.ofReal_zero))
+    have i2 : Integrable (fun x => ((C4c2.iterShift h m g x / h ^ m : ℝ) : ℂ) * e x) := by
+      refine ((Complex.continuous_ofReal.comp (hcI.div_const _)).mul he).integrable_of_hasCompactSupport
+        (HasCompactSupport.intro (isCompact_Icc (a := a - m) (b := b))
+          (fun x (hx : x ∉ Set.Icc (a - m) b) => ?_))
+      simp [hsupp x hx]
+    have eq : I = ∫ x, (((g x - C4c2.iterShift h m g x / h ^ m : ℝ)) : ℂ) * e x := by
+      have h3 : ∫ x, ((C4c2.iterShift h m g x / h ^ m : ℝ) : ℂ) * e x
+          = ((h ^ m)⁻¹ : ℂ) * ∫ x, ((C4c2.iterShift h m g x : ℝ) : ℂ) * e x := by
+        rw [← integral_const_mul]; congr 1; funext x; push_cast; ring
+      simp only [Complex.ofReal_sub, sub_mul]
+      rw [integral_sub i1 i2, h3, hz, mul_zero, sub_zero]
+    have hon : IntegrableOn (fun x => ε * ‖e x‖) (Set.Icc (a - m) b) :=
+      (continuous_const.mul he.norm).integrableOn_Icc
+    have hint : Integrable (Set.indicator (Set.Icc (a - m) b) (fun x => ε * ‖e x‖)) :=
+      hon.integrable_indicator measurableSet_Icc
+    have hbound : ∀ x, ‖(((g x - C4c2.iterShift h m g x / h ^ m : ℝ)) : ℂ) * e x‖
+        ≤ Set.indicator (Set.Icc (a - m) b) (fun x => ε * ‖e x‖) x := by
+      intro x
+      by_cases hx : x ∈ Set.Icc (a - m) b
+      · rw [Set.indicator_of_mem hx, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+        refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+        have hx1 := happ h hh0.le hlt x
+        rw [show g x - C4c2.iterShift h m g x / h ^ m
+            = -(C4c2.iterShift h m g x - h ^ m * g x) / h ^ m by field_simp <;> ring,
+          abs_div, abs_neg, abs_of_pos hpos, div_le_iff₀ hpos]
+        exact hx1
+      · rw [Set.indicator_of_notMem hx, hsupp x hx, hgsupp x hx]; simp
+    calc ‖I‖ = ‖∫ x, (((g x - C4c2.iterShift h m g x / h ^ m : ℝ)) : ℂ) * e x‖ := by rw [eq]
+      _ ≤ ∫ x, Set.indicator (Set.Icc (a - m) b) (fun x => ε * ‖e x‖) x :=
+          norm_integral_le_of_norm_le hint (Filter.Eventually.of_forall hbound)
+      _ = ε * ∫ x in Set.Icc (a - m) b, ‖e x‖ := by
+          rw [integral_indicator measurableSet_Icc]; exact integral_const_mul ε _
+  have hnp : ‖I‖ ≤ 0 := by
+    by_contra hpos
+    push Not at hpos
+    set C := ∫ x in Set.Icc (a - m) b, ‖e x‖
+    have hC1 : (0 : ℝ) < 2 * (C + 1) := by linarith
+    have h1 := main (‖I‖ / (2 * (C + 1))) (div_pos hpos hC1)
+    have h2 : ‖I‖ / (2 * (C + 1)) * C < ‖I‖ := by
+      rw [div_mul_eq_mul_div, div_lt_iff₀ hC1]
+      nlinarith [mul_pos hpos (by linarith : (0 : ℝ) < C + 2)]
+    linarith
+  exact norm_le_zero_iff.mp hnp
+
+
+
+/-- Pointwise local form: the differences vanish on `tsupport ψ` for infinitely many steps. -/
+theorem integral_iteratedDeriv_mul_eq_zero_of_tsupport {e : ℝ → ℂ} (he : Continuous e) (m : ℕ)
+    {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hs : HasCompactSupport ψ)
+    (hΔ : ∀ K : ℕ, ∃ k : ℕ, K ≤ k ∧
+      ∀ x ∈ tsupport ψ, (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] e x = 0) :
+    ∫ x, ((iteratedDeriv m ψ x : ℝ) : ℂ) * e x = 0 := by
+  refine integral_iteratedDeriv_mul_eq_zero_of_frequently he m hψ hs (fun K => ?_)
+  obtain ⟨k, hKk, hk⟩ := hΔ K
+  refine ⟨k, hKk, ?_⟩
+  have hfun : (fun x => ((ψ x : ℝ) : ℂ) * (C4c3b.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] e x)
+      = fun _ => (0 : ℂ) := by
+    funext x
+    by_cases hx : x ∈ tsupport ψ
+    · rw [hk x hx, mul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport hx]
+      simp
+  rw [hfun]
+  simp
+
+end C4c9
+
+#print axioms C4c9.integral_iteratedDeriv_mul_eq_zero_of_frequently
+#print axioms C4c9.integral_iteratedDeriv_mul_eq_zero_of_tsupport
