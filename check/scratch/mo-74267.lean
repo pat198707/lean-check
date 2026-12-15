@@ -74,7 +74,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_74267.main) := by
     intro v φ _ _ _
     simp
   have hsob : Sobolev 3 (fun _ => (0 : ℂ)) :=
-    ⟨MemLp.zero, fun _ => 0, fun _ => 0, MemLp.zero, MemLp.zero, hwd 1, hwd Complex.I⟩
+    ⟨MeasureTheory.MemLp.zero, fun _ => 0, fun _ => 0, MeasureTheory.MemLp.zero, MeasureTheory.MemLp.zero, hwd 1, hwd Complex.I⟩
   have hsol : SolvesBeltrami (fun _ => (0 : ℂ)) (fun _ => (0 : ℂ)) := by
     intro z _
     refine ⟨differentiableAt_const _, ?_⟩
