@@ -3828,7 +3828,12 @@ theorem ae_exists_poly_edge {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   have hbd : ∀ p, ∀ x ∈ Icc A' B', ‖edgeVal f ((x₀ : ℂ) + c' * I) N h hab p x‖ ≤ K p * Γ :=
     fun p x _ => hM p _ (C4m.mem_line (projIcc A' B' hab x).2 ⟨le_refl 0, hh0⟩)
   have hKΓ : LocallyIntegrable (fun p => K p * Γ) μ := by
-    simpa only [Pi.smul_apply, smul_eq_mul, mul_comm] using hKl.smul Γ
+    have hfun : (fun p => K p * Γ) = Γ • K := by
+      funext p
+      simp only [Pi.smul_apply, smul_eq_mul]
+      ring
+    rw [hfun]
+    exact hKl.smul Γ
   have hm := stronglyMeasurable_edgeVal hA hB hc hc'0 hc' hx₀ hα hαN hK hfm hf hb hA' hB' hx₀' hh hc''0 hc''
   have hpair' : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Ioo A' B' →
       ∀ g : E → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
@@ -4190,3 +4195,5 @@ end C4d
 end C4dpart
 
 #print axioms C4d.ae_eq_zero_on_strip
+#print axioms C4c17.stronglyMeasurable_edgeVal
+#print axioms C4c17.ae_exists_poly_edge
