@@ -149,3 +149,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_164903.main) := by
     simp [point, hu'] at this
 
 #print axioms OMA.disproof
+-- recheck
