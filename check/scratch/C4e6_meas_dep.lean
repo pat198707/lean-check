@@ -1,5 +1,12 @@
 import Mathlib
 
+/-! # C4e6: measurability for parameter-dependent tests (camp 3, pure Mathlib)
+
+Discharges the measurability hypothesis of the parameter-dependent adapter `C4e5.tendsto_iterPrim_ibp_dep`:
+if the integrand family is jointly strongly measurable and the `(N+1)`-st derivative of the test is jointly
+measurable in (parameter, point), the edge line integrals are strongly measurable in the parameter.
+Earlier parts are repeated unchanged below so the file is self-contained. -/
+
 /-! # C4e5: the C4a → C4e3 adapter for parameter-dependent tests (camp 3, pure Mathlib)
 
 The iterated-primitive edge limit of C4ad, now for a smooth test `Φ p` that may depend on the parameter
@@ -1923,4 +1930,107 @@ theorem tendsto_iterPrim_ibp_dep [MeasurableSpace X] {μ : Measure X}
 end C4e5
 end C4e5part
 
-#print axioms C4e5.tendsto_iterPrim_ibp_dep
+
+section C4e6part
+open Complex Set MeasureTheory Filter Topology Function
+open scoped ContDiff
+
+namespace C4e6
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- **Line integrals with a parameter-dependent weight are measurable in the parameter.** -/
+theorem stronglyMeasurable_line_integral_dep {F : X × ℂ → ℂ} (hF : StronglyMeasurable F)
+    {χ : X × ℝ → ℂ} (hχ : Measurable χ) (a b y : ℝ) :
+    StronglyMeasurable (fun p => ∫ x in a..b, F (p, x + y * I) * χ (p, x)) := by
+  have hm : Measurable fun q : X × ℝ => (q.1, (q.2 : ℂ) + y * I) :=
+    measurable_fst.prodMk ((Complex.measurable_ofReal.comp measurable_snd).add_const _)
+  have hG : StronglyMeasurable (fun q : X × ℝ => F (q.1, (q.2 : ℂ) + y * I) * χ q) :=
+    (hF.comp_measurable hm).mul hχ.stronglyMeasurable
+  have h1 := hG.integral_prod_right' (ν := volume.restrict (Ioc a b))
+  have h2 := hG.integral_prod_right' (ν := volume.restrict (Ioc b a))
+  exact h1.sub h2
+
+/-- **Measurability of the line integrals of the iterated primitive against a parameter-dependent weight.** -/
+theorem stronglyMeasurable_iterPrim_line_dep {A0 B0 c0 c' x₀ A' B' y : ℝ} {f : X → ℂ → ℂ}
+    (hfm : StronglyMeasurable (uncurry f))
+    (hf : ∀ p, DifferentiableOn ℂ (f p) (Ioo A0 B0 ×ℂ Ioo 0 c0))
+    (hc'0 : 0 < c') (hc'c : c' < c0) (hA' : A0 < A') (hB' : B' < B0) (hx₀' : x₀ ∈ Icc A' B')
+    (hy : 0 < y) (hyc : y < c0) {χ : X × ℝ → ℂ} (hχ : Measurable χ) (k : ℕ) :
+    StronglyMeasurable (fun p =>
+      ∫ x in A'..B', C4a.iterPrim f ((x₀ : ℂ) + c' * I) k p (x + y * I) * χ (p, x)) := by
+  have hab : A' ≤ B' := hx₀'.1.trans hx₀'.2
+  have hlohi : min y c' ≤ max y c' := min_le_max
+  have hsub : Icc A' B' ×ℂ Icc (min y c') (max y c') ⊆ Ioo A0 B0 ×ℂ Ioo 0 c0 := by
+    intro w hw
+    rw [mem_reProdIm] at hw ⊢
+    exact ⟨⟨hA'.trans_le hw.1.1, hw.1.2.trans_lt hB'⟩,
+      ⟨(lt_min hy hc'0).trans_le hw.2.1, hw.2.2.trans_lt (max_lt hyc hc'c)⟩⟩
+  have hz : (x₀ : ℂ) + c' * I ∈ Icc A' B' ×ℂ Icc (min y c') (max y c') :=
+    C4m.mem_line hx₀' ⟨min_le_right _ _, le_max_right _ _⟩
+  have hcont : ∀ p, ContinuousOn (f p) (Icc A' B' ×ℂ Icc (min y c') (max y c')) :=
+    fun p => (hf p).continuousOn.mono hsub
+  obtain ⟨F, hF, hFeq⟩ := C4a4.iterPrim_measurable_on_rect hab hlohi hfm hcont hz k
+  have e : (fun p => ∫ x in A'..B', C4a.iterPrim f ((x₀ : ℂ) + c' * I) k p (x + y * I) * χ (p, x)) =
+      fun p => ∫ x in A'..B', F (p, x + y * I) * χ (p, x) := by
+    funext p
+    refine intervalIntegral.integral_congr fun x hx => ?_
+    rw [uIcc_of_le hab] at hx
+    simp only [hFeq p _ (C4m.mem_line hx ⟨min_le_left _ _, le_max_left _ _⟩)]
+  rw [e]
+  exact stronglyMeasurable_line_integral_dep hF hχ A' B' y
+
+/-- **Parameter-dependent adapter without the measurability hypothesis.** As
+`C4e5.tendsto_iterPrim_ibp_dep`, with `hmeas` replaced by joint strong measurability of `f` and joint
+measurability of `(p, x) ↦ (Φ p)^(N+1)(x)`. -/
+theorem tendsto_iterPrim_ibp_dep {μ : Measure X}
+    {N : ℕ} {A B c : ℕ → ℝ} {c' x₀ α₀ h A' B' c'' : ℝ} {f : X → ℂ → ℂ} {K : X → ℝ}
+    (hA : ∀ k, A k < A (k + 1)) (hB : ∀ k, B (k + 1) < B k) (hc : ∀ k, c (k + 1) < c k)
+    (hc'0 : 0 < c') (hc' : ∀ k, c' < c k) (hx₀ : ∀ k, x₀ ∈ Ioo (A k) (B k))
+    (hα : ∀ k < N, 1 < α₀ - k) (hαN0 : 0 ≤ α₀ - (N : ℝ)) (hαN : α₀ - (N : ℝ) < 1)
+    (hK : ∀ p, 0 ≤ K p)
+    (hfm : StronglyMeasurable (uncurry f))
+    (hf : ∀ p, DifferentiableOn ℂ (f p) (Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0)))
+    (hb : ∀ p, ∀ w ∈ Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0), ‖f p w‖ ≤ K p * w.im ^ (-α₀))
+    (hA' : A N < A') (hB' : B' < B N) (hx₀' : x₀ ∈ Icc A' B') (hch : c' ≤ h) (hh : h < c N)
+    (hc''0 : 0 < c'') (hc'' : c'' < h)
+    {Φ : X → ℝ → ℝ} (hΦ : ∀ p, ContDiff ℝ ∞ (Φ p)) (hsupp : ∀ p, tsupport (Φ p) ⊆ Ioo A' B')
+    {Cχ : ℝ} (hCχ : ∀ p x, ‖((iteratedDeriv (N + 1) (Φ p) x : ℝ) : ℂ)‖ ≤ Cχ)
+    (hint : Integrable K μ)
+    (hΦm : Measurable (fun q : X × ℝ => iteratedDeriv (N + 1) (Φ q.1) q.2)) :
+    Tendsto (fun y : ℝ => ∫ p, (∫ x : ℝ, f p (x + y * I) * (Φ p x : ℂ)) ∂μ) (𝓝[>] 0)
+      (𝓝 ((-1) ^ (N + 1) * ∫ p,
+        (∫ x in A'..B', C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h p (x + (0:ℝ) * I)
+          * ((iteratedDeriv (N + 1) (Φ p) x : ℝ) : ℂ)) ∂μ)) := by
+  have hAm : Monotone A := monotone_nat_of_le_succ fun k => (hA k).le
+  have hBm : Antitone B := antitone_nat_of_succ_le fun k => (hB k).le
+  have hcm : Antitone c := antitone_nat_of_succ_le fun k => (hc k).le
+  have hA0 : A 0 < A' := (hAm (Nat.zero_le N)).trans_lt hA'
+  have hB0 : B' < B 0 := hB'.trans_le (hBm (Nat.zero_le N))
+  have hc0 : c'' < c 0 := (hc''.trans hh).trans_le (hcm (Nat.zero_le N))
+  have hχ : Measurable (fun q : X × ℝ => ((iteratedDeriv (N + 1) (Φ q.1) q.2 : ℝ) : ℂ)) :=
+    Complex.measurable_ofReal.comp hΦm
+  refine C4e5.tendsto_iterPrim_ibp_dep hA hB hc hc'0 hc' hx₀ hα hαN0 hαN hK hf hb hA' hB' hx₀' hch hh
+    hc''0 hc'' hΦ hsupp hCχ hint ?_
+  intro y hy
+  have e : (fun p => ∫ x in A'..B', C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h p (x + y * I)
+        * ((iteratedDeriv (N + 1) (Φ p) x : ℝ) : ℂ)) =
+      fun p => ∫ x in A'..B', C4a.iterPrim f ((x₀ : ℂ) + c' * I) (N + 1) p (x + y * I)
+        * ((iteratedDeriv (N + 1) (Φ p) x : ℝ) : ℂ) := by
+    funext p
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    have hpos : 0 < ((x : ℂ) + y * I).im := by simpa using hy.1
+    beta_reduce
+    unfold C4ad.edgeExt
+    rw [if_pos hpos]
+  rw [e]
+  exact (stronglyMeasurable_iterPrim_line_dep (χ := fun q : X × ℝ =>
+    ((iteratedDeriv (N + 1) (Φ q.1) q.2 : ℝ) : ℂ)) hfm hf hc'0 (hc' 0) hA0 hB0 hx₀' hy.1
+    (hy.2.trans hc0) hχ (N + 1)).aestronglyMeasurable
+
+end C4e6
+end C4e6part
+
+#print axioms C4e6.stronglyMeasurable_line_integral_dep
+#print axioms C4e6.stronglyMeasurable_iterPrim_line_dep
+#print axioms C4e6.tendsto_iterPrim_ibp_dep
