@@ -1,5 +1,5 @@
 import Mathlib
-/-! # C4d (step (v)): a.e. p, f p = 0 on (A', B') × (0, h) (camp 3, pure Mathlib)
+/-! # C4e1 = C4d file + section C4e1 (BV limits zero ⇒ f = 0 a.e.). Previous header: C4d (step (v)): a.e. p, f p = 0 on (A', B') × (0, h) (camp 3, pure Mathlib)
 
 Contents: the C4c17 file (minus import/`#print`) unchanged, the B4 accepted file's PartReflection (B3a) and PartPolyEdge
 (B4.convex_reProdIm, B4.zero_of_edge_poly) sections unchanged, then section C4d. -/
@@ -4194,6 +4194,49 @@ theorem ae_eq_zero_on_strip {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
 end C4d
 end C4dpart
 
-#print axioms C4d.ae_eq_zero_on_strip
-#print axioms C4c17.stronglyMeasurable_edgeVal
-#print axioms C4c17.ae_exists_poly_edge
+
+section C4e1part
+open Complex Set MeasureTheory Filter Topology Function
+open scoped ContDiff
+
+namespace C4e1
+
+/-- **Boundary values zero ⇒ `f p = 0` a.e.** If the smeared boundary pairings
+`∫ g(p) ∫ f p (x + i y) φ(x) dx dμ(p)` tend to `0` as `y → 0+` for all smooth `φ` supported in `(A', B')` and all smooth
+compactly supported real `g`, then for a.e. `p`, `f p = 0` on `(A', B') × (0, h)` (C4am limit identity + uniqueness of
+limits + C4d). -/
+theorem ae_eq_zero_of_bv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ]
+    {N : ℕ} {A B c : ℕ → ℝ} {c' x₀ α₀ h A' B' : ℝ} {f : E → ℂ → ℂ} {K : E → ℝ}
+    (hA : ∀ k, A k < A (k + 1)) (hB : ∀ k, B (k + 1) < B k) (hc : ∀ k, c (k + 1) < c k)
+    (hc'0 : 0 < c') (hc' : ∀ k, c' < c k) (hx₀ : ∀ k, x₀ ∈ Ioo (A k) (B k))
+    (hα : ∀ k < N, 1 < α₀ - k) (hαN0 : 0 ≤ α₀ - (N : ℝ)) (hαN : α₀ - (N : ℝ) < 1)
+    (hK : ∀ p, 0 ≤ K p) (hKl : LocallyIntegrable K μ)
+    (hfm : StronglyMeasurable (uncurry f))
+    (hf : ∀ p, DifferentiableOn ℂ (f p) (Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0)))
+    (hb : ∀ p, ∀ w ∈ Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0), ‖f p w‖ ≤ K p * w.im ^ (-α₀))
+    (hA' : A N < A') (hB' : B' < B N) (hx₀' : x₀ ∈ Icc A' B') (hch : c' ≤ h) (hh : h < c N)
+    (hbv : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → tsupport φ ⊆ Ioo A' B' →
+      ∀ g : E → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
+        Tendsto (fun y : ℝ => ∫ p, ((g p : ℝ) : ℂ) * (∫ x : ℝ, f p (x + y * I) * (φ x : ℂ)) ∂μ)
+          (𝓝[>] 0) (𝓝 0)) :
+    ∀ᵐ p ∂μ, ∀ w ∈ Ioo A' B' ×ℂ Ioo 0 h, f p w = 0 := by
+  have hh0 : 0 < h := hc'0.trans_le hch
+  refine C4d.ae_eq_zero_on_strip hA hB hc hc'0 hc' hx₀ hα hαN0 hαN hK hKl hfm hf hb hA' hB' hx₀' hch hh ?_
+  intro φ hφ hsupp g hg hgs
+  have hψ : AEStronglyMeasurable (fun p => ((g p : ℝ) : ℂ)) μ :=
+    (Complex.continuous_ofReal.comp hg.continuous).aestronglyMeasurable
+  have hint : Integrable (fun p => ‖((g p : ℝ) : ℂ)‖ * K p) μ := by
+    have h1 := hKl.integrable_smul_left_of_hasCompactSupport hg.continuous.norm hgs.norm
+    simpa only [smul_eq_mul, Complex.norm_real] using h1
+  have hlim := C4am.tendsto_iterPrim_ibp hA hB hc hc'0 hc' hx₀ hα hαN0 hαN hK hfm hf hb hA' hB' hx₀' hch hh
+    (half_pos hh0) (half_lt_self hh0) hφ hsupp hψ hint
+  have huniq := tendsto_nhds_unique hlim (hbv φ hφ hsupp g hg hgs)
+  rcases mul_eq_zero.mp huniq with h1 | h1
+  · exact absurd h1 (pow_ne_zero _ (by norm_num))
+  · exact h1
+
+end C4e1
+end C4e1part
+
+#print axioms C4e1.ae_eq_zero_of_bv
