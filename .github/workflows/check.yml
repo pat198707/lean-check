@@ -41,7 +41,10 @@ jobs:
         # faults (checker verdict "fault", timeout, missing file) fail the job.
         run: |
           set +e; infra=0; FC=$PWD/fc; : > results.jsonl
-          list=$(cd check && find . -name '*.lean' | sed 's#^\./##'); [ -f check/upstream.txt ] && list="$list $(cat check/upstream.txt)"
+          list=$(cd check && find . -name '*.lean' | sed 's#^\./##' | awk '{print ($0 ~ /^statements\//) ? 0 : ($0 ~ /^reductions\//) ? 1 : 2, $0}' | sort -n -s -k1,1 | cut -d' ' -f2-); [ -f check/upstream.txt ] && list="$list $(cat check/upstream.txt)"
+          # owner 16 Dec (author route): a new statement checked together with its own proof: every file is in the checkout
+          # before the first check, statements first, so the proof compiles against the statement it travels with
+          for f in $list; do [[ $f == scratch/* || ! -f check/$f ]] || { mkdir -p "up/$(dirname "$f")"; cp "check/$f" "up/$f"; }; done
           for f in $list; do
             t0=$(date +%s); v=
             if [[ $f == scratch/* ]]; then out=$(cd fc && timeout 1500 lake env lean "$GITHUB_WORKSPACE/check/$f" 2>&1); r=$?
