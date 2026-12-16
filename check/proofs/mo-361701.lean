@@ -15,7 +15,7 @@ open CategoryTheory MorphismProperty OMA.S_mo_361701
 universe u
 
 instance aleph0_isRegular_fact : Fact (Cardinal.IsRegular Cardinal.aleph0.{u}) := Cardinal.fact_isRegular_aleph0
-instance aleph0OrdToType_orderBot : OrderBot Cardinal.aleph0.{u}.ord.ToType := Cardinal.orderBotAleph0OrdToType.{u}
+noncomputable instance aleph0OrdToType_orderBot : OrderBot Cardinal.aleph0.{u}.ord.ToType := Cardinal.orderBotAleph0OrdToType.{u}
 
 instance leftHorns_isSmall : MorphismProperty.IsSmall.{u} leftHorns.{u} := by
   have (n : ℕ) : MorphismProperty.IsSmall.{u}
