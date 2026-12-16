@@ -14,7 +14,7 @@ open CategoryTheory Limits HomotopicalAlgebra Opposite OMA.S_mo_289903
 
 /-- A model structure in which cofibrations are the isomorphisms and every map is a
 fibration and a weak equivalence. -/
-@[reducible] def isoModel (C : Type*) [Category C] [HasFiniteLimits C] [HasFiniteColimits C]
+abbrev isoModel (C : Type*) [Category C] [HasFiniteLimits C] [HasFiniteColimits C]
     (c : CategoryWithCofibrations C) (f : CategoryWithFibrations C)
     (w : CategoryWithWeakEquivalences C)
     (hc : c.cofibrations = MorphismProperty.isomorphisms C) (hf : f.fibrations = ⊤)
