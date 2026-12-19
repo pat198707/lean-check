@@ -38,7 +38,7 @@ theorem good_of_locallyIntegrable {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrab
   simpa only [smul_eq_mul] using this
 
 theorem continuous_shift {Ψ : ℝ × ℝ → ℝ} (hc : Continuous Ψ) (v : ℝ × ℝ) :
-    Continuous (fun q => Ψ (q + v)) := hc.comp (continuous_add_right v)
+    Continuous (fun q => Ψ (q + v)) := hc.comp (continuous_add_const v)
 
 theorem hasCompactSupport_shift {Ψ : ℝ × ℝ → ℝ} (hcs : HasCompactSupport Ψ) (v : ℝ × ℝ) :
     HasCompactSupport (fun q => Ψ (q + v)) :=
@@ -50,7 +50,9 @@ theorem continuous_fwdU {Ψ : ℝ × ℝ → ℝ} (hc : Continuous Ψ) (h : ℝ)
 theorem hasCompactSupport_fwdU {Ψ : ℝ × ℝ → ℝ} (hcs : HasCompactSupport Ψ) (h : ℝ) :
     HasCompactSupport (fwdU h Ψ) := by
   have := (hasCompactSupport_shift hcs ((0 : ℝ), h)).sub hcs
-  convert this using 1
+  have e : fwdU h Ψ = (fun q => Ψ (q + ((0 : ℝ), h))) - Ψ := rfl
+  rw [e]
+  exact this
 
 /-- The shifted kernel `F (q - w)` is integrable against tests, given `Good F`. -/
 theorem integrable_shifted {F : ℝ × ℝ → ℂ} (hF : Good F) (h : ℝ) {Ψ : ℝ × ℝ → ℝ}
@@ -66,7 +68,7 @@ theorem good_bshift {F : ℝ × ℝ → ℂ} (hF : Good F) (h : ℝ) : Good (bsh
   intro Ψ hc hcs
   have := (integrable_shifted hF h hc hcs).sub (hF Ψ hc hcs)
   refine this.congr (ae_of_all _ fun q => ?_)
-  simp only [bshift]
+  simp only [bshift, Pi.sub_apply]
   ring
 
 theorem good_iter {F : ℝ × ℝ → ℂ} (hF : Good F) (h : ℝ) (m : ℕ) : Good ((bshift h)^[m] F) := by
@@ -93,9 +95,9 @@ theorem integral_mul_fwdU {F : ℝ × ℝ → ℂ} (hF : Good F) (h : ℝ) {Ψ :
   calc ∫ q : ℝ × ℝ, F q * ((fwdU h Ψ q : ℝ) : ℂ)
       = ∫ q : ℝ × ℝ, (F q * ((Ψ (q + ((0 : ℝ), h)) : ℝ) : ℂ) - F q * ((Ψ q : ℝ) : ℂ)) := by
         congr 1; funext q; simp only [fwdU]; push_cast; ring
-    _ = ∫ q : ℝ × ℝ, F q * ((Ψ (q + ((0 : ℝ), h)) : ℝ) : ℂ) - ∫ q : ℝ × ℝ, F q * ((Ψ q : ℝ) : ℂ) :=
+    _ = (∫ q : ℝ × ℝ, F q * ((Ψ (q + ((0 : ℝ), h)) : ℝ) : ℂ)) - ∫ q : ℝ × ℝ, F q * ((Ψ q : ℝ) : ℂ) :=
         integral_sub i1 i2
-    _ = ∫ q : ℝ × ℝ, F (q + ((0 : ℝ), -h)) * ((Ψ q : ℝ) : ℂ) - ∫ q : ℝ × ℝ, F q * ((Ψ q : ℝ) : ℂ) := by
+    _ = (∫ q : ℝ × ℝ, F (q + ((0 : ℝ), -h)) * ((Ψ q : ℝ) : ℂ)) - ∫ q : ℝ × ℝ, F q * ((Ψ q : ℝ) : ℂ) := by
         rw [shift]
     _ = ∫ q : ℝ × ℝ, bshift h F q * ((Ψ q : ℝ) : ℂ) := by
         rw [← integral_sub i3 i2]
@@ -132,66 +134,8 @@ theorem pairing_iter_bshift_eq_zero {E : ℝ × ℝ → ℂ} (hE : LocallyIntegr
 
 end C4e20
 
-
-/-! ## Section C4e21: shifted and differenced kernels stay locally integrable; vanishing pairing ⇒ `D^m E = 0` a.e. -/
-
-namespace C4e21
-open C4e20
-
-theorem locallyIntegrable_shift {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (v : ℝ × ℝ) :
-    LocallyIntegrable (fun q => E (q + v)) := by
-  rw [locallyIntegrable_iff] at hE ⊢
-  intro K hK
-  have himg : (fun x : ℝ × ℝ => x + -v) ⁻¹' K = (fun x : ℝ × ℝ => x + v) '' K := by
-    ext x
-    constructor
-    · intro hx
-      exact ⟨x + -v, hx, by simp⟩
-    · rintro ⟨y, hy, rfl⟩
-      simpa using hy
-  have hK' : IsCompact ((fun x : ℝ × ℝ => x + -v) ⁻¹' K) := by
-    rw [himg]
-    exact hK.image (continuous_add_right v)
-  have hint := hE _ hK'
-  have e := (measurePreserving_add_right (volume : Measure (ℝ × ℝ)) v).integrableOn_comp_preimage
-    (measurableEmbedding_addRight v) (f := E) (s := (fun x : ℝ × ℝ => x + -v) ⁻¹' K)
-  have hpre : (fun x : ℝ × ℝ => x + v) ⁻¹' ((fun x : ℝ × ℝ => x + -v) ⁻¹' K) = K := by
-    ext x
-    simp
-  rw [hpre] at e
-  exact e.2 hint
-
-theorem locallyIntegrable_bshift {F : ℝ × ℝ → ℂ} (hF : LocallyIntegrable F) (h : ℝ) :
-    LocallyIntegrable (bshift h F) := by
-  have := (locallyIntegrable_shift hF ((0 : ℝ), -h)).sub hF
-  convert this using 1
-
-theorem locallyIntegrable_iter {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (h : ℝ) (m : ℕ) :
-    LocallyIntegrable ((bshift h)^[m] E) := by
-  induction m with
-  | zero => simpa using hE
-  | succ m ih =>
-    rw [Function.iterate_succ_apply']
-    exact locallyIntegrable_bshift ih h
-
-/-- Plan step 4: if `E` pairs to zero with `Δ_w^m Ψ` for every continuous compactly supported `Ψ`,
-then `D_{-w}^m E = 0` almost everywhere. -/
-theorem iter_bshift_ae_eq_zero {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (h : ℝ) (m : ℕ)
-    (hzero : ∀ Ψ : ℝ × ℝ → ℝ, Continuous Ψ → HasCompactSupport Ψ →
-      ∫ q : ℝ × ℝ, E q * (((fwdU h)^[m] Ψ q : ℝ) : ℂ) = 0) :
-    ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), (bshift h)^[m] E q = 0 := by
-  refine ae_eq_zero_of_integral_contDiff_smul_eq_zero (locallyIntegrable_iter hE h m) ?_
-  intro g hg hgs
-  have := pairing_iter_bshift_eq_zero hE h m hzero hg.continuous hgs
-  rw [← this]
-  congr 1
-  funext q
-  rw [Complex.real_smul, mul_comm]
-
-end C4e21
-
+#print axioms C4e20.good_iter
+#print axioms C4e20.integral_mul_fwdU
+#print axioms C4e20.integral_mul_iter_fwdU
 #print axioms C4e20.integral_mul_iter_fwdU_of_locallyIntegrable
 #print axioms C4e20.pairing_iter_bshift_eq_zero
-#print axioms C4e21.locallyIntegrable_shift
-#print axioms C4e21.locallyIntegrable_iter
-#print axioms C4e21.iter_bshift_ae_eq_zero
