@@ -199,3 +199,44 @@ end C4e21
 #print axioms C4e21.locallyIntegrable_shift
 #print axioms C4e21.locallyIntegrable_iter
 #print axioms C4e21.iter_bshift_ae_eq_zero
+
+/-! ## Section C4e22: bridge to the curried form `(C4c2.fwdDiff h)^[m] (Φ q.1) q.2` used by C4e16 -/
+
+namespace C4c2
+/-- Forward difference with step `h` (copied unchanged from C4c2). -/
+def fwdDiff (h : ℝ) (φ : ℝ → ℝ) (x : ℝ) : ℝ := φ (x + h) - φ x
+end C4c2
+
+namespace C4e22
+open C4e20
+
+theorem fwdU_uncurry (h : ℝ) (Φ : ℝ → ℝ → ℝ) :
+    fwdU h (Function.uncurry Φ) = Function.uncurry (fun a => C4c2.fwdDiff h (Φ a)) := by
+  funext q
+  rw [fwdU_apply]
+  rfl
+
+theorem iter_fwdU_uncurry (h : ℝ) (m : ℕ) :
+    ∀ (Φ : ℝ → ℝ → ℝ) (q : ℝ × ℝ),
+      (fwdU h)^[m] (Function.uncurry Φ) q = (C4c2.fwdDiff h)^[m] (Φ q.1) q.2 := by
+  induction m with
+  | zero => intro Φ q; rfl
+  | succ m ih =>
+    intro Φ q
+    rw [Function.iterate_succ_apply, fwdU_uncurry, ih, Function.iterate_succ_apply]
+
+/-- C4e16's conclusion form, moved onto the kernel: for `E` locally integrable and `Φ` with continuous,
+compactly supported uncurried form, `∫ E · Δ_h^m Φ = ∫ (D_{-h}^m E) · Φ`. -/
+theorem integral_iter_fwdDiff_eq {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (h : ℝ) (m : ℕ)
+    {Φ : ℝ → ℝ → ℝ} (hc : Continuous (Function.uncurry Φ))
+    (hcs : HasCompactSupport (Function.uncurry Φ)) :
+    ∫ q : ℝ × ℝ, E q * (((C4c2.fwdDiff h)^[m] (Φ q.1) q.2 : ℝ) : ℂ)
+      = ∫ q : ℝ × ℝ, (bshift h)^[m] E q * ((Φ q.1 q.2 : ℝ) : ℂ) := by
+  have := integral_mul_iter_fwdU_of_locallyIntegrable hE h m hc hcs
+  simp only [iter_fwdU_uncurry] at this
+  exact this
+
+end C4e22
+
+#print axioms C4e22.iter_fwdU_uncurry
+#print axioms C4e22.integral_iter_fwdDiff_eq
