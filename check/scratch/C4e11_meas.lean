@@ -394,7 +394,7 @@ theorem iteratedDeriv_eq_zero_of_isOpen {f : ℝ → ℝ} {U : Set ℝ} (hU : Is
   | succ m ih =>
     intro x hx
     rw [iteratedDeriv_succ]
-    have hev : iteratedDeriv m f =ᶠ[𝓝 x] fun _ => (0:ℝ) :=
+    have hev : iteratedDeriv m f =ᶠ[nhds x] fun _ => (0:ℝ) :=
       Filter.eventually_of_mem (hU.mem_nhds hx) ih
     rw [hev.deriv_eq]
     simp
@@ -452,3 +452,89 @@ end C4e10part
 #print axioms C4e10.iteratedDeriv_iterShift_eq_zero_of_notMem
 #print axioms C4e10.hint_of_uniform
 #print axioms C4e10.aestronglyMeasurable_shift_of_measurable
+
+/-! # C4e11: measurability in the parameter (discharges `hGm` of C4e10.hint_of_uniform from measurability of
+`(p,u) ↦ ∂^m Φ_p u`). -/
+section C4e11part
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+namespace C4e11
+
+/-- The shift integral preserves joint measurability. -/
+theorem measurable_shiftIntegral {X : Type*} [MeasurableSpace X] {g : X → ℝ → ℝ} {h : ℝ} (hh : 0 ≤ h)
+    (hg : Measurable (Function.uncurry g)) :
+    Measurable (Function.uncurry fun p => C4c1.shiftIntegral h (g p)) := by
+  have hF : StronglyMeasurable (fun z : (X × ℝ) × ℝ => g z.1.1 (z.1.2 + z.2)) := by
+    have hmap : Measurable (fun z : (X × ℝ) × ℝ => (z.1.1, z.1.2 + z.2)) := by
+      first
+        | exact measurable_fst.fst.prodMk (measurable_fst.snd.add measurable_snd)
+        | exact measurable_fst.fst.prod_mk (measurable_fst.snd.add measurable_snd)
+    exact (hg.comp hmap).stronglyMeasurable
+  have hI : StronglyMeasurable (fun q : X × ℝ =>
+      ∫ t, g q.1 (q.2 + t) ∂(volume.restrict (Ioc (0:ℝ) h))) := by
+    first
+      | exact hF.integral_prod_right'
+      | exact StronglyMeasurable.integral_prod_right' (f := fun z : (X × ℝ) × ℝ => g z.1.1 (z.1.2 + z.2)) hF
+      | exact hF.integral_prod_right' (ν := volume.restrict (Ioc (0:ℝ) h))
+  have e : (Function.uncurry fun p => C4c1.shiftIntegral h (g p)) =
+      fun q : X × ℝ => ∫ t, g q.1 (q.2 + t) ∂(volume.restrict (Ioc (0:ℝ) h)) := by
+    funext q
+    obtain ⟨p, x⟩ := q
+    show C4c1.shiftIntegral h (g p) x = _
+    unfold C4c1.shiftIntegral
+    rw [intervalIntegral.integral_of_le hh]
+  rw [e]
+  exact hI.measurable
+
+theorem measurable_iterShift {X : Type*} [MeasurableSpace X] {g : X → ℝ → ℝ} {h : ℝ} (hh : 0 ≤ h)
+    (hg : Measurable (Function.uncurry g)) (k : ℕ) :
+    Measurable (Function.uncurry fun p => C4c2.iterShift h k (g p)) := by
+  induction k with
+  | zero => simpa [C4c2.iterShift] using hg
+  | succ k ih =>
+    simp only [C4c2.iterShift_succ]
+    exact measurable_shiftIntegral hh ih
+
+/-- `∂^m` commutes with `I_h^k` (smooth case). -/
+theorem iteratedDeriv_iterShift_comm (h : ℝ) {ψ : ℝ → ℝ} (hψ : ContDiff ℝ ∞ ψ) (m k : ℕ) :
+    iteratedDeriv m (C4c2.iterShift h k ψ) = C4c2.iterShift h k (iteratedDeriv m ψ) := by
+  induction k with
+  | zero => simp [C4c2.iterShift]
+  | succ k ih =>
+    rw [C4c2.iterShift_succ, C4c2.iterShift_succ,
+      C4e7.iteratedDeriv_shiftIntegral h (C4c2.contDiff_iterShift h k hψ) m, ih]
+
+/-- **`hGm` discharged**: joint measurability of `(p,u) ↦ ∂^m Φ_p u` suffices. -/
+theorem measurable_iteratedDeriv_iterShift {X : Type*} [MeasurableSpace X] {Φ : X → ℝ → ℝ} {h : ℝ}
+    (hh : 0 ≤ h) (hΦ : ∀ p, ContDiff ℝ ∞ (Φ p)) (m k : ℕ)
+    (hmeas : Measurable (Function.uncurry fun p u => iteratedDeriv m (Φ p) u)) :
+    Measurable (Function.uncurry fun p u => iteratedDeriv m (C4c2.iterShift h k (Φ p)) u) := by
+  have e : (fun p u => iteratedDeriv m (C4c2.iterShift h k (Φ p)) u) =
+      fun p => C4c2.iterShift h k (iteratedDeriv m (Φ p)) := by
+    funext p u
+    rw [iteratedDeriv_iterShift_comm h (hΦ p) m k]
+  rw [e]
+  exact measurable_iterShift hh (g := fun p => iteratedDeriv m (Φ p)) hmeas k
+
+/-- **C4e7's `hint` from plain uniform data** (support, bound, joint measurability of `∂^m Φ`). -/
+theorem hint_full {X : Type*} [MeasurableSpace X] {ν : Measure (X × ℝ)} [SFinite ν]
+    {E : X × ℝ → ℂ} {h a b : ℝ} (hh : 0 ≤ h) (m k : ℕ) {Φ : X → ℝ → ℝ}
+    (hΦ : ∀ p, ContDiff ℝ ∞ (Φ p)) (hsupp : ∀ p u, u ∉ Icc a b → Φ p u = 0)
+    {M : ℝ} (hM : ∀ p x, |iteratedDeriv m (Φ p) x| ≤ M)
+    (hmeas : Measurable (Function.uncurry fun p u => iteratedDeriv m (Φ p) u))
+    (hE : IntegrableOn E (Prod.snd ⁻¹' Icc (a - (k + 1) * h) b) ν) (hEm : AEStronglyMeasurable E ν) :
+    Integrable (fun z : (X × ℝ) × ℝ =>
+      E z.1 * ((iteratedDeriv m (C4c2.iterShift h k (Φ z.1.1)) (z.1.2 + z.2) : ℝ) : ℂ))
+      (ν.prod (volume.restrict (Ioc 0 h))) :=
+  C4e10.hint_of_uniform hh m k hΦ hsupp hM hE hEm
+    (C4e10.aestronglyMeasurable_shift_of_measurable
+      (g := fun p u => iteratedDeriv m (C4c2.iterShift h k (Φ p)) u)
+      (measurable_iteratedDeriv_iterShift hh hΦ m k hmeas))
+
+end C4e11
+end C4e11part
+
+#print axioms C4e11.measurable_iterShift
+#print axioms C4e11.measurable_iteratedDeriv_iterShift
+#print axioms C4e11.hint_full
