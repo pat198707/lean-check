@@ -24,14 +24,22 @@ theorem integrable_mul_of_bound {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
     (hsupp : ∀ q, ∀ t ∈ s, q ∉ K → G (q, t) = 0) :
     Integrable (fun z : Y × ℝ => E z.1 * (G z : ℂ)) (ν.prod (volume.restrict s)) := by
   have hEi : Integrable (K.indicator E) ν := hE.integrable_indicator hK
-  haveI : IsFiniteMeasure (volume.restrict s) :=
+  have : IsFiniteMeasure (volume.restrict s) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact hsf⟩
   have h1 : Integrable (fun _ : ℝ => (1:ℝ)) (volume.restrict s) := integrable_const _
   have hdom : Integrable (fun z : Y × ℝ => C * (‖K.indicator E z.1‖ * (1:ℝ)))
-      (ν.prod (volume.restrict s)) :=
-    (hEi.norm.prod_mul h1).const_mul C
+      (ν.prod (volume.restrict s)) := by
+    first
+      | exact (hEi.norm.mul_prod h1).const_mul C
+      | exact (Integrable.mul_prod hEi.norm h1).const_mul C
+      | exact (MeasureTheory.Integrable.prod_mul hEi.norm h1).const_mul C
   refine hdom.mono' ?_ ?_
-  · exact hEm.fst.mul (Complex.continuous_ofReal.comp_aestronglyMeasurable hGm)
+  · have hE1 : AEStronglyMeasurable (fun z : Y × ℝ => E z.1) (ν.prod (volume.restrict s)) := by
+      first
+        | exact hEm.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst
+        | exact hEm.comp_fst
+        | exact hEm.prod_mk_left
+    exact hE1.mul (Complex.continuous_ofReal.comp_aestronglyMeasurable hGm)
   · have hae : ∀ᵐ z ∂(ν.prod (volume.restrict s)), z.2 ∈ s := by
       first
         | exact (Measure.quasiMeasurePreserving_snd).ae (ae_restrict_mem hs)
