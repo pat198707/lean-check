@@ -1717,3 +1717,46 @@ end C4e25part
 #print axioms C4e25.iter_bshift_apply
 #print axioms C4e25.ae_iter_fwdDiffC_eq_zero
 #print axioms C4e25.ae_forall_iter_fwdDiffC_eq_zero
+
+/-! ## C4e26: almost every slice has identically vanishing iterated differences
+
+With continuous slices `u ↦ E (p, u)`, the product-measure statement of C4e25 upgrades to: for almost
+every `p`, the `m`-fold forward difference with step `-1/(k+1)` of the slice vanishes identically, for
+every `k`. This is the hypothesis of the polynomial step. -/
+section C4e26part
+open MeasureTheory Set
+namespace C4e26
+
+lemma continuous_fwdDiffC (h : ℝ) {e : ℝ → ℂ} (he : Continuous e) :
+    Continuous (C4e25.fwdDiffC h e) :=
+  (he.comp (continuous_add_const h)).sub he
+
+lemma continuous_iterate_fwdDiffC (h : ℝ) {e : ℝ → ℂ} (he : Continuous e) (m : ℕ) :
+    Continuous ((C4e25.fwdDiffC h)^[m] e) := by
+  induction m with
+  | zero => simpa using he
+  | succ k ih => rw [Function.iterate_succ_apply']; exact continuous_fwdDiffC h ih
+
+/-- **Slice form.** A locally integrable kernel with continuous slices, whose `m`-th derivative
+pairing vanishes on all shear tensor tests, has: for almost every `p` and every `k`, the `m`-fold
+forward difference with step `-1/(k+1)` of the slice `u ↦ E (p, u)` is identically zero. -/
+theorem ae_forall_iterate_fwdDiffC_slice_eq_zero {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E)
+    (hc : ∀ p : ℝ, Continuous (fun u => E (p, u))) (m : ℕ)
+    (hzero : ∀ R : ℝ, ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Set.Icc (-R) R),
+      ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) = 0) :
+    ∀ᵐ p ∂(volume : Measure ℝ), ∀ k : ℕ,
+      (C4e25.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (fun u => E (p, u)) = 0 := by
+  have h1 := Measure.ae_ae_of_ae_prod (C4e25.ae_forall_iter_fwdDiffC_eq_zero hE m hzero)
+  filter_upwards [h1] with p hp
+  intro k
+  have h2 : (C4e25.fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (fun u => E (p, u)) =ᵐ[(volume : Measure ℝ)]
+      (0 : ℝ → ℂ) := by
+    filter_upwards [hp] with u hu
+    exact hu k
+  exact (Continuous.ae_eq_iff_eq (volume : Measure ℝ)
+    (continuous_iterate_fwdDiffC _ (hc p) m) continuous_zero).1 h2
+
+end C4e26
+end C4e26part
+
+#print axioms C4e26.ae_forall_iterate_fwdDiffC_slice_eq_zero
