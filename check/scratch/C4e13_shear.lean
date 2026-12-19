@@ -650,8 +650,8 @@ lemma factorClass_shift {f : ℝ → ℝ} (hf : f ∈ factorClass) (t : ℝ) :
   refine ⟨hs.comp (contDiff_id.add contDiff_const), R + |t|, fun x hx => hR _ ?_⟩
   intro hmem; apply hx
   constructor
-  · linarith [hmem.1, neg_abs_le t]
-  · linarith [hmem.2, le_abs_self t]
+  · linarith [hmem.1, hmem.2, neg_abs_le t, le_abs_self t]
+  · linarith [hmem.1, hmem.2, neg_abs_le t, le_abs_self t]
 
 lemma factorClass_shift_sub {f : ℝ → ℝ} (hf : f ∈ factorClass) (t : ℝ) :
     (fun x => f (x - t)) ∈ factorClass := by
@@ -710,19 +710,21 @@ lemma deriv_shear {f g : ℝ → ℝ} (hf : Differentiable ℝ f) (hg : Differen
   have h2 : HasDerivAt (fun u => g (a + u)) (deriv g (a + u)) u := by
     have := (hg (a + u)).hasDerivAt.comp u ((hasDerivAt_id u).const_add a)
     simpa [Function.comp_def] using this
-  have := h1.mul h2
-  rw [show shear f g a = fun u => f (a - u) * g (a + u) from rfl, this.deriv]
+  have hd : HasDerivAt (fun u => f (a - u) * g (a + u))
+      (-deriv f (a - u) * g (a + u) + f (a - u) * deriv g (a + u)) u := h1.mul h2
+  rw [show shear f g a = fun u => f (a - u) * g (a + u) from rfl, hd.deriv]
   simp only [shear]; ring
 
 lemma iteratedDeriv_add' {F G : ℝ → ℝ} (hF : ContDiff ℝ ∞ F) (hG : ContDiff ℝ ∞ G) (m : ℕ) (x : ℝ) :
     iteratedDeriv m (fun u => F u + G u) x = iteratedDeriv m F x + iteratedDeriv m G x := by
+  have hF' : ContDiff ℝ m F := contDiff_infty.1 hF m
+  have hG' : ContDiff ℝ m G := contDiff_infty.1 hG m
+  simp only [iteratedDeriv_eq_iteratedFDeriv]
+  rw [show (fun u => F u + G u) = F + G from rfl]
   first
-    | exact iteratedDeriv_add (hF.of_le (by exact_mod_cast le_top)) (hG.of_le (by exact_mod_cast le_top))
-    | exact iteratedDeriv_add (x := x) (hF.of_le le_top) (hG.of_le le_top)
-    | (simp only [iteratedDeriv_eq_iteratedFDeriv]
-       rw [show (fun u => F u + G u) = F + G from rfl,
-         iteratedFDeriv_add_apply (hF.of_le (by exact_mod_cast le_top)) (hG.of_le (by exact_mod_cast le_top))]
-       rfl)
+    | rw [iteratedFDeriv_add_apply hF'.contDiffAt hG'.contDiffAt]; first | rfl | simp
+    | rw [iteratedFDeriv_add_apply hF' hG']; first | rfl | simp
+    | rw [iteratedFDeriv_add hF' hG']; first | rfl | simp
 
 /-- Joint continuity and a uniform bound for `(a, u) ↦ ∂^m_u shear t0 t1 a u`. -/
 lemma shear_iteratedDeriv_cont_bdd (m : ℕ) : ∀ f ∈ factorClass, ∀ g ∈ factorClass,
