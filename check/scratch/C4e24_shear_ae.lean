@@ -1578,6 +1578,7 @@ lemma locallyIntegrable_comp_symm {G : ℝ × ℝ → ℂ} (hG : LocallyIntegrab
       = (C4e14.shearE ⁻¹' K).indicator G := by
     funext p
     simp only [Function.comp_apply, Set.indicator, Set.mem_preimage, MeasurableEquiv.symm_apply_apply]
+    rfl
   have h1 : Integrable (K.indicator (fun q => G (C4e14.shearE.symm q)))
       (Measure.map C4e14.shearE (volume : Measure (ℝ × ℝ))) :=
     (C4e14.shearE.measurableEmbedding.integrable_map_iff).2 (by rw [hcomp]; exact hI)
