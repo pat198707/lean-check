@@ -1658,21 +1658,62 @@ end C4e24
 #print axioms C4e24.mem_factorClass
 #print axioms C4e24.ae_eq_zero_of_shear
 
-/-! ## Section C4e25: plan step 4 on the main chain: C4e16's derivative pairing ⇒ `D_{-h}^m E = 0` a.e. -/
+/-! ## C4e25: slice form of the vanishing of iterated differences
 
+From the shear-test vanishing of the `m`-th derivative pairing (for every box size `R`), the `m`-fold
+backward difference of the kernel in the second variable vanishes almost everywhere, for each of the
+countably many steps `1/(k+1)`. Written on slices `u ↦ E (p, u)` as an iterated one-variable forward
+difference with step `-1/(k+1)`, on the product measure: the form taken by the polynomial step. -/
+section C4e25part
+open MeasureTheory Set
 namespace C4e25
-open MeasureTheory C4e20
 
-/-- For a locally integrable kernel `E` and `0 ≤ h`: if `∫ E · ∂_u^m Φ = 0` for every truncated shear tensor test
-(every truncation radius `R`), then the `m`-fold backward difference of `E` in `u` vanishes almost everywhere. -/
-theorem iter_bshift_ae_eq_zero_of_shear {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) {h : ℝ} (hh : 0 ≤ h)
-    (m : ℕ)
+/-- One-variable forward difference with step `h`. -/
+def fwdDiffC (h : ℝ) (e : ℝ → ℂ) (x : ℝ) : ℂ := e (x + h) - e x
+
+/-- The iterated backward difference in the second variable is, on each slice, the iterated
+one-variable forward difference with step `-h`. -/
+theorem iter_bshift_apply (E : ℝ × ℝ → ℂ) (h p : ℝ) :
+    ∀ m : ℕ, ∀ u : ℝ,
+      (C4e20.bshift h)^[m] E (p, u) = (fwdDiffC (-h))^[m] (fun u => E (p, u)) u
+  | 0, _ => rfl
+  | m + 1, u => by
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    show (C4e20.bshift h)^[m] E ((p, u) + ((0 : ℝ), -h)) - (C4e20.bshift h)^[m] E (p, u) =
+      (fwdDiffC (-h))^[m] (fun u => E (p, u)) (u + -h) -
+        (fwdDiffC (-h))^[m] (fun u => E (p, u)) u
+    have e1 : ((p, u) + ((0 : ℝ), -h) : ℝ × ℝ) = (p, u + -h) := by
+      rw [Prod.mk_add_mk, add_zero]
+    rw [e1, iter_bshift_apply E h p m (u + -h), iter_bshift_apply E h p m u]
+
+/-- **Slice vanishing for the countable step family.** If a locally integrable kernel `E` pairs to
+zero with `∂_u^m Φ` for every shear tensor test `Φ` supported in `[-R, R]` in the first variable, for
+every `R`, then for each `k` the `m`-fold forward difference with step `-1/(k+1)` of the slice
+`u ↦ E (p, u)` vanishes at almost every `(p, u)`. -/
+theorem ae_iter_fwdDiffC_eq_zero {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (m : ℕ)
     (hzero : ∀ R : ℝ, ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Set.Icc (-R) R),
-      ∫ q : ℝ × ℝ, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) = 0) :
-    ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), (bshift h)^[m] E q = 0 :=
-  C4e24.ae_eq_zero_of_shear (C4e21.locallyIntegrable_iter hE h m)
-    (fun R _ hΦ => C4e23.integral_iter_bshift_eq_zero_shear hE hh m (hzero R) hΦ)
+      ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) = 0) (k : ℕ) :
+    ∀ᵐ q ∂((volume : Measure ℝ).prod (volume : Measure ℝ)),
+      (fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (fun u => E (q.1, u)) q.2 = 0 := by
+  have hh : (0 : ℝ) ≤ 1 / ((k : ℝ) + 1) := by positivity
+  have h0 := C4e24.ae_eq_zero_of_shear (C4e21.locallyIntegrable_iter hE (1 / ((k : ℝ) + 1)) m)
+    (fun R Φ hΦ => C4e23.integral_iter_bshift_eq_zero_shear hE hh m (hzero R) hΦ)
+  rw [Measure.volume_eq_prod] at h0
+  filter_upwards [h0] with q hq
+  rw [← iter_bshift_apply E _ q.1 m q.2]
+  exact hq
+
+/-- All steps at once (countable intersection). -/
+theorem ae_forall_iter_fwdDiffC_eq_zero {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (m : ℕ)
+    (hzero : ∀ R : ℝ, ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Set.Icc (-R) R),
+      ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) = 0) :
+    ∀ᵐ q ∂((volume : Measure ℝ).prod (volume : Measure ℝ)), ∀ k : ℕ,
+      (fwdDiffC (-(1 / ((k : ℝ) + 1))))^[m] (fun u => E (q.1, u)) q.2 = 0 :=
+  ae_all_iff.2 (ae_iter_fwdDiffC_eq_zero hE m hzero)
 
 end C4e25
+end C4e25part
 
-#print axioms C4e25.iter_bshift_ae_eq_zero_of_shear
+#print axioms C4e25.iter_bshift_apply
+#print axioms C4e25.ae_iter_fwdDiffC_eq_zero
+#print axioms C4e25.ae_forall_iter_fwdDiffC_eq_zero
