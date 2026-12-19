@@ -1698,7 +1698,8 @@ theorem iter_bshift_curry (h : ℝ) (m : ℕ) :
   | zero => intro e q; rfl
   | succ m ih =>
     intro e q
-    rw [Function.iterate_succ_apply, bshift_curry, ih, Function.iterate_succ_apply]
+    rw [Function.iterate_succ_apply, bshift_curry, Function.iterate_succ_apply]
+    exact ih (fun a => fwdDiffC (-h) (e a)) q
 
 /-- The hypothesis of the polynomial tail (C4c10.ae_exists_poly_local_of_ae_prod with `μ = volume`), obtained from
 C4e16's derivative pairing on truncated shear tests. -/
