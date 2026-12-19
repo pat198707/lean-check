@@ -1657,3 +1657,22 @@ end C4e24
 #print axioms C4e24.locallyIntegrable_comp_symm
 #print axioms C4e24.mem_factorClass
 #print axioms C4e24.ae_eq_zero_of_shear
+
+/-! ## Section C4e25: plan step 4 on the main chain: C4e16's derivative pairing ⇒ `D_{-h}^m E = 0` a.e. -/
+
+namespace C4e25
+open MeasureTheory C4e20
+
+/-- For a locally integrable kernel `E` and `0 ≤ h`: if `∫ E · ∂_u^m Φ = 0` for every truncated shear tensor test
+(every truncation radius `R`), then the `m`-fold backward difference of `E` in `u` vanishes almost everywhere. -/
+theorem iter_bshift_ae_eq_zero_of_shear {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) {h : ℝ} (hh : 0 ≤ h)
+    (m : ℕ)
+    (hzero : ∀ R : ℝ, ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Set.Icc (-R) R),
+      ∫ q : ℝ × ℝ, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) = 0) :
+    ∀ᵐ q ∂(volume : Measure (ℝ × ℝ)), (bshift h)^[m] E q = 0 :=
+  C4e24.ae_eq_zero_of_shear (C4e21.locallyIntegrable_iter hE h m)
+    (fun R _ hΦ => C4e23.integral_iter_bshift_eq_zero_shear hE hh m (hzero R) hΦ)
+
+end C4e25
+
+#print axioms C4e25.iter_bshift_ae_eq_zero_of_shear
