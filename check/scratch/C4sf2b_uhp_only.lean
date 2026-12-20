@@ -363,8 +363,10 @@ theorem hfm_hF_smeared_uhp (μs : Measure S) [SFinite μs] {F : ℂ → ℂ → 
       {w : ℂ | 0 < w.im}.indicator (C4sf.smeared μs F g0 g1 a) w := by
     intro a w
     by_cases hw : 0 < w.im
-    · rw [Set.indicator_of_mem hw, Set.indicator_of_mem hw, smeared_cutF μs F g0 g1 a hw]
-    · rw [Set.indicator_of_notMem hw, Set.indicator_of_notMem hw]
+    · have hw' : w ∈ {w : ℂ | 0 < w.im} := hw
+      rw [Set.indicator_of_mem hw', Set.indicator_of_mem hw', smeared_cutF μs F g0 g1 a hw]
+    · have hw' : w ∉ {w : ℂ | 0 < w.im} := hw
+      rw [Set.indicator_of_notMem hw', Set.indicator_of_notMem hw']
   have hfun : (Function.uncurry fun (a : ℝ) (w : ℂ) =>
       {w : ℂ | 0 < w.im}.indicator (C4sf.smeared μs (cutF F) g0 g1 a) w) =
       Function.uncurry fun (a : ℝ) (w : ℂ) => {w : ℂ | 0 < w.im}.indicator (C4sf.smeared μs F g0 g1 a) w := by
