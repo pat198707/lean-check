@@ -12639,8 +12639,8 @@ theorem hasCompactSupport_ofReal_test {t : ℝ → ℝ} {R : ℝ} (hR : ∀ x, x
     HasCompactSupport (fun x => (t x : ℂ)) :=
   HasCompactSupport.intro isCompact_Icc fun x hx => by rw [hR x hx, Complex.ofReal_zero]
 
-/-- Packaged: `factorClass`-form time test ⊗ spatial `C_c^∞` test. -/
 set_option maxHeartbeats 1000000 in
+/-- Packaged: `factorClass`-form time test ⊗ spatial `C_c^∞` test. -/
 theorem prod_test_of_factorClass {t : ℝ → ℝ}
     (ht : ContDiff ℝ ∞ t ∧ ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t x = 0)
     {g : E → ℂ} (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
