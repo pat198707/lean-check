@@ -12874,3 +12874,368 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 #print axioms C4hl.hlim_of_diff
 #print axioms C4tp.prod_test_of_factorClass
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.c4px_smeared_diff_tendsto
+
+-- ===== C4hA1 (verbatim from C4hA1/scratch, accepted run 50659284284, minus import / #print) =====
+
+/-! # C4hA1: from a power bound in a gap `δ` to an inverse integer power of the height (camp 3, pure Mathlib)
+
+The growth hypothesis bounds an integral by `K * δ ^ (-N)` with a real exponent `N`, for gaps `0 < δ ≤ 1`.
+The strip lemma wants a bound `K0 * (y ^ M)⁻¹` with a natural exponent `M`, for heights `0 < y ≤ 2`.
+If the gap is comparable to the height (`y / 2 ≤ δ ≤ 1`), one natural `M` and one constant work for all `y`. -/
+
+namespace C4hA1
+
+open Real
+
+/-- **Gap power bound ⇒ inverse natural power of the height.** For every real `N` there are a natural `M` and a
+constant `c > 0` with `δ ^ (-N) ≤ c * (y ^ M)⁻¹` whenever `0 < y ≤ 2` and `y / 2 ≤ δ ≤ 1`. -/
+theorem rpow_neg_le_inv_pow (N : ℝ) : ∃ M : ℕ, ∃ c : ℝ, 0 < c ∧
+    ∀ δ y : ℝ, 0 < y → y ≤ 2 → y / 2 ≤ δ → δ ≤ 1 → δ ^ (-N) ≤ c * (y ^ M)⁻¹ := by
+  refine ⟨⌈max N 0⌉₊, 2 ^ ⌈max N 0⌉₊, by positivity, ?_⟩
+  intro δ y hy hy2 hyδ hδ1
+  set M : ℕ := ⌈max N 0⌉₊ with hM
+  have hy2' : 0 < y / 2 := by linarith
+  have hδ0 : 0 < δ := lt_of_lt_of_le hy2' hyδ
+  have hy21 : y / 2 ≤ 1 := by linarith
+  have hPM : max N 0 ≤ (M : ℝ) := Nat.le_ceil _
+  have h1 : δ ^ (-N) ≤ δ ^ (-(M : ℝ)) :=
+    rpow_le_rpow_of_exponent_ge hδ0 hδ1 (by linarith [le_max_left N 0])
+  have h2 : δ ^ (-(M : ℝ)) ≤ (y / 2) ^ (-(M : ℝ)) :=
+    rpow_le_rpow_of_nonpos hy2' hyδ (by linarith [le_max_right N 0])
+  have h3 : (y / 2) ^ (-(M : ℝ)) = 2 ^ M * (y ^ M)⁻¹ := by
+    rw [rpow_neg hy2'.le, rpow_natCast, div_pow, inv_div, div_eq_mul_inv]
+  calc δ ^ (-N) ≤ δ ^ (-(M : ℝ)) := h1
+    _ ≤ (y / 2) ^ (-(M : ℝ)) := h2
+    _ = 2 ^ M * (y ^ M)⁻¹ := h3
+
+end C4hA1
+
+
+-- ===== C4hA3 (R4 draft, sha256 078a5848…46a1, appended by notebook Session 125) =====
+/-! ### C4hA3 (R4 DRAFT, UNCHECKED, counted C4 session 1 of 6, 20 Dec 2026): `hA` of C4sg for the smeared difference,
+PER (n, T) EXPONENT. This is the part of R4 that holds whatever the owner picks for the uniform-M gap
+(C4hA2/PLAN.md): under fix "U" (uniform exponent in (A)) M below no longer depends on (n, T); under fix "L"
+(per-n α₀ in C4y2/C4x/C4e37) this lemma is used as is. Sorry-free draft, NOT compiled.
+Paste AFTER C4hi (uses C4sh.hPhi_of_A's proof pattern, C4zb.bound_prod, C4hA1.rpow_neg_le_inv_pow, C4sd.smeared). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+namespace C4hA3
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- Core: one continuation, one radius, given (A)(b) at that radius and a `δ^(-N) ≤ c (y^M)⁻¹` conversion. -/
+theorem smeared_bound_core {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    (g0 g1 : Space → ℂ) {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    (hg0 : Measurable g0) (hg1 : Measurable g1)
+    (R1 K N : ℝ)
+    (hKN : ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ 2 * R1 + 2 + |Rg|) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ 2 * R1 + 2 + |Rg|} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ 2 * R1 + 2 + |Rg|}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (M : ℕ) (c : ℝ) (hMc : ∀ δ y : ℝ, 0 < y → y ≤ 2 → y / 2 ≤ δ → δ ≤ 1 → δ ^ (-N) ≤ c * (y ^ M)⁻¹) :
+    ∀ a : ℝ, |a| ≤ R1 → ∀ w : ℂ, |w.re| ≤ R1 → 0 < w.im → w.im ≤ 2 →
+      Integrable (fun s : Space × Space =>
+        T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) *
+          (g0 s.1 * g1 s.2)) ((volume : Measure Space).prod volume) ∧
+      ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          g0 g1 a w‖ ≤ (Cg * max K 0 * c) * (w.im ^ M)⁻¹ := by
+  intro a ha w hw1 hw2 hw3
+  set δ := min (2 * w.im) 1 with hδdef
+  have hδ : 0 < δ := lt_min (by linarith) one_pos
+  have hδ1 : δ ≤ 1 := min_le_right _ _
+  have hyδ : w.im / 2 ≤ δ := le_min (by linarith) (by linarith)
+  set R := 2 * R1 + 2 + |Rg| with hR
+  have hwn : ‖w‖ ≤ |w.re| + |w.im| := by
+    calc ‖w‖ = ‖(w.re : ℂ) + (w.im : ℂ) * I‖ := by rw [Complex.re_add_im]
+      _ ≤ ‖(w.re : ℂ)‖ + ‖(w.im : ℂ) * I‖ := norm_add_le _ _
+      _ = |w.re| + |w.im| := by simp [Complex.norm_real, Real.norm_eq_abs, norm_mul, Complex.norm_I]
+  have hyabs : |w.im| ≤ 2 := by rw [abs_of_pos hw2]; exact hw3
+  have hRg : 0 ≤ |Rg| := abs_nonneg _
+  have han : ‖(a : ℂ)‖ = |a| := by simp [Complex.norm_real, Real.norm_eq_abs]
+  have hz : ∀ i, ‖(![(a : ℂ) - w, (a : ℂ) + w] : Fin 2 → ℂ) i‖ ≤ R := by
+    refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+    · show ‖(a : ℂ) - w‖ ≤ R
+      have := norm_sub_le (a : ℂ) w
+      rw [han] at this
+      linarith
+    · show ‖(a : ℂ) + w‖ ≤ R
+      have := norm_add_le (a : ℂ) w
+      rw [han] at this
+      linarith
+  have hgap : ∀ i j : Fin 2, i < j →
+      δ ≤ ((![(a : ℂ) - w, (a : ℂ) + w] : Fin 2 → ℂ) j).im -
+        ((![(a : ℂ) - w, (a : ℂ) + w] : Fin 2 → ℂ) i).im := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;>
+      first
+        | exact absurd hij (by decide)
+        | (show δ ≤ ((a : ℂ) + w).im - ((a : ℂ) - w).im
+           simp only [Complex.add_im, Complex.sub_im, Complex.ofReal_im]
+           linarith [min_le_left (2 * w.im) 1])
+  have hA := hKN δ hδ hδ1 _ hz hgap
+  have hP := C4zb.bound_prod (volume : Measure Space)
+    (fun s => T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] s) _ hA
+  set Bx := MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R} with hBx
+  have hB : MeasurableSet Bx :=
+    (C4si.box_closed _).measurableSet.preimage MeasurableEquiv.finTwoArrow.symm.measurable
+  have hsupp : ∀ p : Space × Space, p ∉ Bx → g0 p.1 * g1 p.2 = 0 := by
+    intro p hp
+    refine hgB p (fun hm => hp ?_)
+    simp only [hBx, Set.mem_preimage, Set.mem_setOf_eq] at hm ⊢
+    intro i
+    have := hm i
+    have : Rg ≤ |Rg| := le_abs_self Rg
+    have : 0 ≤ R1 := le_trans (abs_nonneg a) ha
+    linarith
+  have hint : Integrable (Bx.indicator fun p : Space × Space =>
+      Cg * ‖T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm p)‖)
+      ((volume : Measure Space).prod volume) :=
+    (integrable_indicator_iff hB).2 (Integrable.const_mul (Integrable.norm hP.1) Cg)
+  have hle : ‖C4sd.smeared (volume : Measure Space)
+        (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+        g0 g1 a w‖ ≤ Cg * (K * δ ^ (-N)) := by
+    unfold C4sd.smeared
+    refine (norm_integral_le_of_norm_le hint (Filter.Eventually.of_forall fun p => ?_)).trans ?_
+    · by_cases hp : p ∈ Bx
+      · simp only [indicator_of_mem hp]
+        rw [norm_mul, mul_comm Cg]
+        exact mul_le_mul_of_nonneg_left (hg p) (norm_nonneg _)
+      · simp only [indicator_of_notMem hp]
+        rw [hsupp p hp, mul_zero, norm_zero]
+    · rw [integral_indicator hB, integral_const_mul]
+      exact mul_le_mul_of_nonneg_left hP.2 hCg
+  have hG : AEStronglyMeasurable (fun s : Space × Space => g0 s.1 * g1 s.2)
+      ((volume : Measure Space).prod volume) :=
+    ((hg0.comp measurable_fst).mul (hg1.comp measurable_snd)).aestronglyMeasurable
+  refine ⟨C4sd.integrable_of_box (volume : Measure Space)
+    (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+    g0 g1 a w hB hP.1 hG hg hsupp, ?_⟩
+  have hpow := hMc δ w.im hw2 hw3 hyδ hδ1
+  have hpos : 0 ≤ δ ^ (-N) := Real.rpow_nonneg hδ.le _
+  calc _ ≤ Cg * (K * δ ^ (-N)) := hle
+    _ ≤ Cg * (max K 0 * δ ^ (-N)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (le_max_left _ _) hpos) hCg
+    _ ≤ Cg * (max K 0 * (c * (w.im ^ M)⁻¹)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow (le_max_right _ _)) hCg
+    _ = (Cg * max K 0 * c) * (w.im ^ M)⁻¹ := by ring
+
+/-- One continuation: pointwise bound of the smeared function, exponent depending on the radius only. -/
+theorem smeared_bound_of_A {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    (hAb : ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (g0 g1 : Space → ℂ) {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    (hg0 : Measurable g0) (hg1 : Measurable g1) (R1 : ℝ) :
+    ∃ M : ℕ, ∃ K1 : ℝ, 0 ≤ K1 ∧ ∀ a : ℝ, |a| ≤ R1 → ∀ w : ℂ, |w.re| ≤ R1 → 0 < w.im → w.im ≤ 2 →
+      Integrable (fun s : Space × Space =>
+        T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) *
+          (g0 s.1 * g1 s.2)) ((volume : Measure Space).prod volume) ∧
+      ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          g0 g1 a w‖ ≤ K1 * (w.im ^ M)⁻¹ := by
+  obtain ⟨K, N, hKN⟩ := hAb (2 * R1 + 2 + |Rg|)
+  obtain ⟨M, c, hc, hMc⟩ := C4hA1.rpow_neg_le_inv_pow N
+  exact ⟨M, Cg * max K 0 * c, mul_nonneg (mul_nonneg hCg (le_max_right _ _)) hc.le,
+    smeared_bound_core T v g0 g1 hCg hg hgB hg0 hg1 R1 K N hKN M c hMc⟩
+
+/-- Fix U form: with a UNIFORM exponent `N` in (A)(b), one `M` serves every radius. -/
+theorem smeared_bound_unif {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag) (N : ℝ)
+    (hAbN : ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (g0 g1 : Space → ℂ) {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    (hg0 : Measurable g0) (hg1 : Measurable g1) :
+    ∃ M : ℕ, ∀ R1 : ℝ, ∃ K1 : ℝ, 0 ≤ K1 ∧ ∀ a : ℝ, |a| ≤ R1 → ∀ w : ℂ, |w.re| ≤ R1 → 0 < w.im → w.im ≤ 2 →
+      Integrable (fun s : Space × Space =>
+        T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) *
+          (g0 s.1 * g1 s.2)) ((volume : Measure Space).prod volume) ∧
+      ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          g0 g1 a w‖ ≤ K1 * (w.im ^ M)⁻¹ := by
+  obtain ⟨M, c, hc, hMc⟩ := C4hA1.rpow_neg_le_inv_pow N
+  refine ⟨M, fun R1 => ?_⟩
+  obtain ⟨K, hKN⟩ := hAbN (2 * R1 + 2 + |Rg|)
+  exact ⟨Cg * max K 0 * c, mul_nonneg (mul_nonneg hCg (le_max_right _ _)) hc.le,
+    smeared_bound_core T v g0 g1 hCg hg hgB hg0 hg1 R1 K N hKN M c hMc⟩
+
+/-- `(y^M)⁻¹ ≤ 2^Mx (y^Mx)⁻¹` for `0 < y ≤ 2`, `M ≤ Mx`. -/
+theorem inv_pow_le_two_pow {y : ℝ} (hy : 0 < y) (hy2 : y ≤ 2) {M Mx : ℕ} (h : M ≤ Mx) :
+    (y ^ M)⁻¹ ≤ 2 ^ Mx * (y ^ Mx)⁻¹ := by
+  have hpM : 0 < y ^ M := pow_pos hy M
+  have hpX : 0 < y ^ Mx := pow_pos hy Mx
+  have hle : y ^ Mx ≤ 2 ^ Mx * y ^ M := by
+    calc y ^ Mx = y ^ M * y ^ (Mx - M) := by rw [← pow_add, Nat.add_sub_cancel' h]
+      _ ≤ y ^ M * 2 ^ (Mx - M) := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hy.le hy2 _) hpM.le
+      _ ≤ y ^ M * 2 ^ Mx :=
+          mul_le_mul_of_nonneg_left
+            (by first | exact pow_le_pow_right₀ (by norm_num) (Nat.sub_le _ _)
+                      | exact pow_le_pow_right (by norm_num) (Nat.sub_le _ _)) hpM.le
+      _ = 2 ^ Mx * y ^ M := mul_comm _ _
+  rw [inv_eq_one_div, ← div_eq_mul_inv]
+  first
+    | (rw [div_le_div_iff₀ hpM hpX]; linarith)
+    | (rw [div_le_div_iff hpM hpX]; linarith)
+
+/-- R4 core for one (n, T0): from the two pointwise bounds, C4sg's `hA` with exponent `max M M'`. -/
+theorem hA_diff_core {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C') (v' : Fin 2 → T'.Tag)
+    (g0 g1 : Space → ℂ)
+    (hmeas : ∀ w : ℂ, 0 < w.im → Measurable (fun a : ℝ => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w))
+    (n T0 : ℕ) (M M' : ℕ) {K1 K1' : ℝ} (hK1 : 0 ≤ K1) (hK1' : 0 ≤ K1')
+    (hb : ∀ a : ℝ, |a| ≤ (n : ℝ) + 1 + T0 → ∀ w : ℂ, |w.re| ≤ (n : ℝ) + 1 + T0 → 0 < w.im → w.im ≤ 2 →
+      Integrable (fun s : Space × Space =>
+        T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) *
+          (g0 s.1 * g1 s.2)) ((volume : Measure Space).prod volume) ∧
+      ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          g0 g1 a w‖ ≤ K1 * (w.im ^ M)⁻¹)
+    (hb' : ∀ a : ℝ, |a| ≤ (n : ℝ) + 1 + T0 → ∀ w : ℂ, |w.re| ≤ (n : ℝ) + 1 + T0 → 0 < w.im → w.im ≤ 2 →
+      Integrable (fun s : Space × Space =>
+        T'.continuation v' ![(a : ℂ) - w, (a : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) *
+          (g0 s.1 * g1 s.2)) ((volume : Measure Space).prod volume) ∧
+      ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          g0 g1 a w‖ ≤ K1' * (w.im ^ M')⁻¹)
+ :
+    ∃ K0 : ℝ, 0 ≤ K0 ∧ ∀ w : ℂ, -((n : ℝ) + 1) ≤ w.re → w.re ≤ (n : ℝ) + 1 →
+      0 < w.im → w.im ≤ 2 →
+      IntegrableOn (fun s => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w)
+        (Icc (-(T0 : ℝ)) T0) ∧
+      ∫ s in Icc (-(T0 : ℝ)) T0, ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w‖
+        ≤ K0 * (w.im ^ (max M M'))⁻¹ := by
+  set Bc : ℝ := (K1 + K1') * 2 ^ (max M M') with hBc
+  have hBc0 : 0 ≤ Bc := mul_nonneg (add_nonneg hK1 hK1') (by positivity)
+  refine ⟨(∫ _ in Icc (-(T0 : ℝ)) T0, (1 : ℝ)) * Bc,
+    mul_nonneg (setIntegral_nonneg measurableSet_Icc (fun _ _ => zero_le_one)) hBc0,
+    fun w hw1 hw2 hw3 hw4 => ?_⟩
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hT0 : (0 : ℝ) ≤ T0 := Nat.cast_nonneg T0
+  have hre : |w.re| ≤ (n : ℝ) + 1 + T0 := by rw [abs_le]; constructor <;> linarith
+  have key : ∀ s ∈ Icc (-(T0 : ℝ)) T0, ‖C4sd.smeared (volume : Measure Space)
+        (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+          T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w‖
+        ≤ Bc * (w.im ^ (max M M'))⁻¹ := by
+    intro s hs
+    have has : |s| ≤ (n : ℝ) + 1 + T0 := by rw [abs_le]; constructor <;> linarith [hs.1, hs.2]
+    obtain ⟨hi, hbs⟩ := hb s has w hre hw3 hw4
+    obtain ⟨hi', hbs'⟩ := hb' s has w hre hw3 hw4
+    rw [C4sd.smeared_sub (volume : Measure Space)
+      (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+      (fun z0 z1 s0 s1 => T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+      g0 g1 s w hi hi']
+    have e1 := inv_pow_le_two_pow hw3 hw4 (le_max_left M M')
+    have e2 := inv_pow_le_two_pow hw3 hw4 (le_max_right M M')
+    calc _ ≤ _ := norm_sub_le _ _
+      _ ≤ K1 * (w.im ^ M)⁻¹ + K1' * (w.im ^ M')⁻¹ := add_le_add hbs hbs'
+      _ ≤ K1 * (2 ^ (max M M') * (w.im ^ (max M M'))⁻¹) + K1' * (2 ^ (max M M') * (w.im ^ (max M M'))⁻¹) :=
+          add_le_add (mul_le_mul_of_nonneg_left e1 hK1) (mul_le_mul_of_nonneg_left e2 hK1')
+      _ = Bc * (w.im ^ (max M M'))⁻¹ := by rw [hBc]; ring
+  have hfi : IntegrableOn (fun s => C4sd.smeared (volume : Measure Space)
+        (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+          T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w)
+      (Icc (-(T0 : ℝ)) T0) :=
+    Measure.integrableOn_of_bounded (measure_Icc_lt_top).ne (hmeas w hw3).aestronglyMeasurable
+      (ae_restrict_of_forall_mem measurableSet_Icc key)
+  refine ⟨hfi, ?_⟩
+  have hconst : IntegrableOn (fun _ : ℝ => (1 : ℝ) * (Bc * (w.im ^ (max M M'))⁻¹))
+      (Icc (-(T0 : ℝ)) T0) := integrableOn_const (measure_Icc_lt_top).ne
+  calc _ ≤ ∫ _ in Icc (-(T0 : ℝ)) T0, (1 : ℝ) * (Bc * (w.im ^ (max M M'))⁻¹) :=
+        setIntegral_mono_on (Integrable.norm hfi) hconst measurableSet_Icc
+          (fun s hs => (key s hs).trans_eq (one_mul _).symm)
+    _ = (∫ _ in Icc (-(T0 : ℝ)) T0, (1 : ℝ)) * (Bc * (w.im ^ (max M M'))⁻¹) := integral_mul_const _ _
+    _ = (∫ _ in Icc (-(T0 : ℝ)) T0, (1 : ℝ)) * Bc * (w.im ^ (max M M'))⁻¹ := by ring
+
+
+/-- R4 per (n, T): C4sg's `hA` shape for f := smeared (F_T − F_T'), with M := M(n, T) (works with (A) as it is). -/
+theorem hA_diff_local {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C') (v' : Fin 2 → T'.Tag)
+    (g0 g1 : Space → ℂ)
+    (hAb : ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hAb' : ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T'.continuation v' z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v' z s‖ ≤ K * δ ^ (-N))
+    (hmeas : ∀ w : ℂ, 0 < w.im → Measurable (fun a : ℝ => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w))
+    {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    (hg0 : Measurable g0) (hg1 : Measurable g1) :
+    ∀ n T0 : ℕ, ∃ M : ℕ, ∃ K0 : ℝ, 0 ≤ K0 ∧ ∀ w : ℂ, -((n : ℝ) + 1) ≤ w.re → w.re ≤ (n : ℝ) + 1 →
+      0 < w.im → w.im ≤ 2 →
+      IntegrableOn (fun s => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w)
+        (Icc (-(T0 : ℝ)) T0) ∧
+      ∫ s in Icc (-(T0 : ℝ)) T0, ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w‖
+        ≤ K0 * (w.im ^ M)⁻¹ := by
+  intro n T0
+  obtain ⟨M, K1, hK1, hb⟩ := smeared_bound_of_A T v hAb g0 g1 hCg hg hgB hg0 hg1 ((n : ℝ) + 1 + T0)
+  obtain ⟨M', K1', hK1', hb'⟩ := smeared_bound_of_A T' v' hAb' g0 g1 hCg hg hgB hg0 hg1 ((n : ℝ) + 1 + T0)
+  obtain ⟨K0, hK0, h⟩ := hA_diff_core T v T' v' g0 g1 hmeas n T0 M M' hK1 hK1' hb hb'
+  exact ⟨max M M', K0, hK0, h⟩
+
+/-- R4 under fix U (uniform exponents N, N' in (A)(b)): EXACTLY C4sg's `hA` (one M for all n, T0). -/
+theorem hA_diff_unif {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C') (v' : Fin 2 → T'.Tag)
+    (g0 g1 : Space → ℂ)
+    (N N' : ℝ)
+    (hAbN : ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hAbN' : ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T'.continuation v' z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v' z s‖ ≤ K * δ ^ (-N'))
+    (hmeas : ∀ w : ℂ, 0 < w.im → Measurable (fun a : ℝ => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w))
+    {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    (hg0 : Measurable g0) (hg1 : Measurable g1) :
+    ∃ M : ℕ, ∀ n T0 : ℕ, ∃ K0 : ℝ, 0 ≤ K0 ∧ ∀ w : ℂ, -((n : ℝ) + 1) ≤ w.re → w.re ≤ (n : ℝ) + 1 →
+      0 < w.im → w.im ≤ 2 →
+      IntegrableOn (fun s => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w)
+        (Icc (-(T0 : ℝ)) T0) ∧
+      ∫ s in Icc (-(T0 : ℝ)) T0, ‖C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 s w‖
+        ≤ K0 * (w.im ^ M)⁻¹ := by
+  obtain ⟨M, hM⟩ := smeared_bound_unif T v N hAbN g0 g1 hCg hg hgB hg0 hg1
+  obtain ⟨M', hM'⟩ := smeared_bound_unif T' v' N' hAbN' g0 g1 hCg hg hgB hg0 hg1
+  refine ⟨max M M', fun n T0 => ?_⟩
+  obtain ⟨K1, hK1, hb⟩ := hM ((n : ℝ) + 1 + T0)
+  obtain ⟨K1', hK1', hb'⟩ := hM' ((n : ℝ) + 1 + T0)
+  exact hA_diff_core T v T' v' g0 g1 hmeas n T0 M M' hK1 hK1' hb hb'
+
+end C4hA3
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.smeared_bound_core
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.smeared_bound_of_A
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.inv_pow_le_two_pow
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.hA_diff_core
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.hA_diff_local
