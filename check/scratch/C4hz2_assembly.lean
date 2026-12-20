@@ -11708,8 +11708,18 @@ theorem circle_mem_tube (a : ℝ) {w₀ : ℂ} (hw₀ : 0 < w₀.im) (θ : ℝ) 
 theorem circle_continuous (a : ℝ) (w₀ : ℂ) (R : ℝ) :
     Continuous fun θ : ℝ => (![(a : ℂ) - circleMap w₀ R θ, (a : ℂ) + circleMap w₀ R θ] : Fin 2 → ℂ) := by
   refine continuous_pi (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · simpa using (continuous_const.sub (continuous_circleMap w₀ R) : Continuous fun θ : ℝ => (a : ℂ) - circleMap w₀ R θ)
-  · simpa using (continuous_const.add (continuous_circleMap w₀ R) : Continuous fun θ : ℝ => (a : ℂ) + circleMap w₀ R θ)
+  · first
+      | (show Continuous fun θ : ℝ => (a : ℂ) - circleMap w₀ R θ
+         exact continuous_const.sub (continuous_circleMap w₀ R))
+      | (simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+         exact continuous_const.sub (continuous_circleMap w₀ R))
+      | fun_prop
+  · first
+      | (show Continuous fun θ : ℝ => (a : ℂ) + circleMap w₀ R θ
+         exact continuous_const.add (continuous_circleMap w₀ R))
+      | (simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
+         exact continuous_const.add (continuous_circleMap w₀ R))
+      | fun_prop
 
 /-- Measurability half of `hcirc` (Carathéodory, as C4zm / C4sh.hm_of_A). -/
 theorem hm_circle_of_A {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
