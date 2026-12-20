@@ -5870,7 +5870,7 @@ theorem ae_eq_zero_on_strip {N : ℕ} {c₀ c' x₀ α₀ h : ℝ} {f : ℝ → 
     (hb : ∀ p, ∀ R : ℝ, ∃ K : ℝ, 0 ≤ K ∧ ∀ w ∈ Ioo (-R) R ×ℂ Ioo 0 c₀, ‖f p w‖ ≤ K * w.im ^ (-α₀))
     (hE : LocallyIntegrable (fun q : ℝ × ℝ => C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h q.1 (q.2 : ℂ)))
     (hzero : ∀ R : ℝ, ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Set.Icc (-R) R),
-      ∫ q, C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h q.1 (q.2 : ℂ)
+      ∫ q : ℝ × ℝ, C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h q.1 (q.2 : ℂ)
         * ((iteratedDeriv (N + 1) (Φ q.1) q.2 : ℝ) : ℂ) = 0)
     (a b : ℝ) :
     ∀ᵐ p ∂(volume : Measure ℝ), ∀ w ∈ Ioo a b ×ℂ Ioo 0 h, f p w = 0 := by
@@ -5918,7 +5918,7 @@ theorem ae_eq_zero_on_halfStrip {N : ℕ} {c₀ c' x₀ α₀ h : ℝ} {f : ℝ 
     (hb : ∀ p, ∀ R : ℝ, ∃ K : ℝ, 0 ≤ K ∧ ∀ w ∈ Ioo (-R) R ×ℂ Ioo 0 c₀, ‖f p w‖ ≤ K * w.im ^ (-α₀))
     (hE : LocallyIntegrable (fun q : ℝ × ℝ => C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h q.1 (q.2 : ℂ)))
     (hzero : ∀ R : ℝ, ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Set.Icc (-R) R),
-      ∫ q, C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h q.1 (q.2 : ℂ)
+      ∫ q : ℝ × ℝ, C4ad.edgeExt f ((x₀ : ℂ) + c' * I) N h q.1 (q.2 : ℂ)
         * ((iteratedDeriv (N + 1) (Φ q.1) q.2 : ℝ) : ℂ) = 0) :
     ∀ᵐ p ∂(volume : Measure ℝ), ∀ w : ℂ, 0 < w.im → w.im < h → f p w = 0 := by
   have hall : ∀ᵐ p ∂(volume : Measure ℝ), ∀ n : ℕ, ∀ w ∈ Ioo (-(n : ℝ)) n ×ℂ Ioo 0 h, f p w = 0 :=
