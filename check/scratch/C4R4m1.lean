@@ -1,5 +1,6 @@
 import Mathlib
 open MeasureTheory Filter Set Complex Topology Metric
+open scoped Interval
 
 /-! R4, Meta step 1 (holomorphy part): the t-primitive
   F(w) = ∫ t in 0..1, f (w + t I) * φ t
@@ -49,7 +50,7 @@ theorem primitive_differentiableOn {f : ℂ → ℂ} {φ : ℝ → ℂ}
     (μ := volume) (a := (0:ℝ)) (b := 1) (x₀ := x₀)
     (F := fun w t => f (w + (t:ℂ) * I) * φ t)
     (F' := fun w t => deriv f (w + (t:ℂ) * I) * φ t)
-    (bound := fun _ => C * D) εpos ?meas ?int ?meas' ?bd ?bint ?diff
+    (bound := fun _ => C * D) (closedBall_mem_nhds x₀ εpos) ?meas ?int ?meas' ?bd ?bint ?diff
   · exact (key.2.differentiableAt).differentiableWithinAt
   case meas =>
     filter_upwards [closedBall_mem_nhds x₀ εpos] with w hw
@@ -63,7 +64,7 @@ theorem primitive_differentiableOn {f : ℂ → ℂ} {φ : ℝ → ℂ}
     intro t ht; exact hmem x₀ (mem_closedBall_self εpos.le) t (hsub ht).1
   case bd =>
     refine Filter.Eventually.of_forall (fun t ht w hw => ?_)
-    have hw' : w ∈ closedBall x₀ ε := ball_subset_closedBall hw
+    have hw' : w ∈ closedBall x₀ ε := hw
     have htI := hsub ht
     rw [norm_mul]
     have h1 : ‖deriv f (w + (t:ℂ) * I)‖ ≤ C := hC _ ⟨⟨w, t⟩, ⟨hw', htI⟩, rfl⟩
@@ -73,7 +74,7 @@ theorem primitive_differentiableOn {f : ℂ → ℂ} {φ : ℝ → ℂ}
   case bint => exact intervalIntegrable_const
   case diff =>
     refine Filter.Eventually.of_forall (fun t ht w hw => ?_)
-    have hw' : w ∈ closedBall x₀ ε := ball_subset_closedBall hw
+    have hw' : w ∈ closedBall x₀ ε := hw
     have hin := hmem w hw' t (hsub ht).1
     have hd : DifferentiableAt ℂ f (w + (t:ℂ) * I) := hf.differentiableAt (hU.mem_nhds hin)
     have h1 : HasDerivAt (fun x : ℂ => x + (t:ℂ) * I) 1 w := (hasDerivAt_id w).add_const _
