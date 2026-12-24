@@ -151,7 +151,7 @@ theorem pow_div_fact_hasDerivAt (m : ℕ) (t : ℝ) :
   have h2 : ((m:ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
   rw [Nat.add_sub_cancel, Nat.factorial_succ]
   push_cast
-  field_simp <;> ring
+  field_simp
 
 /-- Step 2, concrete weights ψ_n = t^n/n!·η (n = m+1 ≥ 1, so ψ_n(0) = 0):
   d/dw F_{m+1} = I·F_m + I·R_{m+1}, with R the η'-weighted primitive. -/
@@ -164,7 +164,7 @@ theorem step_succ {f : ℂ → ℂ} {η η' : ℝ → ℂ}
       (I * (∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ((t:ℂ) ^ m / (m.factorial : ℂ) * η t)) +
        I * ∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ((t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t)) w := by
   have hηc : Continuous η := continuous_iff_continuousAt.mpr (fun t => (hη t).continuousAt)
-  have hψ : ∀ t, HasDerivAt (fun s : ℝ => (s:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η s)
+  have hψ : ∀ t : ℝ, HasDerivAt (fun s : ℝ => (s:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η s)
       ((t:ℂ) ^ m / (m.factorial : ℂ) * η t + (t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t) t :=
     fun t => (pow_div_fact_hasDerivAt m t).mul (hη t)
   have hψ' : Continuous (fun t : ℝ =>
