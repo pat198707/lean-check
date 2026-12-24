@@ -81,4 +81,26 @@ theorem primitive_differentiableOn {f : ℂ → ℂ} {φ : ℝ → ℂ}
     have h2 := hd.hasDerivAt.comp w h1
     simpa using h2.mul_const (φ t)
 
+/-- Step 1 (measurability part): the t-primitive of the cut function is jointly strongly measurable. -/
+theorem primitive_stronglyMeasurable {f : ℝ → ℂ → ℂ} {φ : ℝ → ℂ}
+    (hfm : StronglyMeasurable (Function.uncurry fun a w => {w : ℂ | 0 < w.im}.indicator (f a) w))
+    (hφ : Continuous φ) :
+    StronglyMeasurable (Function.uncurry fun a w =>
+      ∫ t in (0:ℝ)..1, {w : ℂ | 0 < w.im}.indicator (f a) (w + (t:ℂ) * I) * φ t) := by
+  set g := Function.uncurry fun a w => {w : ℂ | 0 < w.im}.indicator (f a) w with hg
+  have hm : Measurable (fun q : (ℝ × ℂ) × ℝ => (q.1.1, q.1.2 + (q.2:ℂ) * I)) := by fun_prop
+  have h1 : StronglyMeasurable (fun q : (ℝ × ℂ) × ℝ => g (q.1.1, q.1.2 + (q.2:ℂ) * I) * φ q.2) :=
+    (hfm.comp_measurable hm).mul (hφ.stronglyMeasurable.comp_measurable measurable_snd)
+  have h2 := h1.integral_prod_right' (ν := volume.restrict (Ioc (0:ℝ) 1))
+  have h3 : (Function.uncurry fun a w =>
+      ∫ t in (0:ℝ)..1, {w : ℂ | 0 < w.im}.indicator (f a) (w + (t:ℂ) * I) * φ t) =
+      fun x : ℝ × ℂ => ∫ t in Ioc (0:ℝ) 1, g (x.1, x.2 + (t:ℂ) * I) * φ t := by
+    funext x
+    obtain ⟨a, w⟩ := x
+    simp only [Function.uncurry_apply_pair, hg, intervalIntegral.integral_of_le (zero_le_one' ℝ)]
+  rw [h3]; exact h2
+
 end C4R4m1
+
+#print axioms C4R4m1.primitive_differentiableOn
+#print axioms C4R4m1.primitive_stronglyMeasurable
