@@ -141,7 +141,66 @@ theorem primitive_hasDerivAt_ibp {f : ℂ → ℂ} {ψ ψ' : ℝ → ℂ}
   rw [← ibp_shift hf hψ hψ' h1 hw]
   exact primitive_hasDerivAt hf hψc w hw
 
+/-- d/dt t^(m+1)/(m+1)! = t^m/m! (complex-valued, real variable). -/
+theorem pow_div_fact_hasDerivAt (m : ℕ) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => (s:ℂ) ^ (m+1) / ((m+1).factorial : ℂ))
+      ((t:ℂ) ^ m / (m.factorial : ℂ)) t := by
+  have h := ((hasDerivAt_pow (m+1) (t:ℂ)).div_const (((m+1).factorial : ℕ) : ℂ)).comp_ofReal
+  convert h using 1
+  have h1 : (m.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
+  have h2 : ((m:ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
+  rw [Nat.add_sub_cancel, Nat.factorial_succ]
+  push_cast
+  field_simp <;> ring
+
+/-- Step 2, concrete weights ψ_n = t^n/n!·η (n = m+1 ≥ 1, so ψ_n(0) = 0):
+  d/dw F_{m+1} = I·F_m + I·R_{m+1}, with R the η'-weighted primitive. -/
+theorem step_succ {f : ℂ → ℂ} {η η' : ℝ → ℂ}
+    (hf : DifferentiableOn ℂ f {z : ℂ | 0 < z.im})
+    (hη : ∀ t, HasDerivAt η (η' t) t) (hη' : Continuous η') (h1 : η 1 = 0)
+    (m : ℕ) {w : ℂ} (hw : 0 < w.im) :
+    HasDerivAt (fun z => ∫ t in (0:ℝ)..1,
+        f (z + (t:ℂ) * I) * ((t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η t))
+      (I * (∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ((t:ℂ) ^ m / (m.factorial : ℂ) * η t)) +
+       I * ∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ((t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t)) w := by
+  have hηc : Continuous η := continuous_iff_continuousAt.mpr (fun t => (hη t).continuousAt)
+  have hψ : ∀ t, HasDerivAt (fun s : ℝ => (s:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η s)
+      ((t:ℂ) ^ m / (m.factorial : ℂ) * η t + (t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t) t :=
+    fun t => (pow_div_fact_hasDerivAt m t).mul (hη t)
+  have hψ' : Continuous (fun t : ℝ =>
+      (t:ℂ) ^ m / (m.factorial : ℂ) * η t + (t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t) := by
+    fun_prop
+  have h1' : (fun s : ℝ => (s:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η s) 1 = 0 := by
+    simp [h1]
+  have key := primitive_hasDerivAt_ibp hf hψ hψ' h1' hw
+  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
+  have hfc : ContinuousOn (fun t : ℝ => f (w + (t:ℂ) * I)) [[(0:ℝ), 1]] := by
+    refine hf.continuousOn.comp (by fun_prop) ?_
+    intro t ht
+    rw [uIcc_of_le zero_le_one] at ht
+    have him : (w + (t:ℂ) * I).im = w.im + t := by simp
+    show 0 < (w + (t:ℂ) * I).im
+    rw [him]; linarith [ht.1]
+  have i1 : IntervalIntegrable (fun t : ℝ => f (w + (t:ℂ) * I) * ((t:ℂ) ^ m / (m.factorial : ℂ) * η t))
+      volume 0 1 :=
+    (hfc.mul (by fun_prop : Continuous fun t : ℝ => (t:ℂ) ^ m / (m.factorial : ℂ) * η t).continuousOn).intervalIntegrable
+  have i2 : IntervalIntegrable (fun t : ℝ => f (w + (t:ℂ) * I) *
+      ((t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t)) volume 0 1 :=
+    (hfc.mul (by fun_prop : Continuous fun t : ℝ =>
+      (t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t).continuousOn).intervalIntegrable
+  have hint : (∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) *
+      ((t:ℂ) ^ m / (m.factorial : ℂ) * η t + (t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t)) =
+      (∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ((t:ℂ) ^ m / (m.factorial : ℂ) * η t)) +
+      ∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ((t:ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η' t) := by
+    rw [← intervalIntegral.integral_add i1 i2]
+    congr 1; funext t; ring
+  have h0 : ((0:ℝ):ℂ) ^ (m+1) / ((m+1).factorial : ℂ) * η 0 = 0 := by simp
+  rw [h0, hint] at key
+  convert key using 1
+  ring
+
 end C4R4m2
 
 #print axioms C4R4m2.ibp_shift
 #print axioms C4R4m2.primitive_hasDerivAt_ibp
+#print axioms C4R4m2.step_succ
