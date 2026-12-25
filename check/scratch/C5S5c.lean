@@ -9354,8 +9354,8 @@ theorem q7_pull_test (g0 : ℝ × Space → ℂ) (hg : ContDiff ℝ ∞ g0) (hc 
   let ψlin : Spacetime ≃ₗ[ℝ] ℝ × Space :=
     { toFun := fun y => (time y, spatial y)
       invFun := fun p => WithLp.toLp 2 (Fin.snoc (fun i : Fin 3 => p.2.ofLp i) p.1)
-      map_add' := fun a b => Prod.ext (by simp [time]) (by ext i; simp [spatial])
-      map_smul' := fun c a => Prod.ext (by simp [time]) (by ext i; simp [spatial])
+      map_add' := fun a b => Prod.ext (by first | simp [time] | rfl) (by first | (ext i; simp [spatial]) | rfl)
+      map_smul' := fun c a => Prod.ext (by first | simp [time] | rfl) (by first | (ext i; simp [spatial]) | rfl)
       left_inv := fun y => by
         ext i
         refine Fin.lastCases ?_ (fun j => ?_) i
@@ -9454,8 +9454,8 @@ theorem q7_psiL : ∃ ψL : Spacetime ≃L[ℝ] ℝ × Space, ∀ y : Spacetime,
   let ψlin : Spacetime ≃ₗ[ℝ] ℝ × Space :=
     { toFun := fun y => (time y, spatial y)
       invFun := fun p => WithLp.toLp 2 (Fin.snoc (fun i : Fin 3 => p.2.ofLp i) p.1)
-      map_add' := fun a b => Prod.ext (by simp [time]) (by ext i; simp [spatial])
-      map_smul' := fun c a => Prod.ext (by simp [time]) (by ext i; simp [spatial])
+      map_add' := fun a b => Prod.ext (by first | simp [time] | rfl) (by first | (ext i; simp [spatial]) | rfl)
+      map_smul' := fun c a => Prod.ext (by first | simp [time] | rfl) (by first | (ext i; simp [spatial]) | rfl)
       left_inv := fun y => by
         ext i
         refine Fin.lastCases ?_ (fun j => ?_) i
@@ -16065,13 +16065,14 @@ theorem ae_zero_of_ray {G : ℂ → Space → ℂ} (hd : ∀ s, DifferentiableOn
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S5bPart
 
--- check 1 (session 142): part c steps 1 and 3
+-- check 2 (session 142): open scoped ContDiff (run 51835097816 parse error)
 section C5S5cPart
 /-! # C5 S5 part c (UNDER C4' (uniform exponent)): de-smearing pieces (measurability of the ray function,
 pullback of test functions on ℝ × Space to Points 1). -/
 
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open scoped ContDiff
 
 /-- Step 1: the cut ray function (t, s) ↦ 1_{Im > 0}(tI) · G(tI, s) is measurable. -/
 theorem ray_cut_measurable {G : ℂ → Space → ℂ}
@@ -16102,8 +16103,8 @@ theorem ray_tests_zero {G : ℂ → Space → ℂ}
   obtain ⟨Φ, hΦ, hΦx⟩ := q7_points1_equiv
   let L : Points 1 →ₗ[ℝ] ℝ × Space :=
     { toFun := fun x => (time (x 0), spatial (x 0))
-      map_add' := fun a b => Prod.ext (by simp [time]) (by ext i; simp [spatial])
-      map_smul' := fun c a => Prod.ext (by simp [time]) (by ext i; simp [spatial]) }
+      map_add' := fun a b => Prod.ext (by first | simp [time] | rfl) (by first | (ext i; simp [spatial]) | rfl)
+      map_smul' := fun c a => Prod.ext (by first | simp [time] | rfl) (by first | (ext i; simp [spatial]) | rfl) }
   have hL : (L : Points 1 → ℝ × Space) = Φ := funext fun x => (hΦx x).symm
   have hbij : Function.Bijective L := by rw [hL]; exact Φ.bijective
   let E : Points 1 ≃L[ℝ] ℝ × Space := (LinearEquiv.ofBijective L hbij).toContinuousLinearEquiv
