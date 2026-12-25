@@ -16146,7 +16146,7 @@ end C5S5cPart
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_cut_measurable
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_tests_zero
 
--- session 143: section C5S5dPart (de-smearing steps 2 and 4 + S5 theorem), UNDER C4' (uniform exponent)
+-- session 143 check 2 (fix hfe: simp only under binders): section C5S5dPart (de-smearing steps 2 and 4 + S5 theorem), UNDER C4' (uniform exponent)
 section C5S5dPart
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
@@ -16173,9 +16173,9 @@ theorem ray_cut_integrableOn_box {G : ℂ → Space → ℂ}
         ≤ K * (min δ 1) ^ (-N) := by
     intro t ht
     have ht0 : 0 < t := lt_of_lt_of_le hδ ht.1
-    have hfe : (fun s : Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z s) ((t : ℂ) * Complex.I)) =
-        fun s => G ((t : ℂ) * Complex.I) s := funext fun s => ray_cut_eq (G := G) (t, s) ht0
-    rw [hfe]
+    have hfe : ∀ s : Space, {z : ℂ | 0 < z.im}.indicator (fun z => G z s) ((t : ℂ) * Complex.I) =
+        G ((t : ℂ) * Complex.I) s := fun s => ray_cut_eq (G := G) (t, s) ht0
+    simp only [hfe]
     have hz : ‖(t : ℂ) * Complex.I‖ ≤ R := by
       rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht0]
       exact ht.2
