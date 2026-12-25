@@ -15717,7 +15717,7 @@ theorem time_refl (y : Spacetime) :
   first | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; ring) | simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time] | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; linarith) | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time, EuclideanSpace.single_apply]; ring)
 
 /-- Time reflection θ on one point. -/
-def refl1 (x : Points 1) : Points 1 :=
+noncomputable def refl1 (x : Points 1) : Points 1 :=
   WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ))
 
 theorem refl1_refl1 (x : Points 1) : refl1 (refl1 x) = x := by
@@ -15740,7 +15740,7 @@ theorem refl1_cont : Continuous refl1 := by
   | (unfold refl1; fun_prop)
   | (unfold refl1; continuity)
 
-def refl1H : Points 1 ≃ₜ Points 1 where
+noncomputable def refl1H : Points 1 ≃ₜ Points 1 where
   toFun := refl1
   invFun := refl1
   left_inv := refl1_refl1
@@ -15919,4 +15919,4 @@ end C5S4Part
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi_adj
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi
--- check 7: explicit hbound
+-- check 8: noncomputable defs
