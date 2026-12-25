@@ -196,21 +196,29 @@ lemma hasDerivAt_tf {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContD
 
 lemma hasDerivAt_P {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) (k : ℕ) (u : ℝ) :
     HasDerivAt (P t0 t1 a k) (P t0 t1 a (k+1) u) u := by
-  have hs := HasDerivAt.sum (u := (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ))) (x := u)
-    (fun (ij : ℕ × ℕ) _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
   have key := Finset.sum_antidiagonal_choose_succ_mul (fun i j => tf t0 t1 a u i j) k
   try simp only at key
-  convert hs using 1
-  · funext v
-    simp only [P]
-  · simp only [P]
-    rw [key]
-    simp_rw [mul_add, Finset.sum_add_distrib]
-    rw [add_comm]
-    congr 1
+  have hBC : ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)),
+      (k.choose ij.2 : ℝ) * tf t0 t1 a u (ij.1 + 1) ij.2
+      = ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)),
+      (k.choose ij.1 : ℝ) * tf t0 t1 a u (ij.1 + 1) ij.2 := by
     refine Finset.sum_congr rfl fun ij hij => ?_
     rw [Finset.mem_antidiagonal] at hij
     rw [(Nat.choose_symm_of_eq_add hij.symm).symm]
+  have hval : P t0 t1 a (k+1) u = ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)),
+      (k.choose ij.1 : ℝ) * (tf t0 t1 a u (ij.1 + 1) ij.2 + tf t0 t1 a u ij.1 (ij.2 + 1)) := by
+    unfold P
+    rw [key, hBC]
+    simp_rw [mul_add, Finset.sum_add_distrib]
+    ring
+  have hfun : P t0 t1 a k = fun y => ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)),
+      (k.choose ij.1 : ℝ) * tf t0 t1 a y ij.1 ij.2 := rfl
+  rw [hfun, hval]
+  first
+    | exact HasDerivAt.fun_sum (fun (ij : ℕ × ℕ) _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
+    | (have hs := HasDerivAt.sum (u := (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ))) (x := u)
+          (fun (ij : ℕ × ℕ) _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
+       convert hs using 1 <;> first | rfl | (ext y; simp [Finset.sum_apply]))
 
 /-- ∂_u^k (t0(a-u) t1(a+u)) = ∑_j C(k,j) (-1)^(k-j) t0^{(k-j)}(a-u) t1^{(j)}(a+u), for smooth t0, t1 (all k, all a). -/
 theorem iteratedDeriv_shear_tensor {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) (k : ℕ) :
@@ -240,4 +248,4 @@ end C4M4e
 end C4M4e
 
 #print axioms C4M4e.iteratedDeriv_shear_tensor
--- check3: HasAntidiagonal.antidiagonal, comp_const_add/sub
+-- check4: hasDerivAt_P via hval/hfun + fun_sum
