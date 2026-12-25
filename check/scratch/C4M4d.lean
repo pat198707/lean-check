@@ -4,7 +4,7 @@ import Mathlib
 open MeasureTheory Set Filter Topology Complex
 open scoped ContDiff
 
-namespace C4M4c
+namespace C4M4d
 
 theorem factor_deriv {t : ℝ → ℝ} (ht : ContDiff ℝ ∞ t) (hs : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t x = 0) :
     ContDiff ℝ ∞ (deriv t) ∧ ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → deriv t x = 0 := by
@@ -129,7 +129,39 @@ theorem ibp_test {F F' : ℝ → ℂ} (hF : ∀ x, HasDerivAt F (F' x) x) (hF' :
     ← intervalIntegral.integral_of_le hS, ← intervalIntegral.integral_of_le hS, key, bS, bmS]
   simp
 
-end C4M4c
+end C4M4d
 
-#print axioms C4M4c.ibp_test
--- check2: fixed bmS
+namespace C4M4d
+
+/-- k-fold integration by parts against a compactly supported smooth real test (no boundary terms):
+  F 0, ..., F k with F (j+1) = (F j)' everywhere, all continuous ⇒ ∫ F0 · φ^{(k)} = (-1)^k ∫ Fk · φ. -/
+theorem ibp_iter (k : ℕ) : ∀ {F : ℕ → ℝ → ℂ}, (∀ j < k, ∀ x, HasDerivAt (F j) (F (j+1) x) x) →
+    (∀ j ≤ k, Continuous (F j)) → ∀ {φ : ℝ → ℝ}, ContDiff ℝ ∞ φ → (∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → φ x = 0) →
+    ∫ x, F 0 x * ((iteratedDeriv k φ x : ℝ) : ℂ) = (-1 : ℂ) ^ k * ∫ x, F k x * ((φ x : ℝ) : ℂ) := by
+  induction k with
+  | zero => intro F _ _ φ _ _; simp
+  | succ k ih =>
+    intro F hF hc φ hφ hs
+    obtain ⟨hd, hds⟩ := factor_deriv hφ hs
+    have h1 := ih (F := F) (fun j hj x => hF j (by omega) x) (fun j hj => hc j (by omega)) hd hds
+    have h2 := ibp_test (hF k (by omega)) (hc (k+1) le_rfl) hφ hs
+    rw [iteratedDeriv_succ', h1, h2, pow_succ]
+    ring
+
+/-- the same on a horizontal line u ↦ u + y·I for complex functions G j that are complex-differentiable along the line. -/
+theorem ibp_iter_line (k : ℕ) {G : ℕ → ℂ → ℂ} (y : ℝ)
+    (hG : ∀ j < k, ∀ u : ℝ, HasDerivAt (G j) (G (j+1) ((u : ℂ) + (y : ℂ) * I)) ((u : ℂ) + (y : ℂ) * I))
+    (hc : ∀ j ≤ k, Continuous (fun u : ℝ => G j ((u : ℂ) + (y : ℂ) * I)))
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hs : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → φ x = 0) :
+    ∫ u : ℝ, G 0 ((u : ℂ) + (y : ℂ) * I) * ((iteratedDeriv k φ u : ℝ) : ℂ)
+      = (-1 : ℂ) ^ k * ∫ u : ℝ, G k ((u : ℂ) + (y : ℂ) * I) * ((φ u : ℝ) : ℂ) := by
+  refine ibp_iter k (F := fun j u => G j ((u : ℂ) + (y : ℂ) * I)) ?_ hc hφ hs
+  intro j hj u
+  have hl : HasDerivAt (fun v : ℝ => (v : ℂ) + (y : ℂ) * I) 1 u := by
+    simpa using ((hasDerivAt_id u).ofReal_comp).add_const ((y : ℂ) * I)
+  have := (hG j hj u).comp u hl
+  simpa using this
+
+end C4M4d
+
+#print axioms C4M4d.ibp_iter_line
