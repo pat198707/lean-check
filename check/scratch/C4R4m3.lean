@@ -30,7 +30,7 @@ theorem shift_eq {f : ℂ → ℂ} {ρ : ℝ → ℂ} {δ : ℝ} (hf : Continuou
     apply intervalIntegral.integral_congr
     intro t _
     have : u - (δ:ℂ) * I + (t:ℂ) * I = u + ((t - δ : ℝ):ℂ) * I := by push_cast; ring
-    simp only
+    show f (u - (δ:ℂ) * I + (t:ℂ) * I) * ρ t = g (t - δ)
     rw [this, ← hgeq (t - δ), sub_add_cancel]
   have e2 : (∫ s in (0:ℝ)..1, f (u + (s:ℂ) * I) * ρ (s + δ)) = ∫ s in (0:ℝ)..1, g s := by
     apply intervalIntegral.integral_congr
@@ -47,10 +47,10 @@ theorem shift_eq {f : ℂ → ℂ} {ρ : ℝ → ℂ} {δ : ℝ} (hf : Continuou
     intro s hs
     rw [uIcc_of_le (by linarith)] at hs
     simp [hg, hρ1 (s + δ) (by linarith [hs.1])]
-  have a1 := intervalIntegral.integral_add_adjacent_intervals (hgc.intervalIntegrable ((0:ℝ) - δ) 0)
-    (hgc.intervalIntegrable 0 (1 - δ))
-  have a2 := intervalIntegral.integral_add_adjacent_intervals (hgc.intervalIntegrable (0:ℝ) (1 - δ))
-    (hgc.intervalIntegrable (1 - δ) 1)
+  have a1 := intervalIntegral.integral_add_adjacent_intervals (hgc.intervalIntegrable (μ := volume) ((0:ℝ) - δ) 0)
+    (hgc.intervalIntegrable (μ := volume) 0 (1 - δ))
+  have a2 := intervalIntegral.integral_add_adjacent_intervals (hgc.intervalIntegrable (μ := volume) (0:ℝ) (1 - δ))
+    (hgc.intervalIntegrable (μ := volume) (1 - δ) 1)
   rw [hz1, zero_add] at a1
   rw [hz2, add_zero] at a2
   rw [← a1, a2]
