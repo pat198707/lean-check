@@ -2,6 +2,7 @@ import Mathlib
 /-! c4.M4 piece (Session 147): the tensor-test class is closed under d/dx, and hlim (stuck-pack form) transfers to the
   u-derivative test ∂_u (t0 ⊗ t1) = t0 ⊗ t1' - t0' ⊗ t1  (u = (q2-q1)/2, a = (q1+q2)/2, ∂_u = ∂_{q2} - ∂_{q1}). -/
 open MeasureTheory Set Filter Topology Complex
+open scoped ContDiff
 
 namespace C4M4a
 
