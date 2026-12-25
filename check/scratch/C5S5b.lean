@@ -16067,3 +16067,4 @@ end C5S5bPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.field_mem_closure_span_psi_of_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ae_zero_of_ray
+-- check 3: re-run after infra fault (run 51829765839)
