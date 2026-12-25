@@ -248,9 +248,11 @@ theorem iter_ibp {f : ℂ → ℂ} {ψs : ℕ → ℝ → ℂ}
       have h := HasDerivAt.sum (u := Finset.range k)
         (A := fun j z => I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j) f z)
         (A' := fun j => I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j+1) f w) hj
-      convert h using 1
-      funext z
-      rw [Finset.sum_apply]
+      refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun z => ?_)
+      first
+        | (simp only [Finset.sum_apply]; done)
+        | (rw [Finset.sum_apply]; done)
+        | simp [Finset.sum_apply]
     have hP := (primitive_hasDerivAt_ibp hf (hψ k) (hcont (k+1)) (h1 k) hw).const_mul (I ^ k)
     have htot : HasDerivAt
         (fun z => (∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j) f z) +
