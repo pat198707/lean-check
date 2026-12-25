@@ -980,7 +980,8 @@ noncomputable def pt (t : ℝ) (s : Space) : Spacetime :=
   WithLp.toLp 2 (Fin.snoc (fun i => s i) t)
 
 lemma time_pt (t : ℝ) (s : Space) : time (pt t s) = t := by
-  simp [pt, time, timeAxis]
+  change Fin.snoc (α := fun _ => ℝ) (fun i => s i) t (Fin.last 3) = t
+  exact Fin.snoc_last (α := fun _ => ℝ) _ _
 
 lemma spatial_pt (t : ℝ) (s : Space) : spatial (pt t s) = s := by
   ext i; simp [pt, spatial]
@@ -990,7 +991,8 @@ lemma continuous_pt (t : ℝ) : Continuous (fun s : Space => pt t s) := by
   apply (PiLp.continuous_toLp 2 _).comp
   refine continuous_pi fun j => ?_
   refine Fin.lastCases ?_ (fun i => ?_) j
-  · simp
+  · change Continuous fun a : Space => Fin.snoc (α := fun _ => ℝ) (fun i => a i) t (Fin.last 3)
+    simp only [Fin.snoc_last]; exact continuous_const
   · simp only [Fin.snoc_castSucc]
     exact (PiLp.continuous_apply 2 _ i)
 
