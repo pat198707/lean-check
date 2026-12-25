@@ -15282,4 +15282,87 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S2Part
 -- re-run 2 (Session 138): after infra fault run 51819154012 and killed client
 
+
+section C5S3Part
+/-! # C5 S3 (UNDER C4' (uniform exponent)): the n = k = 1 clustering integral, with a adjoint to b and f the
+time-reflected conjugate of h, equals the Laplace integral of the diagonal spectral measure of ψ b h, for r ≥ 0.
+Proof: on the supports the configuration is time-ordered, so S2 (correlation = FW) turns the integrand into the
+FW integrand of hψ_laplace (the frozen target's hypothesis, verbatim). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- **C5 S3 (under C4' (uniform exponent)).** -/
+theorem clustering_eq_laplace {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (hFW_analytic : ∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
+      DifferentiableOn ℂ (fun z => FW v z s) (Hierarchy.orderedTube 2))
+    (hFW_euclid : ∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+      Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s))
+    (hFW_A : ∀ v : Fin 2 → T.Tag,
+      (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N))
+    (hFW_boundary : ∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
+      ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, FW v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
+    (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
+    (hψ_laplace : ∀ (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ),
+      T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2 →
+      Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} →
+      ∀ r : ℝ, 0 ≤ r →
+        (∫ x : Points 1, ∫ y : Points 1,
+            FW (Fin.append a b)
+              (Hierarchy.imaginaryTimes (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2))
+              (Hierarchy.spatialPoints (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2)) *
+            starRingEnd ℂ (h (WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)))) * h y) =
+          ((∫ p, Real.exp (-(r * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ))
+    (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ)
+    (hab : T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2)
+    (hc : Continuous h) (hcs : HasCompactSupport h)
+    (hsupp : tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)})
+    (r : ℝ) (hr : 0 ≤ r) :
+    (∫ x : Points 1, ∫ y : Points 1,
+        T.correlation (some T.selected) (Fin.append a b) (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2) *
+          starRingEnd ℂ (h (WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)))) * h y) =
+      ((∫ p, Real.exp (-(r * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ) := by
+  rw [← hψ_laplace a b h hab hc hcs hsupp r hr]
+  congr 1
+  ext x
+  congr 1
+  ext y
+  by_cases hy : h y = 0
+  · simp [hy]
+  by_cases hx : h (WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ))) = 0
+  · simp [hx]
+  have hy' : 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y.ofLp 0) := hsupp (subset_tsupport h hy) 0
+  have hx' : 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0 - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)) :=
+    hsupp (subset_tsupport h hx) 0
+  have tθ : OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0 - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)) =
+      -OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0) := by
+    first | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; ring) | simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time] | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; linarith) | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time, EuclideanSpace.single_apply]; ring)
+  have tsh : OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y.ofLp 0 + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r) = OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y.ofLp 0) + r := by
+    first | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; ring) | simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time] | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; linarith) | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time, EuclideanSpace.single_apply]; ring)
+  rw [tθ] at hx'
+  have hmono : StrictMono fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time ((WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2) i) := by
+    intro i j hij
+    fin_cases i <;> fin_cases j <;> first | (show OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0) < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y.ofLp 0 + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r); rw [tsh]; linarith) | exact absurd hij (by decide)
+  rw [correlation_eq_FW T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary (Fin.append a b) _ hmono]
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S3Part
+
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.correlation_eq_FW
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.clustering_eq_laplace
