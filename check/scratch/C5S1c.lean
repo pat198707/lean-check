@@ -14525,8 +14525,6 @@ theorem c4px_integrable_tau_G {g : GaugeGroup} {C : WilsonFamily g}
   try beta_reduce
   try simp only [Function.comp_apply]
   ring
-
-open scoped ContDiff in
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
@@ -15235,6 +15233,7 @@ theorem continuation_eq_FW {g : GaugeGroup} {C : WilsonFamily g} {order : â„• â†
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S1cPart
+-- check 4: removed stray `open scoped ContDiff in` before an `end`
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7.continuation_eq_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.continuation_eq_FW
