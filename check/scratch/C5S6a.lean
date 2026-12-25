@@ -16321,7 +16321,7 @@ end C5S5dPart
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_ae_zero_of_orth
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c5_s5_field_mem_closure_span_psi
 
--- session 143: section C5S6aPart (S6 part a, B2 side), UNDER C4' (uniform exponent)
+-- session 143 check 2 (coercion fix): section C5S6aPart (S6 part a, B2 side), UNDER C4' (uniform exponent)
 section C5S6aPart
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
@@ -16341,11 +16341,12 @@ theorem diag_real_eq_norm_sq {H : HilbertSpace} (E : EnergyMomentumMeasure H) {r
           (ContinuousLinearMap.adjoint_inner_left (E.projection region) (E.projection region ψ) ψ).symm
       _ = inner ℂ (E.projection region ψ) (E.projection region ψ) := by rw [E.selfAdjoint hr]
       _ = ((‖E.projection region ψ‖ ^ 2 : ℝ) : ℂ) := by
-          rw [inner_self_eq_norm_sq_to_K]
+          have h := inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (E.projection region ψ)
           first
-            | (push_cast; ring)
-            | simp
-            | norm_cast
+            | exact h.trans (Complex.ofReal_pow _ _).symm
+            | exact_mod_cast h
+            | (rw [h]; simp)
+            | (rw [h]; rfl)
   exact Complex.ofReal_injective (h1.trans h2)
 
 /-- B2, energy-shell form used by C5d: ((diagonal ψ).map time).real (Ioo 0 m) = ‖P ψ‖². -/
