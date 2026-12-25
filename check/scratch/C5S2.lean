@@ -15272,14 +15272,14 @@ theorem correlation_eq_FW {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ →
   have hr := hP.reconstruction.root v x hx
   rw [← hr]
   have hmem : Hierarchy.imaginaryTimes x ∈ Hierarchy.orderedTube 2 := by
+    show StrictMono fun i => (Hierarchy.imaginaryTimes x i).im
     intro a b hab
     have h := hx hab
-    simp only [Hierarchy.imaginaryTimes, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add]
-    first | exact h | simpa using h | (simp; exact h)
+    first | (simp only [Hierarchy.imaginaryTimes, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add]; exact h) | (simpa [Hierarchy.imaginaryTimes] using h) | (simp [Hierarchy.imaginaryTimes]; exact h)
   exact continuation_eq_FW T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary v _ hmem _
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S2Part
--- re-run after infra fault (run 51819154012, HTTP 429)
+-- re-run 2 (Session 138): after infra fault run 51819154012 and killed client
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.correlation_eq_FW
