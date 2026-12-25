@@ -15280,5 +15280,6 @@ theorem correlation_eq_FW {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ →
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S2Part
+-- re-run after infra fault (run 51819154012, HTTP 429)
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.correlation_eq_FW
