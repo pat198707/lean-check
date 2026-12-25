@@ -101,7 +101,7 @@ end C4R4m3e
 
 namespace C4R4m3f
 open MeasureTheory Set Complex
-open scoped ENNReal
+open scoped ENNReal Interval
 
 /-- Minkowski/Tonelli over an oriented segment α..β (building block for the wedge-integral
   primitive H = wedgeIntegral c w R: one horizontal and one vertical segment). -/
