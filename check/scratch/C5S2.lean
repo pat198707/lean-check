@@ -15231,3 +15231,54 @@ end C5S1cPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7.continuation_eq_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.continuation_eq_FW
+
+section C5S2Part
+/-! # C5 S2 (UNDER C4' (uniform exponent)): T.continuation = FW on orderedTube 2 (S1), then `root`: the selected
+correlation at time-ordered points equals FW at imaginary times. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- **C5 S2 (under C4' (uniform exponent)).** -/
+theorem correlation_eq_FW {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (hFW_analytic : ∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
+      DifferentiableOn ℂ (fun z => FW v z s) (Hierarchy.orderedTube 2))
+    (hFW_euclid : ∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+      Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s))
+    (hFW_A : ∀ v : Fin 2 → T.Tag,
+      (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N))
+    (hFW_boundary : ∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
+      ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, FW v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
+    (v : Fin 2 → T.Tag) (x : Points 2)
+    (hx : StrictMono fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i)) :
+    T.correlation (some T.selected) v x =
+      FW v (Hierarchy.imaginaryTimes x) (Hierarchy.spatialPoints x) := by
+  have hr := hP.reconstruction.root v x hx
+  rw [← hr]
+  have hmem : Hierarchy.imaginaryTimes x ∈ Hierarchy.orderedTube 2 := by
+    intro a b hab
+    have h := hx hab
+    simp only [Hierarchy.imaginaryTimes, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_one, mul_zero, add_zero, zero_add]
+    first | exact h | simpa using h | (simp; exact h)
+  exact continuation_eq_FW T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary v _ hmem _
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S2Part
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.correlation_eq_FW
