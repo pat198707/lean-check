@@ -270,11 +270,8 @@ theorem hfm_hF_smeared (μs : Measure S) [SFinite μs] {F : ℂ → ℂ → S �
 
 end C4sf
 
-#print axioms C4h.differentiableOn_integral
 #print axioms C4hm.stronglyMeasurable_uncurry_uhp
-#print axioms C4sf.differentiableOn_smeared
 #print axioms C4sf.measurable_smeared
-#print axioms C4sf.hfm_hF_smeared
 
 end C4sfPart
 
@@ -7983,11 +7980,8 @@ theorem ae_strip_zero_of_tensor_cut {N M : ℕ} {c₀ c' x₀ α₀ h : ℝ} {f 
 end C4sg
 end C4sgpart
 
-#print axioms C4sg.ae_strip_zero_of_tensor_cut
 
-#print axioms C4z.hS2_of_tensor
 #print axioms C4g.ae_strip_zero_of_A
-#print axioms C4g2.ae_strip_zero_of_tensor
 
 end C4sgPart
 
@@ -12437,23 +12431,14 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 
 
 
-#print axioms C4sf.hfm_hF_smeared
 #print axioms C4sg.ae_strip_zero_of_tensor_cut
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4pm.integral_eq_smeared_pairing_of_properties
 #print axioms C4cg.circle_side_conditions
-#print axioms C4cw.weighted_bound
 #print axioms C4cb.norm_le_circle_bound
-#print axioms C4cb.circle_bound_integrable
 #print axioms C4cl.hloc_of_circle
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hc.hPhi_circle_of_A
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hm2.hm_circle_of_A
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hq.hcirc_of_A
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hr.hFd_of_analytic
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hr.hloc_of_A
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hs.shift_mem_tube
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hs.hjoint_of_A
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hs.hFm_of_A
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hs.hfm_hF_of_A
 #print axioms C4sf2.hfm_hF_smeared_uhp
 
 -- ===== C4sd + C4hl (verbatim from C4hl/scratch/C4hl_hlim.lean, accepted run 50659753421, minus import) =====
@@ -12866,14 +12851,10 @@ theorem hint_of_A {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
 end C4hi
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hi.hI_of_A
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hi.data_of_factorClass
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hi.hlim_of_A
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hi.hint_of_A
 
-#print axioms C4hl.hlim_of_diff
 #print axioms C4tp.prod_test_of_factorClass
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.c4px_smeared_diff_tendsto
 
 -- ===== C4hA1 (verbatim from C4hA1/scratch, accepted run 50659284284, minus import / #print) =====
 
@@ -13234,13 +13215,9 @@ theorem hA_diff_unif {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v 
 end C4hA3
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.smeared_bound_core
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.smeared_bound_of_A
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.inv_pow_le_two_pow
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.hA_diff_core
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.hA_diff_local
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hA3.hA_diff_unif
 
 section C4primeR4Part
 /-! # C4primeR4: R4 for C4' (UNIFORM EXPONENT, a STRONGER assumption than C4; owner re-freeze 21 Dec 2026).
@@ -13324,7 +13301,6 @@ end C4primeR4
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR4Part
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR4.ae_strip_zero_unif_local
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR4.ae_strip_zero_unif_smeared
 
 section C4hdpart
@@ -13404,7 +13380,6 @@ end C4hd
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4hdpart
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hd.hfm_hF_diff_of_A
 
 section C4primeR5Part
 /-! # C4primeR5: R5 for C4' (UNIFORM EXPONENT, a STRONGER assumption than C4). One application of the strip
@@ -13510,7 +13485,6 @@ end C4primeR5
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR5Part
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR5.smeared_diff_ae_strip_zero_unif
 
 section C4primeR6Part
 /-! # C4primeR6 (R6 for C4' (uniform exponent), step c): B3c applied twice. A locally integrable H on
@@ -13602,7 +13576,6 @@ theorem ae_zero_of_triple_tensor (H : (E1 × E2) × E3 → ℂ) (hH : LocallyInt
 end C4primeR6
 end C4primeR6Part
 
-#print axioms C4primeR6.ae_zero_of_triple_tensor
 
 section C4primeR6bPart
 /-! # C4primeR6b: R6 step (b) for C4' (UNIFORM EXPONENT, a STRONGER assumption than C4).
@@ -13719,7 +13692,6 @@ end C4primeR6b
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR6bPart
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6b.Hw_locallyIntegrable
 
 section C4primeR6dPart
 /-! # C4primeR6d: R6 steps (d)+(e) for C4' (UNIFORM EXPONENT, a STRONGER assumption than C4).
@@ -13887,5 +13859,259 @@ end C4primeR6d
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR6dPart
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6d.diff_ae_zero
--- C4primeR6b check 5 (re-run after infra fault, run 51806940560)
+section C4primeR7Part
+/-! # C4primeR7 — R7 for C4' (uniform exponent): from R6's a.e. vanishing (`C4primeR6d.diff_ae_zero`) to equality
+of the two n = 2 continuations on the whole ordered tube, for EVERY spatial configuration.
+Route (all analytic steps 1-D): entire in ζ (q8_zeta_entire) + a.e.-real ⇒ all ζ (q8_entire_zero_ae_param), countably
+many w = i(1/4 + 1/(k+2)) (ae_all_iff), identity theorem in w on the upper half plane, Euclidean points for a.e. s ⇒
+every s (q8_euclid_ae_to_all), then q8_tube_zero for each s. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+namespace C4primeR7
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+theorem shear_eq (ζ w : ℂ) :
+    (fun i : Fin 2 => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) = ![ζ - w, ζ + w] := by
+  funext i
+  fin_cases i
+  · first | (simp [sub_eq_add_neg]; done) | (simp; ring) | (show ζ + -1 * w = ζ - w; ring)
+  · first | (simp; done) | (simp; ring) | (show ζ + 1 * w = ζ + w; ring)
+
+theorem freq_seq (f : ℂ → ℂ) (c : ℂ) (ρ : ℕ → ℝ) (hρ : Tendsto ρ atTop (𝓝 0)) (hne : ∀ k, ρ k ≠ 0)
+    (h : ∀ k, f (c + ((ρ k : ℝ) : ℂ) * Complex.I) = 0) :
+    ∃ᶠ z in 𝓝[≠] c, f z = 0 := by
+  have h3 : Tendsto (fun k => c + ((ρ k : ℝ) : ℂ) * Complex.I) atTop
+      (𝓝 (c + ((0 : ℝ) : ℂ) * Complex.I)) :=
+    (((Complex.continuous_ofReal.tendsto 0).comp hρ).mul_const Complex.I).const_add c
+  have ht : Tendsto (fun k => c + ((ρ k : ℝ) : ℂ) * Complex.I) atTop (𝓝[≠] c) := by
+    apply tendsto_nhdsWithin_iff.2
+    constructor
+    · convert h3 using 2
+      simp
+    · refine Eventually.of_forall fun k => ?_
+      show c + ((ρ k : ℝ) : ℂ) * Complex.I ≠ c
+      intro heq
+      have h0 : ((ρ k : ℝ) : ℂ) * Complex.I = 0 := by linear_combination heq
+      rcases mul_eq_zero.1 h0 with h' | h'
+      · exact hne k (Complex.ofReal_eq_zero.1 h')
+      · exact Complex.I_ne_zero h'
+  exact ht.frequently (Frequently.of_forall h)
+
+/-- Step 1: for `w = iρ`, `0 < ρ < 1`: for a.e. spatial pair, the difference vanishes for ALL complex centres ζ. -/
+theorem ae_zero_all_zeta {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} {order' : ℕ → ℕ} (T' : Hierarchy C') (hP' : T'.Properties order')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
+    ∀ᵐ p ∂((volume : Measure Space).prod (volume : Measure Space)), ∀ ζ : ℂ,
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 := by
+  have hw0 : 0 < ((ρ : ℂ) * Complex.I).im := by simpa using hρ0
+  have hw1 : ((ρ : ℂ) * Complex.I).im < 1 := by simpa using hρ1
+  have h := C4primeR6d.diff_ae_zero T hP T' hP' hA hA' v v' hW hw0 hw1
+  have hs := (Measure.measurePreserving_swap (μ := (volume : Measure Space).prod (volume : Measure Space))
+    (ν := (volume : Measure ℝ))).quasiMeasurePreserving.ae h
+  refine q8_entire_zero_ae_param ((volume : Measure Space).prod (volume : Measure Space))
+    (fun z p => T.continuation v (fun i => z + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm p) -
+      T'.continuation v' (fun i => z + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm p))
+    (fun p => (q8_zeta_entire T hP.reconstruction v _ _ hw0).sub
+      (q8_zeta_entire T' hP'.reconstruction v' _ _ hw0)) ?_
+  filter_upwards [hs] with x hx
+  show T.continuation v (fun i => (x.2 : ℂ) + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm x.1) -
+      T'.continuation v' (fun i => (x.2 : ℂ) + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm x.1) = 0
+  rw [shear_eq]
+  exact hx
+
+/-- Step 2: for a.e. spatial pair, the difference vanishes on the whole tube (shear coordinates). -/
+theorem ae_zero_tube {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} {order' : ℕ → ℕ} (T' : Hierarchy C') (hP' : T'.Properties order')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    ∀ᵐ p ∂((volume : Measure Space).prod (volume : Measure Space)), ∀ ζ w : ℂ, 0 < w.im →
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 := by
+  set ρ : ℕ → ℝ := fun k => 1 / ((k + 2 : ℕ) : ℝ) with hρdef
+  have hρ0 : ∀ k, 0 < ρ k := fun k => by
+    show (0 : ℝ) < 1 / ((k + 2 : ℕ) : ℝ)
+    positivity
+  have hρle : ∀ k, ρ k ≤ 1 / 2 := fun k => by
+    show 1 / ((k + 2 : ℕ) : ℝ) ≤ 1 / 2
+    apply one_div_le_one_div_of_le (by norm_num)
+    push_cast
+    linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  have hall : ∀ k : ℕ, ∀ᵐ p ∂((volume : Measure Space).prod (volume : Measure Space)), ∀ ζ : ℂ,
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * (((1 / 4 + ρ k : ℝ) : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * (((1 / 4 + ρ k : ℝ) : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 :=
+    fun k => ae_zero_all_zeta T hP T' hP' hA hA' v v' hW (by linarith [hρ0 k]) (by linarith [hρle k])
+  filter_upwards [ae_all_iff.2 hall] with p hp
+  intro ζ w hw
+  have hU : IsOpen {w : ℂ | 0 < w.im} := isOpen_lt continuous_const Complex.continuous_im
+  have hd : DifferentiableOn ℂ (fun w : ℂ =>
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p)) {w : ℂ | 0 < w.im} :=
+    (q8_w_holomorphic T hP.reconstruction v _ ζ).sub (q8_w_holomorphic T' hP'.reconstruction v' _ ζ)
+  have hlim : Tendsto ρ atTop (𝓝 0) :=
+    (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)).comp (tendsto_add_atTop_nat 2)
+  have hfreq := freq_seq (fun w : ℂ =>
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p)) (((1 / 4 : ℝ) : ℂ) * Complex.I) ρ hlim
+    (fun k => (hρ0 k).ne') (fun k => by
+      have e : ((1 / 4 : ℝ) : ℂ) * Complex.I + ((ρ k : ℝ) : ℂ) * Complex.I =
+          ((1 / 4 + ρ k : ℝ) : ℂ) * Complex.I := by push_cast; ring
+      show T.continuation v _ _ - T'.continuation v' _ _ = 0
+      rw [e]
+      exact hp k ζ)
+  have hconv : Convex ℝ {w : ℂ | 0 < w.im} := by
+    intro x hx y hy a b ha hb hab
+    have hx' : 0 < x.im := hx
+    have hy' : 0 < y.im := hy
+    show 0 < (a • x + b • y).im
+    rw [Complex.add_im, Complex.smul_im, Complex.smul_im, smul_eq_mul, smul_eq_mul]
+    by_cases ha0 : a = 0
+    · have hb1 : b = 1 := by linarith
+      rw [ha0, hb1]
+      linarith
+    · have h1 := mul_pos (lt_of_le_of_ne ha (Ne.symm ha0)) hx'
+      nlinarith [mul_nonneg hb hy'.le]
+  have hmem : ((1 / 4 : ℝ) : ℂ) * Complex.I ∈ {w : ℂ | 0 < w.im} := by
+    show (0 : ℝ) < (((1 / 4 : ℝ) : ℂ) * Complex.I).im
+    rw [Complex.mul_I_im, Complex.ofReal_re]
+    norm_num
+  have hEq := (hd.analyticOnNhd hU).eqOn_zero_of_preconnected_of_frequently_eq_zero
+    hconv.isPreconnected hmem hfreq
+  exact hEq hw
+
+/-- **R7 for C4' (uniform exponent)**: the C4' target conclusion. -/
+theorem continuation_eq {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} {order' : ℕ → ℕ} (T' : Hierarchy C') (hP' : T'.Properties order')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    ∀ z ∈ Hierarchy.orderedTube 2, ∀ s : Fin 2 → Space, T.continuation v z s = T'.continuation v' z s := by
+  have hae := ae_zero_tube T hP T' hP' hA hA' v v' hW
+  have hae' : ∀ᵐ p : Space × Space, ∀ ζ w : ℂ, 0 < w.im →
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 := hae
+  have heu : ∀ t : Fin 2 → ℝ, StrictMono t → ∀ s : Fin 2 → Space,
+      T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
+        T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s := by
+    intro t ht
+    apply q8_euclid_ae_to_all T hP.reconstruction T' hP'.reconstruction v v' t ht
+    have h2 := (MeasureTheory.volume_preserving_finTwoArrow Space).quasiMeasurePreserving.ae hae'
+    filter_upwards [h2] with s hs
+    have ht01 : t 0 < t 1 := ht (show (0 : Fin 2) < 1 by decide)
+    have hz : (fun i => (t i : ℂ) * Complex.I) = fun i : Fin 2 =>
+        (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I +
+          (![-1, 1] : Fin 2 → ℂ) i * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I) := by
+      funext i
+      fin_cases i
+      · first | (simp; done) | (simp; ring) | (push_cast; simp; ring)
+          | (show ((t 0 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I +
+              (-1) * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring)
+      · first | (simp; done) | (simp; ring) | (push_cast; simp; ring)
+          | (show ((t 1 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I +
+              1 * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring)
+    have hpos : 0 < ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I).im := by
+      rw [Complex.mul_I_im, Complex.ofReal_re]
+      linarith
+    have h1 := hs ((((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I) ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I) hpos
+    rw [MeasurableEquiv.symm_apply_apply] at h1
+    rw [hz]
+    exact sub_eq_zero.1 h1
+  intro z hz s
+  have h0 := q8_tube_zero (fun z => T.continuation v z s - T'.continuation v' z s)
+    ((hP.reconstruction.analytic v s).sub (hP'.reconstruction.analytic v' s)) (by
+      intro ζ w hζ hw hwi
+      have ht : StrictMono (![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) := by
+        rw [Fin.strictMono_iff_lt_succ]
+        intro i
+        fin_cases i
+        show ζ.im - w.im < ζ.im + w.im
+        linarith
+      have he := heu _ ht s
+      have hz' : (fun i : Fin 2 => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) =
+          fun i => (((![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) i : ℝ) : ℂ) * Complex.I := by
+        funext i
+        apply Complex.ext <;> fin_cases i <;>
+          first | (simp [hζ, hw]; done) | (simp [hζ, hw]; ring) | (simp [hζ, hw]; linarith)
+      show T.continuation v _ s - T'.continuation v' _ s = 0
+      rw [hz', he, sub_self])
+  have hm : StrictMono fun i => (z i).im := hz
+  have h01 : (z 0).im < (z 1).im := hm (show (0 : Fin 2) < 1 by decide)
+  have hw : 0 < ((z 1 - z 0) / 2).im := by
+    first | (simp; linarith) | (simp [Complex.div_im]; linarith) | (norm_num [Complex.div_im]; linarith)
+  have hzz : z = fun i : Fin 2 => (z 0 + z 1) / 2 + (![-1, 1] : Fin 2 → ℂ) i * ((z 1 - z 0) / 2) := by
+    funext i
+    fin_cases i
+    · first | (simp; done) | (simp; ring) | (show z 0 = (z 0 + z 1) / 2 + (-1) * ((z 1 - z 0) / 2); ring)
+    · first | (simp; done) | (simp; ring) | (show z 1 = (z 0 + z 1) / 2 + 1 * ((z 1 - z 0) / 2); ring)
+  have h1 := h0 ((z 0 + z 1) / 2) ((z 1 - z 0) / 2) hw
+  rw [hzz]
+  exact sub_eq_zero.1 h1
+
+end C4primeR7
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end C4primeR7Part
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR7.continuation_eq
