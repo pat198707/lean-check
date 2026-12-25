@@ -35,3 +35,4 @@ theorem l1_vertical_avg_weighted {S : Set ℝ} {F : ℝ → ℝ → ℂ} {ρ : �
 end C4R4m3d
 
 #print axioms C4R4m3d.l1_vertical_avg_weighted
+-- rerun after infra fault (run 51846218784)
