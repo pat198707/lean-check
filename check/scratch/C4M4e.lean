@@ -164,5 +164,77 @@ theorem ibp_iter_line (k : ℕ) {G : ℕ → ℂ → ℂ} (y : ℝ)
 
 end C4M4d
 
-#print axioms C4M4d.ibp_iter_line
--- check3: rebuilt file; comp_add_const + comp_ofReal
+
+/-! ## C4M4e: the k-th u-derivative of the shear tensor test u ↦ t0(a-u) t1(a+u) is the binomial kernel of hlim_du_iter. -/
+section C4M4e
+namespace C4M4e
+
+noncomputable def tf (t0 t1 : ℝ → ℝ) (a u : ℝ) (i j : ℕ) : ℝ :=
+  iteratedDeriv i t1 (a + u) * ((-1 : ℝ) ^ j * iteratedDeriv j t0 (a - u))
+
+noncomputable def P (t0 t1 : ℝ → ℝ) (a : ℝ) (k : ℕ) (u : ℝ) : ℝ :=
+  ∑ ij ∈ Finset.antidiagonal k, (k.choose ij.1 : ℝ) * tf t0 t1 a u ij.1 ij.2
+
+lemma hasDerivAt_tf {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a u : ℝ) (i j : ℕ) :
+    HasDerivAt (fun v => tf t0 t1 a v i j) (tf t0 t1 a u (i+1) j + tf t0 t1 a u i (j+1)) u := by
+  have e1 := ((h1.differentiable_iteratedDeriv i (by exact_mod_cast ENat.coe_lt_top i)) (a + u)).hasDerivAt
+  have e0 := ((h0.differentiable_iteratedDeriv j (by exact_mod_cast ENat.coe_lt_top j)) (a - u)).hasDerivAt
+  have d1 : HasDerivAt (fun v => iteratedDeriv i t1 (a + v)) (iteratedDeriv (i+1) t1 (a + u)) u := by
+    rw [iteratedDeriv_succ]
+    have := e1.comp u ((hasDerivAt_id u).const_add a)
+    simpa using this
+  have d0 : HasDerivAt (fun v => iteratedDeriv j t0 (a - v)) (-(iteratedDeriv (j+1) t0 (a - u))) u := by
+    rw [iteratedDeriv_succ]
+    have := e0.comp u ((hasDerivAt_id u).const_sub a)
+    simpa using this
+  have h := d1.mul (d0.const_mul ((-1 : ℝ) ^ j))
+  convert h using 1
+  simp only [tf]
+  ring
+
+lemma hasDerivAt_P {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) (k : ℕ) (u : ℝ) :
+    HasDerivAt (P t0 t1 a k) (P t0 t1 a (k+1) u) u := by
+  have hs := HasDerivAt.sum (u := Finset.antidiagonal k) (x := u)
+    (fun ij _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
+  have key := Finset.sum_antidiagonal_choose_succ_mul (fun i j => tf t0 t1 a u i j) k
+  simp only at key
+  convert hs using 1
+  · funext v
+    simp only [P]
+  · simp only [P]
+    rw [key]
+    simp_rw [mul_add, Finset.sum_add_distrib]
+    rw [add_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun ij hij => ?_
+    rw [Finset.mem_antidiagonal] at hij
+    rw [(Nat.choose_symm_of_eq_add hij.symm).symm]
+
+/-- ∂_u^k (t0(a-u) t1(a+u)) = ∑_j C(k,j) (-1)^(k-j) t0^{(k-j)}(a-u) t1^{(j)}(a+u), for smooth t0, t1 (all k, all a). -/
+theorem iteratedDeriv_shear_tensor {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) (k : ℕ) :
+    iteratedDeriv k (fun u => t0 (a - u) * t1 (a + u)) = fun u =>
+      ∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * (-1 : ℝ) ^ (k - j)
+        * iteratedDeriv (k - j) t0 (a - u) * iteratedDeriv j t1 (a + u) := by
+  have hP : ∀ k : ℕ, iteratedDeriv k (fun u => t0 (a - u) * t1 (a + u)) = P t0 t1 a k := by
+    intro k
+    induction k with
+    | zero =>
+      rw [iteratedDeriv_zero]
+      funext u
+      simp [P, tf]
+      ring
+    | succ k ih =>
+      rw [iteratedDeriv_succ, ih]
+      funext u
+      exact (hasDerivAt_P h0 h1 a k u).deriv
+  rw [hP k]
+  funext u
+  rw [P, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => (k.choose i : ℝ) * tf t0 t1 a u i j)]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  simp only [tf]
+  ring
+
+end C4M4e
+end C4M4e
+
+#print axioms C4M4e.iteratedDeriv_shear_tensor
