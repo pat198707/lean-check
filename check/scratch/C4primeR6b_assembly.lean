@@ -13888,3 +13888,4 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR6dPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6d.diff_ae_zero
+-- C4primeR6b check 5 (re-run after infra fault, run 51806940560)
