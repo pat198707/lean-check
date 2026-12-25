@@ -173,7 +173,7 @@ noncomputable def tf (t0 t1 : ℝ → ℝ) (a u : ℝ) (i j : ℕ) : ℝ :=
   iteratedDeriv i t1 (a + u) * ((-1 : ℝ) ^ j * iteratedDeriv j t0 (a - u))
 
 noncomputable def P (t0 t1 : ℝ → ℝ) (a : ℝ) (k : ℕ) (u : ℝ) : ℝ :=
-  ∑ ij ∈ (Finset.antidiagonal k : Finset (ℕ × ℕ)), (k.choose ij.1 : ℝ) * tf t0 t1 a u ij.1 ij.2
+  ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)), (k.choose ij.1 : ℝ) * tf t0 t1 a u ij.1 ij.2
 
 lemma hasDerivAt_tf {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a u : ℝ) (i j : ℕ) :
     HasDerivAt (fun v => tf t0 t1 a v i j) (tf t0 t1 a u (i+1) j + tf t0 t1 a u i (j+1)) u := by
@@ -181,23 +181,25 @@ lemma hasDerivAt_tf {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContD
   have e0 := ((h0.differentiable_iteratedDeriv j (by exact_mod_cast ENat.coe_lt_top j)) (a - u)).hasDerivAt
   have d1 : HasDerivAt (fun v => iteratedDeriv i t1 (a + v)) (iteratedDeriv (i+1) t1 (a + u)) u := by
     rw [iteratedDeriv_succ]
-    have := e1.comp u ((hasDerivAt_id u).const_add a)
-    simpa using this
+    first
+      | exact HasDerivAt.comp_const_add a u e1
+      | exact e1.comp_const_add a u
+      | (have := e1.comp u ((hasDerivAt_id u).const_add a); simp only [mul_one, id] at this; exact this)
   have d0 : HasDerivAt (fun v => iteratedDeriv j t0 (a - v)) (-(iteratedDeriv (j+1) t0 (a - u))) u := by
     rw [iteratedDeriv_succ]
-    have := e0.comp u ((hasDerivAt_id u).const_sub a)
-    simpa using this
+    first
+      | exact HasDerivAt.comp_const_sub a u e0
+      | exact e0.comp_const_sub a u
+      | (have := e0.comp u ((hasDerivAt_id u).const_sub a); simp only [mul_neg, mul_one, id] at this; exact this)
   have h := d1.mul (d0.const_mul ((-1 : ℝ) ^ j))
-  convert h using 1
-  simp only [tf]
-  ring
+  convert h using 1 <;> first | rfl | (simp only [tf]; ring) | ring
 
 lemma hasDerivAt_P {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) (k : ℕ) (u : ℝ) :
     HasDerivAt (P t0 t1 a k) (P t0 t1 a (k+1) u) u := by
-  have hs := HasDerivAt.sum (u := (Finset.antidiagonal k : Finset (ℕ × ℕ))) (x := u)
+  have hs := HasDerivAt.sum (u := (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ))) (x := u)
     (fun (ij : ℕ × ℕ) _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
   have key := Finset.sum_antidiagonal_choose_succ_mul (fun i j => tf t0 t1 a u i j) k
-  simp only at key
+  try simp only at key
   convert hs using 1
   · funext v
     simp only [P]
@@ -238,4 +240,4 @@ end C4M4e
 end C4M4e
 
 #print axioms C4M4e.iteratedDeriv_shear_tensor
--- check2: type ascriptions for antidiagonal
+-- check3: HasAntidiagonal.antidiagonal, comp_const_add/sub
