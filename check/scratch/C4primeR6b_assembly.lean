@@ -13867,7 +13867,7 @@ theorem diff_ae_zero {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
       rw [Complex.real_smul]
       push_cast
       ring
-    exact hin.trans (by rw [hz, mul_zero])
+    exact hin.trans (by rw [hz, mul_zero]; first | rfl | simp)
   have htt := C4primeR6.ae_zero_of_triple_tensor (fun p => Hd (e p)) hloc' (by
     intro φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c
     have h := hmp.integral_comp e.measurableEmbedding
