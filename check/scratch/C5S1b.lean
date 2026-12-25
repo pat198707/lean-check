@@ -14210,3 +14210,52 @@ end C5S1aPart
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.w_holomorphic_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.boundary_diff_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.euclid_ae_to_all_G
+
+section C5S1bPart
+/-! # C5 S1 part b (UNDER C4' (uniform exponent)): T'' = T with its continuation replaced by `FW` at n = 2
+(and unchanged for n ≠ 2). Lemmas of the C4' chain that use only explicit facts about `T'.continuation v'` then
+apply to T'' verbatim; `(swapCont T FW).continuation v z s = FW v z s` holds by `rfl`. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+namespace C5S1
+
+/-- `FW` at two points, `T.continuation` otherwise. -/
+noncomputable def Gext {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ) :
+    {n : ℕ} → (Fin n → T.Tag) → (Fin n → ℂ) → (Fin n → Space) → ℂ
+  | 2, v, z, s => FW v z s
+  | _, v, z, s => T.continuation v z s
+
+/-- The hierarchy `T` with its continuation swapped for `Gext T FW`. -/
+noncomputable def swapCont {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ) : Hierarchy C :=
+  { T with continuation := Gext T FW }
+
+theorem swapCont_tag {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ) :
+    (swapCont T FW).Tag = T.Tag := rfl
+
+theorem swapCont_two {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (v : Fin 2 → T.Tag) (z : Fin 2 → ℂ) (s : Fin 2 → Space) :
+    (swapCont T FW).continuation v z s = FW v z s := rfl
+
+theorem swapCont_ne {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ) :
+    ∀ {n : ℕ}, n ≠ 2 → ∀ (v : Fin n → T.Tag) (z : Fin n → ℂ) (s : Fin n → Space),
+      (swapCont T FW).continuation v z s = T.continuation v z s
+  | 0, _, _, _, _ => rfl
+  | 1, _, _, _, _ => rfl
+  | 2, h, _, _, _ => absurd rfl h
+  | _ + 3, _, _, _, _ => rfl
+
+theorem swapCont_theory {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ) :
+    (swapCont T FW).theory = T.theory := rfl
+
+end C5S1
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end C5S1bPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.swapCont_two
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.swapCont_ne
