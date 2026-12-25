@@ -288,4 +288,35 @@ theorem ibp_shear_line (k : ℕ) {G : ℕ → ℂ → ℂ} (y : ℝ)
 end C4M4f
 end C4M4f
 
-#print axioms C4M4f.ibp_shear_line
+/-! ## C4M4g: the same on the (a,u)-plane (Fubini), G depending on a. -/
+section C4M4g
+namespace C4M4g
+open C4M4b2 C4M4d C4M4e C4M4f
+
+/-- (a,u)-plane: for G a j complex-differentiable along u ↦ u + yI with G a (j+1) = (G a j)', and both integrands integrable
+    on ℝ×ℝ: ∫∫ G a 0 (u+yI) · [binomial kernel at (a-u, a+u)] = (-1)^k ∫∫ G a k (u+yI) · t0(a-u) t1(a+u). -/
+theorem ibp_shear_plane (k : ℕ) {G : ℝ → ℕ → ℂ → ℂ} (y : ℝ)
+    (hG : ∀ a : ℝ, ∀ j < k, ∀ u : ℝ,
+      HasDerivAt (G a j) (G a (j+1) ((u : ℂ) + (y : ℂ) * I)) ((u : ℂ) + (y : ℂ) * I))
+    (hc : ∀ a : ℝ, ∀ j ≤ k, Continuous (fun u : ℝ => G a j ((u : ℂ) + (y : ℂ) * I)))
+    {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1)
+    (hs1 : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t1 x = 0)
+    (hI0 : Integrable (fun p : ℝ × ℝ => G p.1 0 ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * (-1 : ℝ) ^ (k - j)
+          * iteratedDeriv (k - j) t0 (p.1 - p.2) * iteratedDeriv j t1 (p.1 + p.2) : ℝ) : ℂ)))
+    (hIk : Integrable (fun p : ℝ × ℝ => G p.1 k ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((t0 (p.1 - p.2) * t1 (p.1 + p.2) : ℝ) : ℂ))) :
+    ∫ p : ℝ × ℝ, G p.1 0 ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * (-1 : ℝ) ^ (k - j)
+          * iteratedDeriv (k - j) t0 (p.1 - p.2) * iteratedDeriv j t1 (p.1 + p.2) : ℝ) : ℂ)
+      = (-1 : ℂ) ^ k * ∫ p : ℝ × ℝ, G p.1 k ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((t0 (p.1 - p.2) * t1 (p.1 + p.2) : ℝ) : ℂ) := by
+  rw [integral_prod _ hI0, integral_prod _ hIk, ← integral_const_mul]
+  congr 1
+  funext a
+  exact ibp_shear_line k y (hG a) (hc a) h0 h1 hs1 a
+
+end C4M4g
+end C4M4g
+
+#print axioms C4M4g.ibp_shear_plane
