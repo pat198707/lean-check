@@ -15827,17 +15827,24 @@ theorem gap_psi_adj {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
   have hhs : tsupport h ⊆ {y | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)) ∧ ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} :=
     fun y hy => ⟨Subsingleton.strictMono _, hsupp hy⟩
   obtain ⟨K, hK⟩ := hclust a b _ h hfc hfcs hfs hc hcs hhs
-  refine C5c.map_Ioo_eq_zero_of_complex_bound _ time_continuous.measurable
-    (map_time_Iio_zero T.theory hP.reconstruction.wightman.w0 _) (K := K) hm ?_
-  intro r hr
-  have e := clustering_eq_laplace T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary ψ hψ_laplace
-    a b h hab hc hcs hsupp r hr
-  have h2 := hK r hr
-  rw [neg_mul] at h2
-  first
-  | (rw [← e]; exact h2)
-  | (rw [← e]; convert h2 using 1)
-  | (rw [e] at h2; exact h2)
+  have h0 := map_time_Iio_zero T.theory hP.reconstruction.wightman.w0 (ψ (b 0) h)
+  have hbound : ∀ r : ℝ, 0 ≤ r →
+      ‖((∫ p, Real.exp (-(r * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ) -
+        (∫ x : Points 1, T.correlation (some T.selected) a x * starRingEnd ℂ (h (refl1 x))) *
+          (∫ y : Points 1, T.correlation (some T.selected) b y * h y)‖ ≤ K * Real.exp (-(m * r)) := by
+    intro r hr
+    have e : (∫ x : Points 1, ∫ y : Points 1,
+        T.correlation (some T.selected) (Fin.append a b)
+          (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r))) *
+          starRingEnd ℂ (h (refl1 x)) * h y) =
+        ((∫ p, Real.exp (-(r * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ) :=
+      clustering_eq_laplace T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary ψ hψ_laplace
+        a b h hab hc hcs hsupp r hr
+    have h2 := hK r hr
+    rw [neg_mul, e] at h2
+    exact h2
+  exact C5c.map_Ioo_eq_zero_of_complex_bound (T.theory.energyMomentum.diagonal (ψ (b 0) h))
+    time_continuous.measurable h0 hm hbound
 
 /-- **C5 S4: spectral gap for every ψ_{b,h}** (UNDER C4' (uniform exponent)): for every b and every continuous
 compactly supported h in positive time, (diagonal ψ_{b,h}).map time (Ioo 0 m) = 0. The adjoint partner a comes from
@@ -15912,4 +15919,4 @@ end C5S4Part
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi_adj
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi
--- re-run after infra fault run 51826135365
+-- check 7: explicit hbound
