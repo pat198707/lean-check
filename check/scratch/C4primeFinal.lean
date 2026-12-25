@@ -14066,12 +14066,8 @@ theorem continuation_eq {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → �
           (![-1, 1] : Fin 2 → ℂ) i * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I) := by
       funext i
       fin_cases i
-      · first | (simp; done) | (simp; ring) | (push_cast; simp; ring)
-          | (show ((t 0 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I +
-              (-1) * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring)
-      · first | (simp; done) | (simp; ring) | (push_cast; simp; ring)
-          | (show ((t 1 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I +
-              1 * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring)
+      · first | (show ((t 0 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I + (-1) * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring) | (simp; done) | (simp; ring) | (push_cast; simp; ring)
+      · first | (show ((t 1 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I + 1 * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring) | (simp; done) | (simp; ring) | (push_cast; simp; ring)
     have hpos : 0 < ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I).im := by
       rw [Complex.mul_I_im, Complex.ofReal_re]
       linarith
@@ -14104,8 +14100,8 @@ theorem continuation_eq {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → �
   have hzz : z = fun i : Fin 2 => (z 0 + z 1) / 2 + (![-1, 1] : Fin 2 → ℂ) i * ((z 1 - z 0) / 2) := by
     funext i
     fin_cases i
-    · first | (simp; done) | (simp; ring) | (show z 0 = (z 0 + z 1) / 2 + (-1) * ((z 1 - z 0) / 2); ring)
-    · first | (simp; done) | (simp; ring) | (show z 1 = (z 0 + z 1) / 2 + 1 * ((z 1 - z 0) / 2); ring)
+    · first | (show z 0 = (z 0 + z 1) / 2 + (-1) * ((z 1 - z 0) / 2); ring) | (simp; done) | (simp; ring)
+    · first | (show z 1 = (z 0 + z 1) / 2 + 1 * ((z 1 - z 0) / 2); ring) | (simp; done) | (simp; ring)
   have h1 := h0 ((z 0 + z 1) / 2) ((z 1 - z 0) / 2) hw
   rw [hzz]
   exact sub_eq_zero.1 h1
@@ -14115,3 +14111,40 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR7Part
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR7.continuation_eq
+
+section C4primeFinalPart
+/-! # C4' (uniform exponent) — final theorem: the frozen C4' target (close-prime/C4-target.lean, verbatim),
+proved by R7 (`C4primeR7.continuation_eq`). C4' is a STRONGER assumption than C4 ((A)(b) has one exponent N for all R). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex
+open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
+
+theorem c4prime_uniform_exponent_n2_continuation_eq {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} {order' : ℕ → ℕ} (T' : Hierarchy C') (hP' : T'.Properties order')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    ∀ z ∈ orderedTube 2, ∀ s : Fin 2 → Space, T.continuation v z s = T'.continuation v' z s
+ :=
+  C4primeR7.continuation_eq T hP T' hP' hA hA' v v' hW
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end C4primeFinalPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.c4prime_uniform_exponent_n2_continuation_eq
