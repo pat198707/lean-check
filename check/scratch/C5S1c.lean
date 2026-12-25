@@ -14259,3 +14259,982 @@ end C5S1bPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.swapCont_two
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.swapCont_ne
+
+section C5S1cPart
+/-! # C5 S1 part c/d (UNDER C4' (uniform exponent), a STRONGER assumption than C4): copies `_G` of the 13 C4'
+chain lemmas that took `(hP' : T'.Properties order')`; each now takes only three n = 2 facts about
+`T'.continuation v'` (holomorphy on orderedTube 2, boundary values, Euclidean continuity in space). Bodies are the
+originals with the T' uses of hP' rerouted through the part-a lemmas. Final: `C5S1.continuation_eq_FW`. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Complex Filter Topology
+
+theorem boundary_diff_G2 {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (height : Fin 2 → ℝ) (hh : StrictMono height) (tests : Fin 2 → TestFunction)
+    (hW : T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+      T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    Tendsto (fun r =>
+      (∫ x : Points 2, T.continuation v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) -
+      ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0) (𝓝 0) := by
+  have h := (hR.boundary v height hh tests).sub (hGb height hh tests)
+  rw [hW, sub_self] at h
+  exact h
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pl
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4pl
+open scoped ContDiff in
+theorem integrable_of_properties_G {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2))
+    {r : ℝ} (hr : 0 < r) (R0 : ℝ) (t0 t1 : ℝ → ℂ) (g0 g1 : Space → ℂ) {Ct Cg : ℝ} (hCt : 0 ≤ Ct) (hCg : 0 ≤ Cg)
+    (ht : ∀ τ : ℝ × ℝ, ‖t0 τ.1 * t1 τ.2‖ ≤ Ct)
+    (htK : ∀ τ, τ ∉ Icc (-R0) R0 ×ˢ Icc (-R0) R0 → t0 τ.1 * t1 τ.2 = 0)
+    (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0 + r} →
+      g0 s.1 * g1 s.2 = 0)
+    (ht0 : Measurable t0) (ht1 : Measurable t1) (hg0 : Measurable g0) (hg1 : Measurable g1) :
+    Integrable (fun q : (ℝ × Space) × (ℝ × Space) =>
+        T.continuation v ![(q.1.1 : ℂ) - (r : ℂ) * I, (q.2.1 : ℂ) + (r : ℂ) * I]
+            (MeasurableEquiv.finTwoArrow.symm (q.1.2, q.2.2)) *
+          ((t0 q.1.1 * g0 q.1.2) * (t1 q.2.1 * g1 q.2.2)))
+      (((volume : Measure ℝ).prod (volume : Measure Space)).prod ((volume : Measure ℝ).prod volume)) :=
+  C4si.integrable_of_A T v (fun s => hGa s) (hA 2 v).1 (hA 2 v).2 hr R0
+    t0 t1 g0 g1 hCt hCg ht htK hg hgB ht0 ht1 hg0 hg1
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pl
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pm
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4pm
+open scoped ContDiff in
+theorem integral_eq_smeared_pairing_of_properties_G {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2))
+    {r : ℝ} (hr : 0 < r) (R0 : ℝ) (t0 t1 : ℝ → ℂ) (g0 g1 : Space → ℂ) {Ct Cg : ℝ} (hCt : 0 ≤ Ct) (hCg : 0 ≤ Cg)
+    (ht : ∀ τ : ℝ × ℝ, ‖t0 τ.1 * t1 τ.2‖ ≤ Ct)
+    (htK : ∀ τ, τ ∉ Icc (-R0) R0 ×ˢ Icc (-R0) R0 → t0 τ.1 * t1 τ.2 = 0)
+    (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0 + r} →
+      g0 s.1 * g1 s.2 = 0)
+    (ht0 : Measurable t0) (ht1 : Measurable t1) (hg0 : Measurable g0) (hg1 : Measurable g1) :
+    ∫ q : (ℝ × Space) × (ℝ × Space),
+        T.continuation v ![(q.1.1 : ℂ) - (r : ℂ) * I, (q.2.1 : ℂ) + (r : ℂ) * I]
+            (MeasurableEquiv.finTwoArrow.symm (q.1.2, q.2.2)) *
+          ((t0 q.1.1 * g0 q.1.2) * (t1 q.2.1 * g1 q.2.2))
+        ∂(((volume : Measure ℝ).prod (volume : Measure Space)).prod ((volume : Measure ℝ).prod volume))
+      = ∫ τ : ℝ × ℝ, (∫ s : Space × Space,
+            T.continuation v ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) *
+          (t0 τ.1 * t1 τ.2) ∂((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
+  rw [integral_regroup (volume : Measure ℝ) (volume : Measure Space) (volume : Measure ℝ) (volume : Measure Space) _
+    (OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pl.integrable_of_properties_G T hA v hGa hr R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB ht0 ht1 hg0 hg1)]
+  refine integral_congr_ae (ae_of_all _ fun τ => ?_)
+  dsimp only
+  rw [← integral_mul_const]
+  refine integral_congr_ae (ae_of_all _ fun s => ?_)
+  dsimp only
+  ring
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pm
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Complex Filter Topology
+open scoped ContDiff in
+theorem c4pv_product_boundary_diff_G {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (hR : T.Reconstructed) {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (t0 t1 : ℝ → ℂ) (g0 g1 : Space → ℂ)
+    (h0 : ContDiff ℝ ∞ (fun p : ℝ × Space => t0 p.1 * g0 p.2))
+    (hc0 : HasCompactSupport (fun p : ℝ × Space => t0 p.1 * g0 p.2))
+    (h1 : ContDiff ℝ ∞ (fun p : ℝ × Space => t1 p.1 * g1 p.2))
+    (hc1 : HasCompactSupport (fun p : ℝ × Space => t1 p.1 * g1 p.2))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    Tendsto (fun r : ℝ =>
+      (∫ q : (ℝ × Space) × (ℝ × Space),
+        T.continuation v ![(q.1.1 : ℂ) - (r : ℂ) * I, (q.2.1 : ℂ) + (r : ℂ) * I]
+            (MeasurableEquiv.finTwoArrow.symm (q.1.2, q.2.2)) *
+          ((t0 q.1.1 * g0 q.1.2) * (t1 q.2.1 * g1 q.2.2))
+        ∂(((volume : Measure ℝ).prod (volume : Measure Space)).prod ((volume : Measure ℝ).prod volume))) -
+      ∫ q : (ℝ × Space) × (ℝ × Space),
+        T'.continuation v' ![(q.1.1 : ℂ) - (r : ℂ) * I, (q.2.1 : ℂ) + (r : ℂ) * I]
+            (MeasurableEquiv.finTwoArrow.symm (q.1.2, q.2.2)) *
+          ((t0 q.1.1 * g0 q.1.2) * (t1 q.2.1 * g1 q.2.2))
+        ∂(((volume : Measure ℝ).prod (volume : Measure Space)).prod ((volume : Measure ℝ).prod volume)))
+      (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨φ0, hφ0⟩ := q7_pull_test (fun p : ℝ × Space => t0 p.1 * g0 p.2) h0 hc0
+  obtain ⟨φ1, hφ1⟩ := q7_pull_test (fun p : ℝ × Space => t1 p.1 * g1 p.2) h1 hc1
+  have key := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.boundary_diff_G2 T hR T' v v' hGb (![-1, 1] : Fin 2 → ℝ) q8_height_strictMono ![φ0, φ1]
+    (hW ![φ0, φ1])
+  refine key.congr (fun r => ?_)
+  beta_reduce
+  rw [c4pu_boundary_integral_eq T v r φ0 φ1 t0 t1 g0 g1 (fun y => hφ0 y) (fun y => hφ1 y),
+    c4pu_boundary_integral_eq T' v' r φ0 φ1 t0 t1 g0 g1 (fun y => hφ0 y) (fun y => hφ1 y)]
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Complex Filter Topology
+open scoped ContDiff in
+theorem c4pw_smeared_diff_tendsto_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (R0 : ℝ) (t0 t1 : ℝ → ℂ) (g0 g1 : Space → ℂ) {Ct Cg : ℝ} (hCt : 0 ≤ Ct) (hCg : 0 ≤ Cg)
+    (ht : ∀ τ : ℝ × ℝ, ‖t0 τ.1 * t1 τ.2‖ ≤ Ct)
+    (htK : ∀ τ, τ ∉ Set.Icc (-R0) R0 ×ˢ Set.Icc (-R0) R0 → t0 τ.1 * t1 τ.2 = 0)
+    (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0} →
+      g0 s.1 * g1 s.2 = 0)
+    (ht0 : Measurable t0) (ht1 : Measurable t1) (hg0 : Measurable g0) (hg1 : Measurable g1)
+    (h0 : ContDiff ℝ ∞ (fun p : ℝ × Space => t0 p.1 * g0 p.2))
+    (hc0 : HasCompactSupport (fun p : ℝ × Space => t0 p.1 * g0 p.2))
+    (h1 : ContDiff ℝ ∞ (fun p : ℝ × Space => t1 p.1 * g1 p.2))
+    (hc1 : HasCompactSupport (fun p : ℝ × Space => t1 p.1 * g1 p.2))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    (hI : ∀ r : ℝ, 0 < r → Integrable (fun τ : ℝ × ℝ => (∫ s : Space × Space,
+            T.continuation v ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) * (t0 τ.1 * t1 τ.2))
+          ((volume : Measure ℝ).prod (volume : Measure ℝ)))
+    (hI' : ∀ r : ℝ, 0 < r → Integrable (fun τ : ℝ × ℝ => (∫ s : Space × Space,
+            T'.continuation v' ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) * (t0 τ.1 * t1 τ.2))
+          ((volume : Measure ℝ).prod (volume : Measure ℝ))) :
+    Tendsto (fun r : ℝ => ∫ τ : ℝ × ℝ,
+        ((∫ s : Space × Space,
+            T.continuation v ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) -
+          ∫ s : Space × Space,
+            T'.continuation v' ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) * (t0 τ.1 * t1 τ.2)
+        ∂((volume : Measure ℝ).prod (volume : Measure ℝ))) (𝓝[>] 0) (𝓝 0) := by
+  refine (OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c4pv_product_boundary_diff_G T hP.reconstruction T' v v' hGb t0 t1 g0 g1
+    h0 hc0 h1 hc1 hW).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with r hr0
+  have hr : (0 : ℝ) < r := hr0
+  have hgB' : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0 + r} →
+      g0 s.1 * g1 s.2 = 0 := by
+    intro s hs
+    refine hgB s (fun hm => hs ?_)
+    simp only [Set.mem_preimage, Set.mem_setOf_eq] at hm ⊢
+    intro i
+    linarith [hm i]
+  try beta_reduce
+  rw [C4pm.integral_eq_smeared_pairing_of_properties T hP hA v hr R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB'
+      ht0 ht1 hg0 hg1,
+    OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pm.integral_eq_smeared_pairing_of_properties_G T' hA' v' hGa hr R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB'
+      ht0 ht1 hg0 hg1,
+    ← integral_sub (hI r hr) (hI' r hr)]
+  refine integral_congr_ae (ae_of_all _ fun τ => ?_)
+  try beta_reduce
+  ring
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Complex Filter Topology
+open scoped ContDiff in
+theorem c4px_integrable_tau_G {g : GaugeGroup} {C : WilsonFamily g}
+    (T : Hierarchy C) (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2)) {r : ℝ} (hr : 0 < r)
+    (R0 : ℝ) (t0 t1 : ℝ → ℂ) (g0 g1 : Space → ℂ) {Ct Cg : ℝ} (hCt : 0 ≤ Ct) (hCg : 0 ≤ Cg)
+    (ht : ∀ τ : ℝ × ℝ, ‖t0 τ.1 * t1 τ.2‖ ≤ Ct)
+    (htK : ∀ τ, τ ∉ Set.Icc (-R0) R0 ×ˢ Set.Icc (-R0) R0 → t0 τ.1 * t1 τ.2 = 0)
+    (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0} →
+      g0 s.1 * g1 s.2 = 0)
+    (ht0 : Measurable t0) (ht1 : Measurable t1) (hg0 : Measurable g0) (hg1 : Measurable g1) :
+    Integrable (fun τ : ℝ × ℝ => (∫ s : Space × Space,
+            T.continuation v ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) * (t0 τ.1 * t1 τ.2))
+          ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
+  have hgB' : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0 + r} →
+      g0 s.1 * g1 s.2 = 0 := by
+    intro s hs
+    refine hgB s (fun hm => hs ?_)
+    simp only [Set.mem_preimage, Set.mem_setOf_eq] at hm ⊢
+    intro i
+    linarith [hm i]
+  have hG := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4pl.integrable_of_properties_G T hA v hGa hr R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB'
+    ht0 ht1 hg0 hg1
+  have hmp := C4zr.measurePreserving_shuffle (volume : Measure ℝ) (volume : Measure ℝ)
+    (volume : Measure Space) (volume : Measure Space)
+  have hint := (hmp.integrable_comp hG.aestronglyMeasurable).2 hG
+  refine hint.integral_prod_left.congr (ae_of_all _ fun τ => ?_)
+  try beta_reduce
+  rw [← integral_mul_const]
+  refine integral_congr_ae (ae_of_all _ fun s => ?_)
+  try beta_reduce
+  try simp only [Function.comp_apply]
+  ring
+
+open scoped ContDiff in
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Complex Filter Topology
+open scoped ContDiff in
+theorem c4px_smeared_diff_tendsto_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (R0 : ℝ) (t0 t1 : ℝ → ℂ) (g0 g1 : Space → ℂ) {Ct Cg : ℝ} (hCt : 0 ≤ Ct) (hCg : 0 ≤ Cg)
+    (ht : ∀ τ : ℝ × ℝ, ‖t0 τ.1 * t1 τ.2‖ ≤ Ct)
+    (htK : ∀ τ, τ ∉ Set.Icc (-R0) R0 ×ˢ Set.Icc (-R0) R0 → t0 τ.1 * t1 τ.2 = 0)
+    (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0} →
+      g0 s.1 * g1 s.2 = 0)
+    (ht0 : Measurable t0) (ht1 : Measurable t1) (hg0 : Measurable g0) (hg1 : Measurable g1)
+    (h0 : ContDiff ℝ ∞ (fun p : ℝ × Space => t0 p.1 * g0 p.2))
+    (hc0 : HasCompactSupport (fun p : ℝ × Space => t0 p.1 * g0 p.2))
+    (h1 : ContDiff ℝ ∞ (fun p : ℝ × Space => t1 p.1 * g1 p.2))
+    (hc1 : HasCompactSupport (fun p : ℝ × Space => t1 p.1 * g1 p.2))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    Tendsto (fun r : ℝ => ∫ τ : ℝ × ℝ,
+        ((∫ s : Space × Space,
+            T.continuation v ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) -
+          ∫ s : Space × Space,
+            T'.continuation v' ![(τ.1 : ℂ) - (r : ℂ) * I, (τ.2 : ℂ) + (r : ℂ) * I]
+                (MeasurableEquiv.finTwoArrow.symm (s.1, s.2)) * (g0 s.1 * g1 s.2)
+              ∂((volume : Measure Space).prod volume)) * (t0 τ.1 * t1 τ.2)
+        ∂((volume : Measure ℝ).prod (volume : Measure ℝ))) (𝓝[>] 0) (𝓝 0) := by
+  exact OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c4pw_smeared_diff_tendsto_G T hP T' hA hA' v v' hGa hGb hGc R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB
+    ht0 ht1 hg0 hg1 h0 hc0 h1 hc1 hW
+    (fun r hr => c4px_integrable_tau T hP hA v hr R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB ht0 ht1 hg0 hg1)
+    (fun r hr => OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c4px_integrable_tau_G T' hA' v' hGa hr R0 t0 t1 g0 g1 hCt hCg ht htK hg hgB ht0 ht1 hg0 hg1)
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hi
+open scoped ContDiff in
+theorem hlim_of_A_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (g0 g1 : Space → ℂ) (hg0s : ContDiff ℝ ∞ g0) (hg0c : HasCompactSupport g0)
+    (hg1s : ContDiff ℝ ∞ g1) (hg1c : HasCompactSupport g1)
+    {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    ∀ t0 ∈ C4e13.factorClass, ∀ t1 ∈ C4e13.factorClass,
+      Tendsto (fun y : ℝ => ∫ q : ℝ × ℝ,
+        C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1
+          ((q.1 + q.2) / 2) ((((q.2 - q.1) / 2 : ℝ) : ℂ) + y * I) * ((t0 q.1 * t1 q.2 : ℝ) : ℂ))
+      (𝓝[>] 0) (𝓝 0) := by
+  intro t0 ht0 t1 ht1
+  obtain ⟨R0, Ct, hCt, ht, htKc, htK, hgB0, m0, m1⟩ := data_of_factorClass ht0 ht1 g0 g1 Rg hgB
+  have p0 := C4tp.prod_test_of_factorClass ht0 hg0s hg0c
+  have p1 := C4tp.prod_test_of_factorClass ht1 hg1s hg1c
+  have hg0m : Measurable g0 := hg0s.continuous.measurable
+  have hg1m : Measurable g1 := hg1s.continuous.measurable
+  have hdiff := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c4px_smeared_diff_tendsto_G T hP T' hA hA' v v' hGa hGb hGc R0 (fun x => (t0 x : ℂ))
+    (fun x => (t1 x : ℂ)) g0 g1 hCt hCg ht htKc hg hgB0 m0 m1 hg0m hg1m p0.1 p0.2 p1.1 p1.2 hW
+  have hI := hI_of_A T v (hA 2 v).2 R0 t0 t1 g0 g1 htK hg hgB0 hg0m hg1m
+  have hI' := hI_of_A T' v' (hA' 2 v').2 R0 t0 t1 g0 g1 htK hg hgB0 hg0m hg1m
+  exact C4hl.hlim_of_diff (volume : Measure Space)
+    (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+    (fun z0 z1 s0 s1 => T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+    g0 g1 t0 t1 hI hI' hdiff
+
+/-- C4sg's `hint` for `f := smeared (F_T − F_T')`, all heights `y > 0` and factorClass time tests. -/
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4hi
+open scoped ContDiff in
+theorem hint_of_A_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (g0 g1 : Space → ℂ) (hg0m : Measurable g0) (hg1m : Measurable g1)
+    {Rg Cg : ℝ} (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0) :
+    ∀ y : ℝ, 0 < y → ∀ t0 ∈ C4e13.factorClass, ∀ t1 ∈ C4e13.factorClass,
+      Integrable (fun q : ℝ × ℝ =>
+        C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1
+          ((q.1 + q.2) / 2) ((((q.2 - q.1) / 2 : ℝ) : ℂ) + y * I) * ((t0 q.1 * t1 q.2 : ℝ) : ℂ)) := by
+  intro y hy t0 ht0 t1 ht1
+  obtain ⟨R0, Ct, hCt, ht, htKc, htK, hgB0, m0, m1⟩ := data_of_factorClass ht0 ht1 g0 g1 Rg hgB
+  have h1 := c4px_integrable_tau T hP hA v hy R0 (fun x => (t0 x : ℂ)) (fun x => (t1 x : ℂ)) g0 g1
+    hCt hCg ht htKc hg hgB0 m0 m1 hg0m hg1m
+  have h2 := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c4px_integrable_tau_G T' hA' v' hGa hy R0 (fun x => (t0 x : ℂ)) (fun x => (t1 x : ℂ)) g0 g1
+    hCt hCg ht htKc hg hgB0 m0 m1 hg0m hg1m
+  have hI := hI_of_A T v (hA 2 v).2 R0 t0 t1 g0 g1 htK hg hgB0 hg0m hg1m
+  have hI' := hI_of_A T' v' (hA' 2 v').2 R0 t0 t1 g0 g1 htK hg hgB0 hg0m hg1m
+  refine (h1.sub h2).congr (ae_of_all _ fun q => ?_)
+  try simp only [Pi.sub_apply]
+  try beta_reduce
+  by_cases hq : t0 q.1 * t1 q.2 = 0
+  · simp only [Pi.sub_apply, ← Complex.ofReal_mul, hq, Complex.ofReal_zero, mul_zero, sub_zero]
+  · rw [C4sd.smeared_sub (volume : Measure Space)
+        (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+        (fun z0 z1 s0 s1 => T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+        g0 g1 _ _
+        (by rw [C4hl.coord_sub, C4hl.coord_add]; exact hI y hy q hq)
+        (by rw [C4hl.coord_sub, C4hl.coord_add]; exact hI' y hy q hq)]
+    unfold C4sd.smeared
+    first
+      | (rw [C4hl.coord_sub, C4hl.coord_add, Complex.ofReal_mul, sub_mul]; done)
+      | (rw [C4hl.coord_sub, C4hl.coord_add, Complex.ofReal_mul, sub_mul]; rfl)
+      | (simp only [C4hl.coord_sub, C4hl.coord_add, Complex.ofReal_mul, sub_mul])
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR5
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR5
+open scoped ContDiff in
+theorem smeared_diff_ae_strip_zero_unif_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    (g0 g1 : Space → ℂ) (hg0s : ContDiff ℝ ∞ g0) (hg0c : HasCompactSupport g0)
+    (hg1s : ContDiff ℝ ∞ g1) (hg1c : HasCompactSupport g1)
+    {Rg Cg : ℝ} (hRg : 0 ≤ Rg) (hCg : 0 ≤ Cg) (hg : ∀ s : Space × Space, ‖g0 s.1 * g1 s.2‖ ≤ Cg)
+    (hgB : ∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+      g0 s.1 * g1 s.2 = 0)
+    {h : ℝ} (hh0 : 0 < h) (hh1 : h < 1) :
+    ∀ᵐ p ∂(volume : Measure ℝ), ∀ w : ℂ, 0 < w.im → w.im < h →
+      C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 p w = 0 := by
+  -- the uniform (A) of C4' implies the per-radius (A) used by R1-R3 and D2
+  have hAo : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N) := by
+    intro n u
+    refine ⟨(hA n u).1, fun R => ?_⟩
+    obtain ⟨N, hN⟩ := (hA n u).2
+    obtain ⟨K, hK⟩ := hN R
+    exact ⟨K, N, hK⟩
+  have hAo' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∀ R : ℝ, ∃ K N : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N) := by
+    intro n u
+    refine ⟨(hA' n u).1, fun R => ?_⟩
+    obtain ⟨N, hN⟩ := (hA' n u).2
+    obtain ⟨K, hK⟩ := hN R
+    exact ⟨K, N, hK⟩
+  have hg0m : Measurable g0 := hg0s.continuous.measurable
+  have hg1m : Measurable g1 := hg1s.continuous.measurable
+  obtain ⟨N, hN⟩ := (hA 2 v).2
+  obtain ⟨N', hN'⟩ := (hA' 2 v').2
+  have hD2 := C4hd.hfm_hF_diff_of_A T v T' v'
+    (fun s => hP.reconstruction.analytic v s) (hAo 2 v).1 (hAo 2 v).2
+    (fun s => hGa s) (hAo' 2 v').1 (hAo' 2 v').2
+    g0 g1 hg0m hg1m hRg hCg hg hgB
+  have hint := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi.hint_of_A_G T hP T' hAo hAo' v v' hGa hGb hGc g0 g1 hg0m hg1m hCg hg hgB
+  have hlim := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi.hlim_of_A_G T hP T' hAo hAo' v v' hGa hGb hGc g0 g1 hg0s hg0c hg1s hg1c hCg hg hgB hW
+  have hmeas : ∀ w : ℂ, 0 < w.im → Measurable (fun a : ℝ => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w) := by
+    intro w hw
+    have hm := hD2.1.measurable.comp (measurable_id.prodMk (measurable_const (a := w)))
+    have e : (fun a : ℝ => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w) =
+        (fun a : ℝ => {w : ℂ | 0 < w.im}.indicator (C4sf.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a) w) := by
+      funext a
+      exact (Set.indicator_of_mem (s := {w : ℂ | 0 < w.im}) hw _).symm
+    rw [e]
+    exact hm
+  refine C4primeR4.ae_strip_zero_unif_smeared T v T' v' g0 g1 N N' hN hN' hmeas hCg hg hgB hg0m hg1m rfl
+    hh0 hh1 hD2.1 ?_ ?_ ?_
+  · intro p
+    exact (hD2.2 p).congr (fun w hw => (Set.indicator_of_mem (s := {w : ℂ | 0 < w.im}) hw _).symm)
+  · intro y hy t0 t1 a0 b0 a1 b1
+    exact hint y hy t0 ⟨a0, b0⟩ t1 ⟨a1, b1⟩
+  · intro t0 t1 a0 b0 a1 b1
+    exact hlim t0 ⟨a0, b0⟩ t1 ⟨a1, b1⟩
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR5
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR6d
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6d
+open scoped ContDiff in
+theorem diff_ae_zero_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    {w : ℂ} (hw0 : 0 < w.im) (hw1 : w.im < 1) :
+    ∀ᵐ q ∂((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)),
+      T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) -
+        T'.continuation v' ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) = 0 := by
+  set Hd : ℝ × (Space × Space) → ℂ := fun q =>
+    T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) -
+      T'.continuation v' ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) with hHd
+  have hana : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2) :=
+    fun s => hP.reconstruction.analytic v s
+  have hana' : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2) :=
+    fun s => hGa s
+  have hloc : LocallyIntegrable Hd ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) :=
+    (C4primeR6b.Hw_locallyIntegrable T v hana (hA 2 v).1 (hA 2 v).2 hw0).sub
+      (C4primeR6b.Hw_locallyIntegrable T' v' hana' (hA' 2 v').1 (hA' 2 v').2 hw0)
+  let e : (ℝ × Space) × Space ≃ᵐ ℝ × (Space × Space) := MeasurableEquiv.prodAssoc
+  have hmp : MeasurePreserving e (((volume : Measure ℝ).prod (volume : Measure Space)).prod volume)
+      ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) :=
+    measurePreserving_prodAssoc _ _ _
+  have he : Continuous (e : (ℝ × Space) × Space → ℝ × (Space × Space)) := by
+    first
+      | (show Continuous fun p : (ℝ × Space) × Space => (p.1.1, (p.1.2, p.2))
+         fun_prop)
+      | exact (Homeomorph.prodAssoc ℝ Space Space).continuous
+  have hloc' : LocallyIntegrable (fun p => Hd (e p))
+      (((volume : Measure ℝ).prod (volume : Measure Space)).prod volume) := by
+    rw [locallyIntegrable_iff]
+    intro k hk
+    have h1 := hloc.integrableOn_isCompact (hk.image he)
+    have h2 := (hmp.integrableOn_comp_preimage e.measurableEmbedding).2 h1
+    rwa [e.preimage_image] at h2
+  -- (d): every triple tensor pairing vanishes
+  have hR5 : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
+      ∀ g0 : Space → ℝ, ContDiff ℝ ∞ g0 → HasCompactSupport g0 →
+      ∀ g1 : Space → ℝ, ContDiff ℝ ∞ g1 → HasCompactSupport g1 →
+        ∫ q, (φ q.1 * (g0 q.2.1 * g1 q.2.2)) • Hd q
+          ∂((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) = 0 := by
+    intro φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c
+    obtain ⟨Rg, Cg, hRg, hCg, hg, hgB⟩ := box_data hg0.continuous hg0c hg1.continuous hg1c
+    have hc0 : ContDiff ℝ ∞ (fun s => (g0 s : ℂ)) := by
+      first
+        | exact Complex.ofRealCLM.contDiff.comp hg0
+        | fun_prop
+    have hc1 : ContDiff ℝ ∞ (fun s => (g1 s : ℂ)) := by
+      first
+        | exact Complex.ofRealCLM.contDiff.comp hg1
+        | fun_prop
+    have hae := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR5.smeared_diff_ae_strip_zero_unif_G T hP T' hA hA' v v' hGa hGb hGc hW
+      (fun s => (g0 s : ℂ)) (fun s => (g1 s : ℂ)) hc0 hg0c.ofReal hc1 hg1c.ofReal hRg hCg hg hgB
+      (h := (w.im + 1) / 2) (by linarith) (by linarith)
+    have htc : HasCompactSupport (fun q : ℝ × (Space × Space) => φ q.1 * (g0 q.2.1 * g1 q.2.2)) :=
+      C4primeR6.tensor_hasCompactSupport φ (fun s : Space × Space => g0 s.1 * g1 s.2) hφc
+        (C4primeR6.tensor_hasCompactSupport g0 g1 hg0c hg1c)
+    have htcont : Continuous (fun q : ℝ × (Space × Space) => φ q.1 * (g0 q.2.1 * g1 q.2.2)) := by
+      have := hφ.continuous; have := hg0.continuous; have := hg1.continuous
+      fun_prop
+    have hint : Integrable (fun q : ℝ × (Space × Space) => (φ q.1 * (g0 q.2.1 * g1 q.2.2)) • Hd q)
+        ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) :=
+      hloc.integrable_smul_left_of_hasCompactSupport htcont htc
+    rw [integral_prod _ hint]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hae] with a ha
+    have hz := ha w hw0 (by linarith)
+    have hin : ∫ s : Space × Space, (φ (a, s).1 * (g0 (a, s).2.1 * g1 (a, s).2.2)) • Hd (a, s)
+          ∂((volume : Measure Space).prod volume) =
+        (φ a : ℂ) * C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          (fun s => (g0 s : ℂ)) (fun s => (g1 s : ℂ)) a w := by
+      simp only [C4sd.smeared, hHd]
+      first
+        | rw [← integral_const_mul]
+        | rw [← integral_mul_left]
+      congr 1
+      funext s
+      rw [Complex.real_smul]
+      push_cast
+      ring
+    exact hin.trans (by rw [hz, mul_zero]; first | rfl | simp)
+  have htt := C4primeR6.ae_zero_of_triple_tensor (fun p => Hd (e p)) hloc' (by
+    intro φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c
+    have h := hmp.integral_comp e.measurableEmbedding
+      (fun q : ℝ × (Space × Space) => (φ q.1 * (g0 q.2.1 * g1 q.2.2)) • Hd q)
+    have h2 : ∫ p, (φ p.1.1 * (g0 p.1.2 * g1 p.2)) • Hd (e p)
+        ∂(((volume : Measure ℝ).prod (volume : Measure Space)).prod volume) = 0 :=
+      h.trans (hR5 φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c)
+    refine Eq.trans ?_ h2
+    congr 1
+    funext p
+    show ((φ p.1.1 * g0 p.1.2) * g1 p.2) • Hd (e p) = (φ p.1.1 * (g0 p.1.2 * g1 p.2)) • Hd (e p)
+    rw [mul_assoc])
+  rw [← hmp.map_eq]
+  exact (e.measurableEmbedding.ae_map_iff).2 htt
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR6d
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR7
+open scoped ContDiff in
+theorem ae_zero_all_zeta_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
+    ∀ᵐ p ∂((volume : Measure Space).prod (volume : Measure Space)), ∀ ζ : ℂ,
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 := by
+  have hw0 : 0 < ((ρ : ℂ) * Complex.I).im := by simpa using hρ0
+  have hw1 : ((ρ : ℂ) * Complex.I).im < 1 := by simpa using hρ1
+  have h := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR6d.diff_ae_zero_G T hP T' hA hA' v v' hGa hGb hGc hW hw0 hw1
+  have hs := (Measure.measurePreserving_swap (μ := (volume : Measure Space).prod (volume : Measure Space))
+    (ν := (volume : Measure ℝ))).quasiMeasurePreserving.ae h
+  refine q8_entire_zero_ae_param ((volume : Measure Space).prod (volume : Measure Space))
+    (fun z p => T.continuation v (fun i => z + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm p) -
+      T'.continuation v' (fun i => z + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm p))
+    (fun p => (q8_zeta_entire T hP.reconstruction v _ _ hw0).sub
+      (OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.zeta_entire_G (T'.continuation v') hGa _ _ hw0)) ?_
+  filter_upwards [hs] with x hx
+  show T.continuation v (fun i => (x.2 : ℂ) + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm x.1) -
+      T'.continuation v' (fun i => (x.2 : ℂ) + (![-1, 1] : Fin 2 → ℂ) i * ((ρ : ℂ) * Complex.I))
+        (MeasurableEquiv.finTwoArrow.symm x.1) = 0
+  rw [shear_eq]
+  exact hx
+
+/-- Step 2: for a.e. spatial pair, the difference vanishes on the whole tube (shear coordinates). -/
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR7
+open scoped ContDiff in
+theorem ae_zero_tube_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    ∀ᵐ p ∂((volume : Measure Space).prod (volume : Measure Space)), ∀ ζ w : ℂ, 0 < w.im →
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 := by
+  set ρ : ℕ → ℝ := fun k => 1 / ((k + 2 : ℕ) : ℝ) with hρdef
+  have hρ0 : ∀ k, 0 < ρ k := fun k => by
+    show (0 : ℝ) < 1 / ((k + 2 : ℕ) : ℝ)
+    positivity
+  have hρle : ∀ k, ρ k ≤ 1 / 2 := fun k => by
+    show 1 / ((k + 2 : ℕ) : ℝ) ≤ 1 / 2
+    apply one_div_le_one_div_of_le (by norm_num)
+    push_cast
+    linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  have hall : ∀ k : ℕ, ∀ᵐ p ∂((volume : Measure Space).prod (volume : Measure Space)), ∀ ζ : ℂ,
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * (((1 / 4 + ρ k : ℝ) : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * (((1 / 4 + ρ k : ℝ) : ℂ) * Complex.I))
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 :=
+    fun k => OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7.ae_zero_all_zeta_G T hP T' hA hA' v v' hGa hGb hGc hW (by linarith [hρ0 k]) (by linarith [hρle k])
+  filter_upwards [ae_all_iff.2 hall] with p hp
+  intro ζ w hw
+  have hU : IsOpen {w : ℂ | 0 < w.im} := isOpen_lt continuous_const Complex.continuous_im
+  have hd : DifferentiableOn ℂ (fun w : ℂ =>
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p)) {w : ℂ | 0 < w.im} :=
+    (q8_w_holomorphic T hP.reconstruction v _ ζ).sub (OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.w_holomorphic_G (T'.continuation v') hGa _ ζ)
+  have hlim : Tendsto ρ atTop (𝓝 0) :=
+    (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)).comp (tendsto_add_atTop_nat 2)
+  have hfreq := freq_seq (fun w : ℂ =>
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p)) (((1 / 4 : ℝ) : ℂ) * Complex.I) ρ hlim
+    (fun k => (hρ0 k).ne') (fun k => by
+      have e : ((1 / 4 : ℝ) : ℂ) * Complex.I + ((ρ k : ℝ) : ℂ) * Complex.I =
+          ((1 / 4 + ρ k : ℝ) : ℂ) * Complex.I := by push_cast; ring
+      show T.continuation v _ _ - T'.continuation v' _ _ = 0
+      rw [e]
+      exact hp k ζ)
+  have hconv : Convex ℝ {w : ℂ | 0 < w.im} := by
+    intro x hx y hy a b ha hb hab
+    have hx' : 0 < x.im := hx
+    have hy' : 0 < y.im := hy
+    show 0 < (a • x + b • y).im
+    rw [Complex.add_im, Complex.smul_im, Complex.smul_im, smul_eq_mul, smul_eq_mul]
+    by_cases ha0 : a = 0
+    · have hb1 : b = 1 := by linarith
+      rw [ha0, hb1]
+      linarith
+    · have h1 := mul_pos (lt_of_le_of_ne ha (Ne.symm ha0)) hx'
+      nlinarith [mul_nonneg hb hy'.le]
+  have hmem : ((1 / 4 : ℝ) : ℂ) * Complex.I ∈ {w : ℂ | 0 < w.im} := by
+    show (0 : ℝ) < (((1 / 4 : ℝ) : ℂ) * Complex.I).im
+    rw [Complex.mul_I_im, Complex.ofReal_re]
+    norm_num
+  have hEq := (hd.analyticOnNhd hU).eqOn_zero_of_preconnected_of_frequently_eq_zero
+    hconv.isPreconnected hmem hfreq
+  exact hEq hw
+
+/-- **R7 for C4' (uniform exponent)**: the C4' target conclusion. -/
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR7
+open scoped ContDiff in
+theorem continuation_eq_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} (T' : Hierarchy C')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hGa : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2))
+    (hGb : ∀ (height : Fin 2 → ℝ), StrictMono height → ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, T'.continuation v' (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)))
+    (hGc : ∀ t : Fin 2 → ℝ, StrictMono t →
+      Continuous (fun s : Fin 2 → Space => T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s))
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests) :
+    ∀ z ∈ Hierarchy.orderedTube 2, ∀ s : Fin 2 → Space, T.continuation v z s = T'.continuation v' z s := by
+  have hae := OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7.ae_zero_tube_G T hP T' hA hA' v v' hGa hGb hGc hW
+  have hae' : ∀ᵐ p : Space × Space, ∀ ζ w : ℂ, 0 < w.im →
+      T.continuation v (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) (MeasurableEquiv.finTwoArrow.symm p) -
+        T'.continuation v' (fun i => ζ + (![-1, 1] : Fin 2 → ℂ) i * w)
+          (MeasurableEquiv.finTwoArrow.symm p) = 0 := hae
+  have heu : ∀ t : Fin 2 → ℝ, StrictMono t → ∀ s : Fin 2 → Space,
+      T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
+        T'.continuation v' (fun i => (t i : ℂ) * Complex.I) s := by
+    intro t ht
+    apply OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.euclid_ae_to_all_G T hP.reconstruction v (T'.continuation v') hGc t ht
+    have h2 := (MeasureTheory.volume_preserving_finTwoArrow Space).quasiMeasurePreserving.ae hae'
+    filter_upwards [h2] with s hs
+    have ht01 : t 0 < t 1 := ht (show (0 : Fin 2) < 1 by decide)
+    have hz : (fun i => (t i : ℂ) * Complex.I) = fun i : Fin 2 =>
+        (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I +
+          (![-1, 1] : Fin 2 → ℂ) i * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I) := by
+      funext i
+      fin_cases i
+      · first | (show ((t 0 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I + (-1) * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring) | (simp; done) | (simp; ring) | (push_cast; simp; ring)
+      · first | (show ((t 1 : ℝ) : ℂ) * Complex.I = (((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I + 1 * ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I); push_cast; ring) | (simp; done) | (simp; ring) | (push_cast; simp; ring)
+    have hpos : 0 < ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I).im := by
+      rw [Complex.mul_I_im, Complex.ofReal_re]
+      linarith
+    have h1 := hs ((((t 0 + t 1) / 2 : ℝ) : ℂ) * Complex.I) ((((t 1 - t 0) / 2 : ℝ) : ℂ) * Complex.I) hpos
+    rw [MeasurableEquiv.symm_apply_apply] at h1
+    rw [hz]
+    exact sub_eq_zero.1 h1
+  intro z hz s
+  have h0 := q8_tube_zero (fun z => T.continuation v z s - T'.continuation v' z s)
+    ((hP.reconstruction.analytic v s).sub (hGa s)) (by
+      intro ζ w hζ hw hwi
+      have ht : StrictMono (![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) := by
+        rw [Fin.strictMono_iff_lt_succ]
+        intro i
+        fin_cases i
+        show ζ.im - w.im < ζ.im + w.im
+        linarith
+      have he := heu _ ht s
+      have hz' : (fun i : Fin 2 => ζ + (![-1, 1] : Fin 2 → ℂ) i * w) =
+          fun i => (((![ζ.im - w.im, ζ.im + w.im] : Fin 2 → ℝ) i : ℝ) : ℂ) * Complex.I := by
+        funext i
+        apply Complex.ext <;> fin_cases i <;>
+          first | (simp [hζ, hw]; done) | (simp [hζ, hw]; ring) | (simp [hζ, hw]; linarith)
+      show T.continuation v _ s - T'.continuation v' _ s = 0
+      rw [hz', he, sub_self])
+  have hm : StrictMono fun i => (z i).im := hz
+  have h01 : (z 0).im < (z 1).im := hm (show (0 : Fin 2) < 1 by decide)
+  have hw : 0 < ((z 1 - z 0) / 2).im := by
+    first | (simp; linarith) | (simp [Complex.div_im]; linarith) | (norm_num [Complex.div_im]; linarith)
+  have hzz : z = fun i : Fin 2 => (z 0 + z 1) / 2 + (![-1, 1] : Fin 2 → ℂ) i * ((z 1 - z 0) / 2) := by
+    funext i
+    fin_cases i
+    · first | (show z 0 = (z 0 + z 1) / 2 + (-1) * ((z 1 - z 0) / 2); ring) | (simp; done) | (simp; ring)
+    · first | (show z 1 = (z 0 + z 1) / 2 + 1 * ((z 1 - z 0) / 2); ring) | (simp; done) | (simp; ring)
+  have h1 := h0 ((z 0 + z 1) / 2) ((z 1 - z 0) / 2) hw
+  rw [hzz]
+  exact sub_eq_zero.1 h1
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
+
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- **C5 S1 (under C4' (uniform exponent)).** C4' for a bare function: if `FW` is holomorphic on orderedTube 2,
+continuous in space at Euclidean points, satisfies uniform (A) at n = 2 and has T's Wightman 2-point boundary
+values, then `T.continuation v = FW v` on orderedTube 2. -/
+theorem continuation_eq_FW {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (hFW_analytic : ∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
+      DifferentiableOn ℂ (fun z => FW v z s) (Hierarchy.orderedTube 2))
+    (hFW_euclid : ∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+      Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s))
+    (hFW_A : ∀ v : Fin 2 → T.Tag,
+      (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N))
+    (hFW_boundary : ∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
+      ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, FW v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
+    (v : Fin 2 → T.Tag) :
+    ∀ z ∈ Hierarchy.orderedTube 2, ∀ s : Fin 2 → Space, T.continuation v z s = FW v z s := by
+  refine C4primeR7.continuation_eq_G T hP (swapCont T FW) hA ?_ v v
+    (fun s => hFW_analytic v s) (hFW_boundary v) (hFW_euclid v) (fun _ => rfl)
+  intro n
+  match n with
+  | 0 => exact hA 0
+  | 1 => exact hA 1
+  | 2 => exact hFW_A
+  | k + 3 => exact hA (k + 3)
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S1cPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7.continuation_eq_G
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.continuation_eq_FW
