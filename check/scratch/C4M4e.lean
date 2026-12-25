@@ -249,3 +249,4 @@ end C4M4e
 
 #print axioms C4M4e.iteratedDeriv_shear_tensor
 -- check4: hasDerivAt_P via hval/hfun + fun_sum
+-- check5: rerun after infra fault
