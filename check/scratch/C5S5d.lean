@@ -16145,3 +16145,178 @@ end C5S5cPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_cut_measurable
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_tests_zero
+
+-- session 143: section C5S5dPart (de-smearing steps 2 and 4 + S5 theorem), UNDER C4' (uniform exponent)
+section C5S5dPart
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open scoped ContDiff
+
+/-- Step 2a: the cut ray function is integrable on every box [δ, R] × {‖s‖ ≤ R}, δ > 0 (uniform (A)). -/
+theorem ray_cut_integrableOn_box {G : ℂ → Space → ℂ}
+    (hd : ∀ s, DifferentiableOn ℂ (fun z => G z s) {z | 0 < z.im})
+    (hA : (∀ z : ℂ, 0 < z.im → Measurable (fun s : Space => G z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : ℂ, ‖z‖ ≤ R → δ ≤ z.im →
+        IntegrableOn (fun s : Space => G z s) {s | ‖s‖ ≤ R} ∧
+        ∫ s in {s : Space | ‖s‖ ≤ R}, ‖G z s‖ ≤ K * δ ^ (-N))
+    {δ R : ℝ} (hδ : 0 < δ) :
+    IntegrableOn (fun p : ℝ × Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I))
+      (Icc δ R ×ˢ {s : Space | ‖s‖ ≤ R}) := by
+  obtain ⟨N, hN⟩ := hA.2
+  obtain ⟨K, hK⟩ := hN R
+  have hmeas := ray_cut_measurable hd hA.1
+  have hδ1 : 0 < min δ 1 := lt_min hδ one_pos
+  have hslice : ∀ t ∈ Icc δ R,
+      IntegrableOn (fun s : Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z s) ((t : ℂ) * Complex.I))
+        {s : Space | ‖s‖ ≤ R} ∧
+      ∫ s in {s : Space | ‖s‖ ≤ R}, ‖{z : ℂ | 0 < z.im}.indicator (fun z => G z s) ((t : ℂ) * Complex.I)‖
+        ≤ K * (min δ 1) ^ (-N) := by
+    intro t ht
+    have ht0 : 0 < t := lt_of_lt_of_le hδ ht.1
+    have hfe : (fun s : Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z s) ((t : ℂ) * Complex.I)) =
+        fun s => G ((t : ℂ) * Complex.I) s := funext fun s => ray_cut_eq (G := G) (t, s) ht0
+    rw [hfe]
+    have hz : ‖(t : ℂ) * Complex.I‖ ≤ R := by
+      rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht0]
+      exact ht.2
+    have him : min δ 1 ≤ ((t : ℂ) * Complex.I).im := by
+      simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      linarith [min_le_left δ 1, ht.1]
+    exact hK _ hδ1 (min_le_right _ _) _ hz him
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+  refine (integrable_prod_iff hmeas.aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · rw [ae_restrict_iff' measurableSet_Icc]
+    exact Filter.Eventually.of_forall fun t ht => (hslice t ht).1
+  · have hint_m : StronglyMeasurable (fun t : ℝ => ∫ s, ‖{z : ℂ | 0 < z.im}.indicator (fun z => G z s)
+        ((t : ℂ) * Complex.I)‖ ∂((volume : Measure Space).restrict {s : Space | ‖s‖ ≤ R})) :=
+      (hmeas.stronglyMeasurable.norm).integral_prod_right'
+    refine Measure.integrableOn_of_bounded (M := K * (min δ 1) ^ (-N)) ?_ hint_m.aestronglyMeasurable ?_
+      |> fun h => (by simpa [IntegrableOn] using h)
+    · simp [Real.volume_Icc]
+    · rw [ae_restrict_iff' measurableSet_Icc]
+      refine Filter.Eventually.of_forall fun t ht => ?_
+      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+      exact (hslice t ht).2
+
+/-- Step 2: local integrability of the cut ray function on the open set (0, ∞) × Space. -/
+theorem ray_cut_locallyIntegrableOn {G : ℂ → Space → ℂ}
+    (hd : ∀ s, DifferentiableOn ℂ (fun z => G z s) {z | 0 < z.im})
+    (hA : (∀ z : ℂ, 0 < z.im → Measurable (fun s : Space => G z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : ℂ, ‖z‖ ≤ R → δ ≤ z.im →
+        IntegrableOn (fun s : Space => G z s) {s | ‖s‖ ≤ R} ∧
+        ∫ s in {s : Space | ‖s‖ ≤ R}, ‖G z s‖ ≤ K * δ ^ (-N)) :
+    LocallyIntegrableOn
+      (fun p : ℝ × Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I))
+      (Ioi (0 : ℝ) ×ˢ (univ : Set Space)) volume := by
+  have hUo : IsOpen (Ioi (0 : ℝ) ×ˢ (univ : Set Space)) := isOpen_Ioi.prod isOpen_univ
+  first
+    | rw [locallyIntegrableOn_iff hUo.isLocallyClosed]
+    | rw [locallyIntegrableOn_iff (Or.inr hUo)]
+  intro k hkU hk
+  rcases k.eq_empty_or_nonempty with hke | hne
+  · rw [hke]; exact integrableOn_empty
+  obtain ⟨R, hR⟩ := hk.isBounded.subset_closedBall 0
+  obtain ⟨p0, hp0k, hp0⟩ := hk.exists_isMinOn hne continuous_fst.continuousOn
+  have hδ : 0 < p0.1 := (hkU hp0k).1
+  refine (ray_cut_integrableOn_box hd hA (R := R) hδ).mono_set ?_
+  intro q hq
+  have hqR : ‖q‖ ≤ R := by simpa using hR hq
+  have hmin : p0.1 ≤ q.1 := hp0 hq
+  refine ⟨⟨hmin, (Real.le_norm_self _).trans ((norm_fst_le q).trans hqR)⟩, ?_⟩
+  show ‖q.2‖ ≤ R
+  exact (norm_snd_le q).trans hqR
+
+/-- Step 4 (de-smearing): Euclidean orthogonality on Points 1 ⇒ for a.e. s, G(tI, s) = 0 for a.e. t > 0. -/
+theorem ray_ae_zero_of_orth {G : ℂ → Space → ℂ}
+    (hd : ∀ s, DifferentiableOn ℂ (fun z => G z s) {z | 0 < z.im})
+    (hA : (∀ z : ℂ, 0 < z.im → Measurable (fun s : Space => G z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : ℂ, ‖z‖ ≤ R → δ ≤ z.im →
+        IntegrableOn (fun s : Space => G z s) {s | ‖s‖ ≤ R} ∧
+        ∫ s in {s : Space | ‖s‖ ≤ R}, ‖G z s‖ ≤ K * δ ^ (-N))
+    (h0 : ∀ h : Points 1 → ℂ, Continuous h → HasCompactSupport h →
+      tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
+      ∫ y : Points 1, G ((time (y 0) : ℂ) * Complex.I) (spatial (y 0)) * h y = 0) :
+    ∀ᵐ s : Space, (fun t : ℝ => G ((t : ℂ) * Complex.I) s) =ᵐ[volume.restrict (Ioi (0 : ℝ))] 0 := by
+  have hUo : IsOpen (Ioi (0 : ℝ) ×ˢ (univ : Set Space)) := isOpen_Ioi.prod isOpen_univ
+  have hmeas := ray_cut_measurable hd hA.1
+  have htest : ∀ g0 : ℝ × Space → ℝ, ContDiff ℝ ∞ g0 → HasCompactSupport g0 →
+      tsupport g0 ⊆ Ioi (0 : ℝ) ×ˢ (univ : Set Space) →
+      ∫ p, g0 p • {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I) = 0 := by
+    intro g0 hg hc hU
+    have he : (fun p : ℝ × Space => g0 p • {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I)) =
+        fun p => g0 p • G ((p.1 : ℂ) * Complex.I) p.2 := by
+      funext p
+      by_cases hp : 0 < p.1
+      · rw [ray_cut_eq p hp]
+      · have hg0 : g0 p = 0 := by
+          first
+            | exact image_eq_zero_of_notMem_tsupport (fun h => hp (hU h).1)
+            | exact image_eq_zero_of_nmem_tsupport (fun h => hp (hU h).1)
+        simp [hg0]
+    rw [he]
+    exact ray_tests_zero h0 g0 hg hc hU
+  have hae := q7n1_zero_ae_of_tests _ _ hUo (ray_cut_locallyIntegrableOn hd hA) htest
+  rw [Measure.volume_eq_prod] at hae
+  have h1 := Measure.ae_ae_of_ae_prod hae
+  have hms : MeasurableSet {p : ℝ × Space | (p.1, p.2) ∈ Ioi (0 : ℝ) ×ˢ (univ : Set Space) →
+      {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I) = 0} := by
+    have heq : {p : ℝ × Space | (p.1, p.2) ∈ Ioi (0 : ℝ) ×ˢ (univ : Set Space) →
+        {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I) = 0} =
+        (Ioi (0 : ℝ) ×ˢ (univ : Set Space))ᶜ ∪
+          (fun p : ℝ × Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I)) ⁻¹' {0} := by
+      ext p
+      simp only [Set.mem_setOf_eq, Set.mem_union, Set.mem_compl_iff, Set.mem_preimage, Set.mem_singleton_iff,
+        Prod.mk.eta]
+      tauto
+    rw [heq]
+    exact (hUo.measurableSet.compl).union (hmeas (measurableSet_singleton 0))
+  have h2 := (Measure.ae_ae_comm (μ := (volume : Measure ℝ)) (ν := (volume : Measure Space))
+    (p := fun t s => (t, s) ∈ Ioi (0 : ℝ) ×ˢ (univ : Set Space) →
+      {z : ℂ | 0 < z.im}.indicator (fun z => G z s) ((t : ℂ) * Complex.I) = 0) hms).1 h1
+  filter_upwards [h2] with s hs
+  rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioi]
+  filter_upwards [hs] with t ht htpos
+  have h3 := ht ⟨htpos, mem_univ _⟩
+  rw [ray_cut_eq (G := G) (t, s) htpos] at h3
+  simpa using h3
+
+/-- c5.S5 (UNDER C4' (uniform exponent)): with the frozen target's hG_analytic, hG_A, hG_euclid, hG_boundary,
+for every tag b and test function f, φ_b(f) Ω lies in the closed span of Ω and all ψ_{b',h}
+(h continuous, compact support, positive time). -/
+theorem c5_s5_field_mem_closure_span_psi {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
+    (G : T.H.carrier → T.Tag → ℂ → Space → ℂ)
+    (hG_analytic : ∀ (χ : T.H.carrier) (b : T.Tag) (s : Space),
+      DifferentiableOn ℂ (fun z => G χ b z s) {z : ℂ | 0 < z.im})
+    (hG_A : ∀ (χ : T.H.carrier) (b : T.Tag),
+      (∀ z : ℂ, 0 < z.im → Measurable (fun s : Space => G χ b z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : ℂ, ‖z‖ ≤ R → δ ≤ z.im →
+        IntegrableOn (fun s : Space => G χ b z s) {s | ‖s‖ ≤ R} ∧
+        ∫ s in {s : Space | ‖s‖ ≤ R}, ‖G χ b z s‖ ≤ K * δ ^ (-N))
+    (hG_euclid : ∀ (χ : T.H.carrier) (b : T.Tag) (h : Points 1 → ℂ),
+      Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
+        inner ℂ χ (ψ b h) =
+          ∫ y : Points 1, G χ b ((time (y.ofLp 0) : ℂ) * Complex.I) (spatial (y.ofLp 0)) * h y)
+    (hG_boundary : ∀ (χ : T.H.carrier) (b : T.Tag) (f : TestFunction),
+      Tendsto (fun r : ℝ => ∫ x : Spacetime, G χ b ((time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x)
+        (𝓝[>] 0)
+        (𝓝 (inner ℂ χ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1)))
+    (b : T.Tag) (f : TestFunction) :
+    (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 ∈
+      (Submodule.span ℂ (insert T.theory.fields.vacuum.1
+        {v | ∃ (b' : T.Tag) (h : Points 1 → ℂ), Continuous h ∧ HasCompactSupport h ∧
+          tsupport h ⊆ {y | ∀ i, 0 < time (y i)} ∧ v = ψ b' h})).topologicalClosure := by
+  refine field_mem_closure_span_psi_of_G T ψ G hG_boundary ?_ b f
+  intro χ _ hψ b0
+  refine ae_zero_of_ray (hG_analytic χ b0) (ray_ae_zero_of_orth (hG_analytic χ b0) (hG_A χ b0) ?_)
+  intro h hc hs ht
+  have e1 := (hG_euclid χ b0 h hc hs ht).symm.trans (hψ b0 h hc hs ht)
+  first
+    | exact e1
+    | simpa using e1
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S5dPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_ae_zero_of_orth
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c5_s5_field_mem_closure_span_psi
