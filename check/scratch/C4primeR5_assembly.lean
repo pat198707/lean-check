@@ -13487,9 +13487,16 @@ theorem smeared_diff_ae_strip_zero_unif {g : GaugeGroup} {C : WilsonFamily g} {o
             T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w) := by
     intro w hw
     have hm := hD2.1.measurable.comp (measurable_id.prodMk (measurable_const (a := w)))
-    refine hm.congr ?_
-    funext a
-    exact Set.indicator_of_mem (s := {w : ℂ | 0 < w.im}) hw _
+    have e : (fun a : ℝ => C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a w) =
+        (fun a : ℝ => {w : ℂ | 0 < w.im}.indicator (C4sf.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1))) g0 g1 a) w) := by
+      funext a
+      exact (Set.indicator_of_mem (s := {w : ℂ | 0 < w.im}) hw _).symm
+    rw [e]
+    exact hm
   refine C4primeR4.ae_strip_zero_unif_smeared T v T' v' g0 g1 N N' hN hN' hmeas hCg hg hgB hg0m hg1m rfl
     hh0 hh1 hD2.1 ?_ ?_ ?_
   · intro p
