@@ -22,7 +22,7 @@ theorem shift_eq {f : ℂ → ℂ} {ρ : ℝ → ℂ} {δ : ℝ} (hf : Continuou
   have hgeq : ∀ s : ℝ, f (u + (s:ℂ) * I) * ρ (s + δ) = g s := by
     intro s
     simp only [hg]
-    rcases le_or_lt s 0 with h | h
+    rcases le_or_gt s 0 with h | h
     · rw [hρ0 (s + δ) (by linarith), mul_zero, mul_zero]
     · rw [max_eq_left h.le]
   have e1 : (∫ t in (0:ℝ)..1, f (u - (δ:ℂ) * I + (t:ℂ) * I) * ρ t) =
