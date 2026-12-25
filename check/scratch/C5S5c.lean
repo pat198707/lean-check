@@ -16065,7 +16065,7 @@ theorem ae_zero_of_ray {G : ℂ → Space → ℂ} (hd : ∀ s, DifferentiableOn
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S5bPart
 
--- check 2 (session 142): open scoped ContDiff (run 51835097816 parse error)
+-- check 3 (session 142): hE via simp, heartbeats (run 51835687720 whnf timeout)
 section C5S5cPart
 /-! # C5 S5 part c (UNDER C4' (uniform exponent)): de-smearing pieces (measurability of the ray function,
 pullback of test functions on ℝ × Space to Points 1). -/
@@ -16093,6 +16093,7 @@ theorem ray_cut_eq {G : ℂ → Space → ℂ} (p : ℝ × Space) (hp : 0 < p.1)
 
 /-- Step 3: the Euclidean orthogonality hypothesis (smeared over Points 1) gives vanishing of the
 real smooth test integrals on ℝ × Space supported in positive time. -/
+set_option maxHeartbeats 1000000 in
 theorem ray_tests_zero {G : ℂ → Space → ℂ}
     (h0 : ∀ h : Points 1 → ℂ, Continuous h → HasCompactSupport h →
       tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
@@ -16108,7 +16109,12 @@ theorem ray_tests_zero {G : ℂ → Space → ℂ}
   have hL : (L : Points 1 → ℝ × Space) = Φ := funext fun x => (hΦx x).symm
   have hbij : Function.Bijective L := by rw [hL]; exact Φ.bijective
   let E : Points 1 ≃L[ℝ] ℝ × Space := (LinearEquiv.ofBijective L hbij).toContinuousLinearEquiv
-  have hE : ∀ x, E x = (time (x 0), spatial (x 0)) := fun x => rfl
+  have hE : ∀ x, E x = (time (x 0), spatial (x 0)) := by
+    intro x
+    first
+      | (simp only [E, LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofBijective_apply]; rfl)
+      | (rw [hΦx x]; exact congrFun hL x ▸ rfl)
+      | rfl
   let h : Points 1 → ℂ := fun x => ((g0 (E x) : ℝ) : ℂ)
   have hcont : Continuous h := Complex.continuous_ofReal.comp (hg.continuous.comp E.continuous)
   have hcs0 : HasCompactSupport (g0 ∘ E.toHomeomorph) := hc.comp_homeomorph E.toHomeomorph
