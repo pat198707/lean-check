@@ -13711,11 +13711,180 @@ theorem Hw_locallyIntegrable {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarch
   have h22 : ‖q.2.2‖ ≤ R := (norm_snd_le q.2).trans h2
   have hw0 := norm_nonneg w
   refine ⟨abs_le.1 (by simpa [Real.norm_eq_abs] using h1), ?_⟩
-  rw [Set.mem_preimage, C4zb.preimage_box]
-  exact ⟨by linarith, by linarith⟩
+  have hB : q.2 ∈ {p : Space × Space | ‖p.1‖ ≤ R + ‖w‖ ∧ ‖p.2‖ ≤ R + ‖w‖} := ⟨by linarith, by linarith⟩
+  rw [← C4zb.preimage_box] at hB
+  exact hB
 
 end C4primeR6b
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C4primeR6bPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6b.Hw_locallyIntegrable
+
+section C4primeR6dPart
+/-! # C4primeR6d: R6 steps (d)+(e) for C4' (UNIFORM EXPONENT, a STRONGER assumption than C4).
+For 0 < Im w < 1 the difference H_w := F_T − F_T' at (a − w, a + w; s0, s1) vanishes for a.e. (a, s0, s1):
+(d) every real C_c^∞ triple tensor pairing of H_w equals ∫ φ(a)·smeared(H)(a, w) da (Fubini) = 0 by R5;
+(e) MeasurableEquiv.prodAssoc moves H_w to (ℝ × Space) × Space, C4primeR6.ae_zero_of_triple_tensor applies. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+namespace C4primeR6d
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open scoped ContDiff
+
+theorem box_data {g0 g1 : Space → ℝ} (hg0 : Continuous g0) (hg0c : HasCompactSupport g0)
+    (hg1 : Continuous g1) (hg1c : HasCompactSupport g1) :
+    ∃ Rg Cg : ℝ, 0 ≤ Rg ∧ 0 ≤ Cg ∧ (∀ s : Space × Space, ‖((g0 s.1 : ℂ)) * (g1 s.2 : ℂ)‖ ≤ Cg) ∧
+      (∀ s, s ∉ MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ Rg} →
+        (g0 s.1 : ℂ) * (g1 s.2 : ℂ) = 0) := by
+  have hb0 : ∃ C, ∀ x, ‖g0 x‖ ≤ C := by
+    first
+      | exact hg0.bounded_above_of_compact_support hg0c
+      | exact hg0c.exists_bound_of_continuous hg0
+  have hb1 : ∃ C, ∀ x, ‖g1 x‖ ≤ C := by
+    first
+      | exact hg1.bounded_above_of_compact_support hg1c
+      | exact hg1c.exists_bound_of_continuous hg1
+  obtain ⟨C0, hC0⟩ := hb0
+  obtain ⟨C1, hC1⟩ := hb1
+  obtain ⟨R0, hR0⟩ := hg0c.isCompact.isBounded.subset_closedBall 0
+  obtain ⟨R1, hR1⟩ := hg1c.isCompact.isBounded.subset_closedBall 0
+  refine ⟨max (max R0 R1) 0, max C0 0 * max C1 0, le_max_right _ _,
+    mul_nonneg (le_max_right _ _) (le_max_right _ _), ?_, ?_⟩
+  · intro s
+    rw [norm_mul, Complex.norm_real, Complex.norm_real]
+    exact mul_le_mul ((hC0 _).trans (le_max_left _ _)) ((hC1 _).trans (le_max_left _ _)) (norm_nonneg _)
+      (le_max_right _ _)
+  · intro s hs
+    rw [C4zb.preimage_box] at hs
+    simp only [Set.mem_setOf_eq, not_and_or, not_le] at hs
+    rcases hs with hs | hs
+    · have : s.1 ∉ tsupport g0 := fun h => by
+        have := hR0 h
+        rw [Metric.mem_closedBall, dist_zero_right] at this
+        linarith [le_max_left (max R0 R1) 0, le_max_left R0 R1]
+      simp [image_eq_zero_of_notMem_tsupport this]
+    · have : s.2 ∉ tsupport g1 := fun h => by
+        have := hR1 h
+        rw [Metric.mem_closedBall, dist_zero_right] at this
+        linarith [le_max_left (max R0 R1) 0, le_max_right R0 R1]
+      simp [image_eq_zero_of_notMem_tsupport this]
+
+theorem diff_ae_zero {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    {g' : GaugeGroup} {C' : WilsonFamily g'} {order' : ℕ → ℕ} (T' : Hierarchy C') (hP' : T'.Properties order')
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (hA' : ∀ (n : ℕ) (v : Fin n → T'.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T'.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T'.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T'.continuation v z s‖ ≤ K * δ ^ (-N))
+    (v : Fin 2 → T.Tag) (v' : Fin 2 → T'.Tag)
+    (hW : ∀ tests : Fin 2 → TestFunction,
+      T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests =
+        T'.theory.fields.vacuumExpectation (fun i => T'.toLabel (v' i).1 (v' i).2) tests)
+    {w : ℂ} (hw0 : 0 < w.im) (hw1 : w.im < 1) :
+    ∀ᵐ q ∂((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)),
+      T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) -
+        T'.continuation v' ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) = 0 := by
+  set Hd : ℝ × (Space × Space) → ℂ := fun q =>
+    T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) -
+      T'.continuation v' ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) with hHd
+  have hana : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2) :=
+    fun s => hP.reconstruction.analytic v s
+  have hana' : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T'.continuation v' z s) (Hierarchy.orderedTube 2) :=
+    fun s => hP'.reconstruction.analytic v' s
+  have hloc : LocallyIntegrable Hd ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) :=
+    (C4primeR6b.Hw_locallyIntegrable T v hana (hA 2 v).1 (hA 2 v).2 hw0).sub
+      (C4primeR6b.Hw_locallyIntegrable T' v' hana' (hA' 2 v').1 (hA' 2 v').2 hw0)
+  let e : (ℝ × Space) × Space ≃ᵐ ℝ × (Space × Space) := MeasurableEquiv.prodAssoc
+  have hmp : MeasurePreserving e (((volume : Measure ℝ).prod (volume : Measure Space)).prod volume)
+      ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) :=
+    measurePreserving_prodAssoc _ _ _
+  have he : Continuous (e : (ℝ × Space) × Space → ℝ × (Space × Space)) := by
+    first
+      | (show Continuous fun p : (ℝ × Space) × Space => (p.1.1, (p.1.2, p.2))
+         fun_prop)
+      | exact (Homeomorph.prodAssoc ℝ Space Space).continuous
+  have hloc' : LocallyIntegrable (fun p => Hd (e p))
+      (((volume : Measure ℝ).prod (volume : Measure Space)).prod volume) := by
+    rw [locallyIntegrable_iff]
+    intro k hk
+    have h1 := hloc.integrableOn_isCompact (hk.image he)
+    have h2 := (hmp.integrableOn_comp_preimage e.measurableEmbedding).2 h1
+    rwa [e.preimage_image] at h2
+  -- (d): every triple tensor pairing vanishes
+  have hR5 : ∀ φ : ℝ → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ →
+      ∀ g0 : Space → ℝ, ContDiff ℝ ∞ g0 → HasCompactSupport g0 →
+      ∀ g1 : Space → ℝ, ContDiff ℝ ∞ g1 → HasCompactSupport g1 →
+        ∫ q, (φ q.1 * (g0 q.2.1 * g1 q.2.2)) • Hd q
+          ∂((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) = 0 := by
+    intro φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c
+    obtain ⟨Rg, Cg, hRg, hCg, hg, hgB⟩ := box_data hg0.continuous hg0c hg1.continuous hg1c
+    have hc0 : ContDiff ℝ ∞ (fun s => (g0 s : ℂ)) := by
+      first
+        | exact Complex.ofRealCLM.contDiff.comp hg0
+        | fun_prop
+    have hc1 : ContDiff ℝ ∞ (fun s => (g1 s : ℂ)) := by
+      first
+        | exact Complex.ofRealCLM.contDiff.comp hg1
+        | fun_prop
+    have hae := C4primeR5.smeared_diff_ae_strip_zero_unif T hP T' hP' hA hA' v v' hW
+      (fun s => (g0 s : ℂ)) (fun s => (g1 s : ℂ)) hc0 hg0c.ofReal hc1 hg1c.ofReal hRg hCg hg hgB
+      (h := (w.im + 1) / 2) (by linarith) (by linarith)
+    have htc : HasCompactSupport (fun q : ℝ × (Space × Space) => φ q.1 * (g0 q.2.1 * g1 q.2.2)) :=
+      C4primeR6.tensor_hasCompactSupport φ (fun s : Space × Space => g0 s.1 * g1 s.2) hφc
+        (C4primeR6.tensor_hasCompactSupport g0 g1 hg0c hg1c)
+    have htcont : Continuous (fun q : ℝ × (Space × Space) => φ q.1 * (g0 q.2.1 * g1 q.2.2)) := by
+      have := hφ.continuous; have := hg0.continuous; have := hg1.continuous
+      fun_prop
+    have hint : Integrable (fun q : ℝ × (Space × Space) => (φ q.1 * (g0 q.2.1 * g1 q.2.2)) • Hd q)
+        ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) :=
+      hloc.integrable_smul_left_of_hasCompactSupport htcont htc
+    rw [integral_prod _ hint]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hae] with a ha
+    have hz := ha w hw0 (by linarith)
+    have hin : ∫ s : Space × Space, (φ (a, s).1 * (g0 (a, s).2.1 * g1 (a, s).2.2)) • Hd (a, s)
+          ∂((volume : Measure Space).prod volume) =
+        (φ a : ℂ) * C4sd.smeared (volume : Measure Space)
+          (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)) -
+            T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
+          (fun s => (g0 s : ℂ)) (fun s => (g1 s : ℂ)) a w := by
+      simp only [C4sd.smeared, hHd]
+      first
+        | rw [← integral_const_mul]
+        | rw [← integral_mul_left]
+      congr 1
+      funext s
+      rw [Complex.real_smul]
+      push_cast
+      ring
+    exact hin.trans (by rw [hz, mul_zero])
+  have htt := C4primeR6.ae_zero_of_triple_tensor (fun p => Hd (e p)) hloc' (by
+    intro φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c
+    have h := hmp.integral_comp e.measurableEmbedding
+      (fun q : ℝ × (Space × Space) => (φ q.1 * (g0 q.2.1 * g1 q.2.2)) • Hd q)
+    have h2 : ∫ p, (φ p.1.1 * (g0 p.1.2 * g1 p.2)) • Hd (e p)
+        ∂(((volume : Measure ℝ).prod (volume : Measure Space)).prod volume) = 0 :=
+      h.trans (hR5 φ hφ hφc g0 hg0 hg0c g1 hg1 hg1c)
+    refine Eq.trans ?_ h2
+    congr 1
+    funext p
+    show ((φ p.1.1 * g0 p.1.2) * g1 p.2) • Hd (e p) = (φ p.1.1 * (g0 p.1.2 * g1 p.2)) • Hd (e p)
+    rw [mul_assoc])
+  rw [← hmp.map_eq]
+  exact (e.measurableEmbedding.ae_map_iff).2 htt
+
+end C4primeR6d
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end C4primeR6dPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6d.diff_ae_zero
