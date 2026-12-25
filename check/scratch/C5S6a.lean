@@ -16320,3 +16320,42 @@ end C5S5dPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_ae_zero_of_orth
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.c5_s5_field_mem_closure_span_psi
+
+-- session 143: section C5S6aPart (S6 part a, B2 side), UNDER C4' (uniform exponent)
+section C5S6aPart
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- B2: the diagonal spectral measure of a measurable region is the squared norm of the projected state. -/
+theorem diag_real_eq_norm_sq {H : HilbertSpace} (E : EnergyMomentumMeasure H) {region : Set Spacetime}
+    (hr : MeasurableSet region) (ψ : H.carrier) :
+    (E.diagonal ψ).real region = ‖E.projection region ψ‖ ^ 2 := by
+  have h1 := E.diagonalIdentity hr ψ
+  have hidem : E.projection region (E.projection region ψ) = E.projection region ψ := by
+    have := congrArg (fun A : H.Operator => A ψ) (E.intersection hr hr)
+    simpa [Set.inter_self] using this
+  have h2 : inner ℂ ψ (E.projection region ψ) = ((‖E.projection region ψ‖ ^ 2 : ℝ) : ℂ) := by
+    calc inner ℂ ψ (E.projection region ψ)
+        = inner ℂ ψ (E.projection region (E.projection region ψ)) := by rw [hidem]
+      _ = inner ℂ ((E.projection region).adjoint ψ) (E.projection region ψ) :=
+          (ContinuousLinearMap.adjoint_inner_left (E.projection region) (E.projection region ψ) ψ).symm
+      _ = inner ℂ (E.projection region ψ) (E.projection region ψ) := by rw [E.selfAdjoint hr]
+      _ = ((‖E.projection region ψ‖ ^ 2 : ℝ) : ℂ) := by
+          rw [inner_self_eq_norm_sq_to_K]
+          first
+            | (push_cast; ring)
+            | simp
+            | norm_cast
+  exact Complex.ofReal_injective (h1.trans h2)
+
+/-- B2, energy-shell form used by C5d: ((diagonal ψ).map time).real (Ioo 0 m) = ‖P ψ‖². -/
+theorem diag_map_time_real {H : HilbertSpace} (E : EnergyMomentumMeasure H) (m : ℝ) (ψ : H.carrier) :
+    ((E.diagonal ψ).map time).real (Ioo 0 m) = ‖E.projection (time ⁻¹' Ioo 0 m) ψ‖ ^ 2 := by
+  have hm : MeasurableSet (time ⁻¹' Ioo (0 : ℝ) m) := time_continuous.measurable measurableSet_Ioo
+  rw [Measure.real, Measure.map_apply time_continuous.measurable measurableSet_Ioo]
+  exact diag_real_eq_norm_sq E hm ψ
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S6aPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.diag_map_time_real
