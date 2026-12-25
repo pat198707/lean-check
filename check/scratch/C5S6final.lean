@@ -16361,8 +16361,9 @@ end C5S6aPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.diag_map_time_real
 
--- session 144 check 1: section C5S6bPart (C5a paste + vacuum spectral fact), UNDER C4' (uniform exponent)
+-- session 144 check 3: section C5S6bPart (C5a paste + vacuum spectral fact), UNDER C4' (uniform exponent)
 section C5S6bPart
+open MeasureTheory Set Filter
 namespace C5a
 
 theorem diagonal_eq_zero_iff {H α : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -16432,7 +16433,8 @@ theorem vacuum_diag_eq_dirac {H : HilbertSpace} {L : FieldLabels} (θ : Wightman
       (θ.energyMomentum.diagonal θ.fields.vacuum.1 univ) • Measure.dirac (0 : Spacetime) := by
   set μ := θ.energyMomentum.diagonal θ.fields.vacuum.1 with hμ
   haveI : IsFiniteMeasure ((μ univ) • Measure.dirac (0 : Spacetime)) := ⟨by
-    rw [Measure.smul_apply, measure_univ, smul_eq_mul, mul_one]; exact measure_lt_top _ _⟩
+    rw [Measure.smul_apply, smul_eq_mul, measure_univ (μ := Measure.dirac (0 : Spacetime)), mul_one]
+    exact measure_lt_top _ _⟩
   apply Measure.ext_of_charFun
   funext t
   have ht := hW0.spectralRepresentation θ.fields.vacuum.1 t
@@ -16458,7 +16460,7 @@ end C5S6bPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.vacuum_map_time_Ioo
 
--- session 144: section C5S6FinalPart (frozen C5 target, UNDER C4' (uniform exponent); plain C4 stays OPEN)
+-- session 144 check 3: section C5S6FinalPart (frozen C5 target, UNDER C4' (uniform exponent); plain C4 stays OPEN)
 section C5S6FinalPart
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
