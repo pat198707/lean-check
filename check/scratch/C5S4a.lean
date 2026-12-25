@@ -15364,5 +15364,37 @@ theorem clustering_eq_laplace {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S3Part
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.correlation_eq_FW
+
+section C5S4aPart
+/-! # C5 S4 part a (UNDER C4' (uniform exponent)): adjointLabel is an involution (AdjointAxiom twice + dense domain
++ Faithful). Gives, with `covers`, for every b an a with adjointLabel (label a) = label b. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+theorem adj_adj {H : HilbertSpace} {Labels : FieldLabels} (θ : WightmanTheory H Labels) (hW : θ.Axioms)
+    (hF : θ.fields.Faithful) (l : Labels.carrier) : θ.adjointLabel (θ.adjointLabel l) = l := by
+  by_contra hne
+  have hne' : l - θ.adjointLabel (θ.adjointLabel l) ≠ 0 := fun h => hne (sub_eq_zero.mp h).symm
+  obtain ⟨f, hf⟩ := hF _ hne'
+  apply hf
+  apply LinearMap.ext
+  intro u
+  have hcc : conjugateTest (conjugateTest f) = f := by
+    ext x
+    simp [conjugateTest]
+  have key : (θ.fields.field l f u).1 = (θ.fields.field (θ.adjointLabel (θ.adjointLabel l)) f u).1 := by
+    refine Dense.eq_of_inner_left hW.w1.domain.denseDomain ?_
+    intro w
+    have h1 := hW.w1.adjoint l f u w
+    have h2 := hW.w1.adjoint (θ.adjointLabel l) (conjugateTest f) w u
+    rw [hcc] at h2
+    rw [h1, ← inner_conj_symm (θ.fields.field (θ.adjointLabel (θ.adjointLabel l)) f u).1, ← h2, inner_conj_symm]
+  apply Subtype.ext
+  rw [map_sub, LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.zero_apply, Submodule.coe_sub, key, sub_self]
+  first | rfl | simp
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S4aPart
+
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.clustering_eq_laplace
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
