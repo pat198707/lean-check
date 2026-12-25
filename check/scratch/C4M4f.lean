@@ -247,6 +247,45 @@ theorem iteratedDeriv_shear_tensor {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ 
 end C4M4e
 end C4M4e
 
-#print axioms C4M4e.iteratedDeriv_shear_tensor
--- check4: hasDerivAt_P via hval/hfun + fun_sum
--- check6: HasAntidiagonal.mem_antidiagonal
+/-! ## C4M4f: at fixed a, ∂_u^k moves from the shear tensor test onto G(a, · + yI): the u-line pairing against the
+  binomial kernel of hlim_du_iter equals (-1)^k times the pairing of the k-th derivative against t0(a-u) t1(a+u). -/
+section C4M4f
+namespace C4M4f
+open C4M4b2 C4M4d C4M4e
+
+theorem shear_contDiff {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) :
+    ContDiff ℝ ∞ (fun u => t0 (a - u) * t1 (a + u)) :=
+  (h0.comp (contDiff_const.sub contDiff_id)).mul (h1.comp (contDiff_const.add contDiff_id))
+
+theorem shear_support {t0 t1 : ℝ → ℝ} (hs1 : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t1 x = 0) (a : ℝ) :
+    ∃ R : ℝ, ∀ u, u ∉ Icc (-R) R → t0 (a - u) * t1 (a + u) = 0 := by
+  obtain ⟨R, hR⟩ := hs1
+  refine ⟨|a| + |R|, fun u hu => ?_⟩
+  have : a + u ∉ Icc (-R) R := by
+    intro hm
+    simp only [mem_Icc] at hm
+    apply hu
+    simp only [mem_Icc]
+    have := le_abs_self a; have := neg_abs_le a; have := le_abs_self R; have := neg_abs_le R
+    constructor <;> linarith [hm.1, hm.2]
+  rw [hR _ this, mul_zero]
+
+/-- fixed a, height y: ∫ G0(u+yI) · ∑_j C(k,j)(-1)^(k-j) t0^{(k-j)}(a-u) t1^{(j)}(a+u) du
+    = (-1)^k ∫ Gk(u+yI) · t0(a-u) t1(a+u) du, for G j complex-differentiable along the line with G (j+1) = (G j)'. -/
+theorem ibp_shear_line (k : ℕ) {G : ℕ → ℂ → ℂ} (y : ℝ)
+    (hG : ∀ j < k, ∀ u : ℝ, HasDerivAt (G j) (G (j+1) ((u : ℂ) + (y : ℂ) * I)) ((u : ℂ) + (y : ℂ) * I))
+    (hc : ∀ j ≤ k, Continuous (fun u : ℝ => G j ((u : ℂ) + (y : ℂ) * I)))
+    {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1)
+    (hs1 : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t1 x = 0) (a : ℝ) :
+    ∫ u : ℝ, G 0 ((u : ℂ) + (y : ℂ) * I) *
+        ((∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * (-1 : ℝ) ^ (k - j)
+          * iteratedDeriv (k - j) t0 (a - u) * iteratedDeriv j t1 (a + u) : ℝ) : ℂ)
+      = (-1 : ℂ) ^ k * ∫ u : ℝ, G k ((u : ℂ) + (y : ℂ) * I) * ((t0 (a - u) * t1 (a + u) : ℝ) : ℂ) := by
+  have key := ibp_iter_line k y hG hc (shear_contDiff h0 h1 a) (shear_support hs1 a)
+  rw [iteratedDeriv_shear_tensor h0 h1 a k] at key
+  exact key
+
+end C4M4f
+end C4M4f
+
+#print axioms C4M4f.ibp_shear_line
