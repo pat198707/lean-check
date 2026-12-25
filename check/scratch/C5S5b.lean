@@ -16013,5 +16013,57 @@ theorem field_mem_closure_span_psi_of_G {g : GaugeGroup} {C : WilsonFamily g} (T
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S5aPart
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.spacetime_equiv
+section C5S5bPart
+/-! # C5 S5 part b (UNDER C4' (uniform exponent)): identity theorem on the upper half plane from a.e. vanishing
+on the imaginary ray. Still open for S5: de-smearing (χ ⊥ all ψ_{b,h} ⇒ a.e. (t,s), t>0: G χ b (tI) s = 0). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+theorem upper_isPreconnected : IsPreconnected {z : ℂ | 0 < z.im} := by
+  refine Convex.isPreconnected ?_
+  intro x hx y hy a b ha hb hab
+  simp only [Set.mem_setOf_eq, Complex.add_im, Complex.smul_im, smul_eq_mul] at hx hy ⊢
+  rcases eq_or_lt_of_le ha with h0 | h0
+  · subst h0
+    have hb1 : b = 1 := by linarith
+    subst hb1; simpa using hy
+  · nlinarith [mul_pos h0 hx, mul_nonneg hb hy.le]
+
+theorem zero_of_ray {G1 : ℂ → ℂ} (hd : DifferentiableOn ℂ G1 {z | 0 < z.im})
+    (hray : (fun t : ℝ => G1 ((t : ℂ) * I)) =ᵐ[volume.restrict (Ioi (0 : ℝ))] 0) :
+    ∀ z : ℂ, 0 < z.im → G1 z = 0 := by
+  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const Complex.continuous_im
+  have han : AnalyticOnNhd ℂ G1 {z | 0 < z.im} := hd.analyticOnNhd hU
+  have hc : Continuous fun t : ℝ => (t : ℂ) * I := by fun_prop
+  have hcont : ContinuousOn (fun t : ℝ => G1 ((t : ℂ) * I)) (Ioi 0) :=
+    hd.comp hc.continuousOn (fun t ht => by simpa using ht) |>.continuousOn
+  have hall : EqOn (fun t : ℝ => G1 ((t : ℂ) * I)) 0 (Ioi 0) :=
+    Measure.eqOn_open_of_ae_eq hray isOpen_Ioi hcont continuousOn_const
+  have hfreq : ∃ᶠ z in 𝓝[≠] I, G1 z = 0 := by
+    have ht : Tendsto (fun t : ℝ => (t : ℂ) * I) (𝓝[≠] 1) (𝓝[≠] I) := by
+      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+      · simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+      · filter_upwards [self_mem_nhdsWithin] with t ht
+        simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at ht ⊢
+        intro h; apply ht; have := congrArg Complex.im h; simpa using this
+    have hev : ∀ᶠ t in 𝓝[≠] (1 : ℝ), G1 ((t : ℂ) * I) = 0 := by
+      have : ∀ᶠ t in 𝓝[≠] (1 : ℝ), (0 : ℝ) < t := nhdsWithin_le_nhds (lt_mem_nhds one_pos)
+      filter_upwards [this] with t ht
+      simpa using hall ht
+    exact ht.frequently hev.frequently
+  have hI : I ∈ {z : ℂ | 0 < z.im} := by simp
+  intro z hz
+  simpa using han.eqOn_zero_of_preconnected_of_frequently_eq_zero upper_isPreconnected hI hfreq hz
+
+/-- a.e. in s version, shaped for `field_mem_closure_span_psi_of_G`'s `hred`. -/
+theorem ae_zero_of_ray {G : ℂ → Space → ℂ} (hd : ∀ s, DifferentiableOn ℂ (fun z => G z s) {z | 0 < z.im})
+    (hray : ∀ᵐ s : Space, (fun t : ℝ => G ((t : ℂ) * I) s) =ᵐ[volume.restrict (Ioi (0 : ℝ))] 0) :
+    ∀ᵐ s : Space, ∀ z : ℂ, 0 < z.im → G z s = 0 := by
+  filter_upwards [hray] with s hs
+  exact zero_of_ray (hd s) hs
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S5bPart
+
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.field_mem_closure_span_psi_of_G
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ae_zero_of_ray
