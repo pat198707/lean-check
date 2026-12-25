@@ -203,7 +203,7 @@ lemma hasDerivAt_P {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDi
       = ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)),
       (k.choose ij.1 : ℝ) * tf t0 t1 a u (ij.1 + 1) ij.2 := by
     refine Finset.sum_congr rfl fun ij hij => ?_
-    rw [Finset.mem_antidiagonal] at hij
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hij
     rw [(Nat.choose_symm_of_eq_add hij.symm).symm]
   have hval : P t0 t1 a (k+1) u = ∑ ij ∈ (Finset.HasAntidiagonal.antidiagonal k : Finset (ℕ × ℕ)),
       (k.choose ij.1 : ℝ) * (tf t0 t1 a u (ij.1 + 1) ij.2 + tf t0 t1 a u ij.1 (ij.2 + 1)) := by
@@ -249,4 +249,4 @@ end C4M4e
 
 #print axioms C4M4e.iteratedDeriv_shear_tensor
 -- check4: hasDerivAt_P via hval/hfun + fun_sum
--- check5: rerun after infra fault
+-- check6: HasAntidiagonal.mem_antidiagonal
