@@ -311,7 +311,7 @@ theorem ibp_shear_plane (k : ℕ) {G : ℝ → ℕ → ℂ → ℂ} (y : ℝ)
           * iteratedDeriv (k - j) t0 (p.1 - p.2) * iteratedDeriv j t1 (p.1 + p.2) : ℝ) : ℂ)
       = (-1 : ℂ) ^ k * ∫ p : ℝ × ℝ, G p.1 k ((p.2 : ℂ) + (y : ℂ) * I) *
         ((t0 (p.1 - p.2) * t1 (p.1 + p.2) : ℝ) : ℂ) := by
-  rw [integral_prod _ hI0, integral_prod _ hIk, ← integral_const_mul]
+  rw [Measure.volume_eq_prod, integral_prod _ hI0, integral_prod _ hIk, ← integral_const_mul]
   congr 1
   funext a
   exact ibp_shear_line k y (hG a) (hc a) h0 h1 hs1 a
@@ -320,3 +320,4 @@ end C4M4g
 end C4M4g
 
 #print axioms C4M4g.ibp_shear_plane
+-- check2: volume_eq_prod before integral_prod
