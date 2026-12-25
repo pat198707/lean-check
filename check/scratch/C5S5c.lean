@@ -16065,7 +16065,7 @@ theorem ae_zero_of_ray {G : ℂ → Space → ℂ} (hd : ∀ s, DifferentiableOn
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S5bPart
 
--- check 3 (session 142): hE via simp, heartbeats (run 51835687720 whnf timeout)
+-- check 4 (session 142): set_option before docstring, synth heartbeats (run 51836277509)
 section C5S5cPart
 /-! # C5 S5 part c (UNDER C4' (uniform exponent)): de-smearing pieces (measurability of the ray function,
 pullback of test functions on ℝ × Space to Points 1). -/
@@ -16091,9 +16091,10 @@ theorem ray_cut_eq {G : ℂ → Space → ℂ} (p : ℝ × Space) (hp : 0 < p.1)
   show 0 < ((p.1 : ℂ) * Complex.I).im
   simpa using hp
 
+set_option maxHeartbeats 1000000 in
+set_option synthInstance.maxHeartbeats 400000 in
 /-- Step 3: the Euclidean orthogonality hypothesis (smeared over Points 1) gives vanishing of the
 real smooth test integrals on ℝ × Space supported in positive time. -/
-set_option maxHeartbeats 1000000 in
 theorem ray_tests_zero {G : ℂ → Space → ℂ}
     (h0 : ∀ h : Points 1 → ℂ, Continuous h → HasCompactSupport h →
       tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
