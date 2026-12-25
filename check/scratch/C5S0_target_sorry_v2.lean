@@ -972,6 +972,7 @@ Apache License
 -/
 
 section C5S0
+/-! # C5 S0 (UNDER C4' (uniform exponent), a STRONGER assumption than C4): frozen-target candidate, statement + sorry. v2 (adjoint direction fixed). -/
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
 open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
@@ -1018,7 +1019,7 @@ theorem c5_camp3a_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFam
         (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
     (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
     (hψ_laplace : ∀ (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ),
-      T.toLabel (a 0).1 (a 0).2 = T.theory.adjointLabel (T.toLabel (b 0).1 (b 0).2) →
+      T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2 →
       Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
       ∀ r : ℝ, 0 ≤ r →
         (∫ x : Points 1, ∫ y : Points 1,
@@ -1054,3 +1055,5 @@ theorem c5_camp3a_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFam
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end C5S0
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.c5_camp3a_under_c4prime_uniform_exponent
