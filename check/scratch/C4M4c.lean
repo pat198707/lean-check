@@ -116,7 +116,7 @@ theorem ibp_test {F F' : ℝ → ℂ} (hF : ∀ x, HasDerivAt F (F' x) x) (hF' :
   have bS : φ S = 0 := hR S (fun hm => by
     have := abs_nonneg R; have := abs_nonneg R'; have := le_abs_self R; simp only [mem_Icc] at hm; linarith [hm.2])
   have bmS : φ (-S) = 0 := hR (-S) (fun hm => by
-    have := abs_nonneg R; have := abs_nonneg R'; have := neg_abs_le R; simp only [mem_Icc] at hm; linarith [hm.1])
+    have := abs_nonneg R; have := abs_nonneg R'; have := neg_abs_le R; have := le_abs_self R; simp only [mem_Icc] at hm; linarith [hm.1])
   have hdiff : Differentiable ℝ φ := (contDiff_infty_iff_deriv.mp hφ).1
   have hv : ∀ x ∈ uIcc (-S) S, HasDerivAt (fun x => ((φ x : ℝ) : ℂ)) ((deriv φ x : ℝ) : ℂ) x :=
     fun x _ => (hdiff x).hasDerivAt.ofReal_comp
@@ -132,3 +132,4 @@ theorem ibp_test {F F' : ℝ → ℂ} (hF : ∀ x, HasDerivAt F (F' x) x) (hF' :
 end C4M4c
 
 #print axioms C4M4c.ibp_test
+-- check2: fixed bmS
