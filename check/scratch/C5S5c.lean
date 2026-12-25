@@ -16065,10 +16065,75 @@ theorem ae_zero_of_ray {G : ℂ → Space → ℂ} (hd : ∀ s, DifferentiableOn
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S5bPart
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.field_mem_closure_span_psi_of_G
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ae_zero_of_ray
--- check 3: re-run after infra fault (run 51829765839)
--- check 4 (session 141): fixes for run 51830582068 errors (continuousOn comp, ℝ binder in hev)
--- check 5 (session 141): re-run after infra fault (run 51831921454)
--- check 6 (session 141): re-run after infra fault (run 51832323692, HTTP 429)
--- check 7 (session 141): re-run after infra fault (run 51832926386, HTTP 429)
+-- check 1 (session 142): part c steps 1 and 3
+section C5S5cPart
+/-! # C5 S5 part c (UNDER C4' (uniform exponent)): de-smearing pieces (measurability of the ray function,
+pullback of test functions on ℝ × Space to Points 1). -/
+
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- Step 1: the cut ray function (t, s) ↦ 1_{Im > 0}(tI) · G(tI, s) is measurable. -/
+theorem ray_cut_measurable {G : ℂ → Space → ℂ}
+    (hd : ∀ s, DifferentiableOn ℂ (fun z => G z s) {z | 0 < z.im})
+    (hm : ∀ z : ℂ, 0 < z.im → Measurable (fun s => G z s)) :
+    Measurable (fun p : ℝ × Space => {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I)) := by
+  have h1 := (C4hm.stronglyMeasurable_uncurry_uhp (S := Space) (f := fun s z => G z s) hd hm).measurable
+  have h2 : Measurable (fun p : ℝ × Space => (p.2, (p.1 : ℂ) * Complex.I)) :=
+    measurable_snd.prodMk ((Complex.measurable_ofReal.comp measurable_fst).mul_const _)
+  exact h1.comp h2
+
+/-- Step 1': on t > 0 the cut ray function is the ray function. -/
+theorem ray_cut_eq {G : ℂ → Space → ℂ} (p : ℝ × Space) (hp : 0 < p.1) :
+    {z : ℂ | 0 < z.im}.indicator (fun z => G z p.2) ((p.1 : ℂ) * Complex.I) = G ((p.1 : ℂ) * Complex.I) p.2 := by
+  apply Set.indicator_of_mem
+  show 0 < ((p.1 : ℂ) * Complex.I).im
+  simpa using hp
+
+/-- Step 3: the Euclidean orthogonality hypothesis (smeared over Points 1) gives vanishing of the
+real smooth test integrals on ℝ × Space supported in positive time. -/
+theorem ray_tests_zero {G : ℂ → Space → ℂ}
+    (h0 : ∀ h : Points 1 → ℂ, Continuous h → HasCompactSupport h →
+      tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
+      ∫ y : Points 1, G ((time (y 0) : ℂ) * Complex.I) (spatial (y 0)) * h y = 0)
+    (g0 : ℝ × Space → ℝ) (hg : ContDiff ℝ ∞ g0) (hc : HasCompactSupport g0)
+    (hU : tsupport g0 ⊆ Ioi (0 : ℝ) ×ˢ (univ : Set Space)) :
+    ∫ p : ℝ × Space, g0 p • G ((p.1 : ℂ) * Complex.I) p.2 = 0 := by
+  obtain ⟨Φ, hΦ, hΦx⟩ := q7_points1_equiv
+  let L : Points 1 →ₗ[ℝ] ℝ × Space :=
+    { toFun := fun x => (time (x 0), spatial (x 0))
+      map_add' := fun a b => Prod.ext (by simp [time]) (by ext i; simp [spatial])
+      map_smul' := fun c a => Prod.ext (by simp [time]) (by ext i; simp [spatial]) }
+  have hL : (L : Points 1 → ℝ × Space) = Φ := funext fun x => (hΦx x).symm
+  have hbij : Function.Bijective L := by rw [hL]; exact Φ.bijective
+  let E : Points 1 ≃L[ℝ] ℝ × Space := (LinearEquiv.ofBijective L hbij).toContinuousLinearEquiv
+  have hE : ∀ x, E x = (time (x 0), spatial (x 0)) := fun x => rfl
+  let h : Points 1 → ℂ := fun x => ((g0 (E x) : ℝ) : ℂ)
+  have hcont : Continuous h := Complex.continuous_ofReal.comp (hg.continuous.comp E.continuous)
+  have hcs0 : HasCompactSupport (g0 ∘ E.toHomeomorph) := hc.comp_homeomorph E.toHomeomorph
+  have hcs : HasCompactSupport h := hcs0.comp_left Complex.ofReal_zero
+  have hsupp : tsupport h ⊆ {y | ∀ i, 0 < time (y i)} := by
+    intro y hy
+    have h1 : y ∈ tsupport (g0 ∘ E.toHomeomorph) := tsupport_comp_subset Complex.ofReal_zero _ hy
+    rw [tsupport_comp_eq_preimage] at h1
+    have h2 := (hU h1).1
+    intro i
+    rw [Subsingleton.elim i 0]
+    simpa [hE] using h2
+  have hz := h0 h hcont hcs hsupp
+  calc ∫ p : ℝ × Space, g0 p • G ((p.1 : ℂ) * Complex.I) p.2
+      = ∫ x : Points 1, (fun p : ℝ × Space => g0 p • G ((p.1 : ℂ) * Complex.I) p.2) (Φ x) :=
+        (hΦ.integral_comp' _).symm
+    _ = ∫ y : Points 1, G ((time (y 0) : ℂ) * Complex.I) (spatial (y 0)) * h y := by
+        congr 1; funext x
+        rw [hΦx x]
+        show (g0 (time (x 0), spatial (x 0))) • G ((time (x 0) : ℂ) * Complex.I) (spatial (x 0)) =
+          G ((time (x 0) : ℂ) * Complex.I) (spatial (x 0)) * ((g0 (E x) : ℝ) : ℂ)
+        rw [hE, Complex.real_smul, mul_comm]
+    _ = 0 := hz
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S5cPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_cut_measurable
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ray_tests_zero
