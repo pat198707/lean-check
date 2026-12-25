@@ -15397,11 +15397,518 @@ theorem adj_adj {H : HilbertSpace} {Labels : FieldLabels} (θ : WightmanTheory H
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S4aPart
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.clustering_eq_laplace
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
--- re-run after infra fault run 51823247724
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
--- check 3: 𝕜 named in Dense.eq_of_inner_left
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
--- check 4: intro w hw + lift
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
+section C5cPart
+
+/-!
+# B1: Laplace support lemma (camp 3, pure Mathlib)
+
+A finite measure on ℝ carried by `[0, ∞)` whose Laplace transform decays like `K·e^{-m r}`
+gives zero mass to `[0, m)` (atom at 0 included); `measure_Ioo_eq_zero` is the `(0, m)` form.
+Proof: Chernoff-type bound `e^{-r a} μ([0, a]) ≤ K e^{-m r}` for `a < m`, then `r → ∞` and `a ↑ m`.
+-/
+open Filter Topology MeasureTheory Set
+
+namespace B1
+
+theorem integrable_exp_neg_mul {μ : Measure ℝ} [IsFiniteMeasure μ] (h0 : μ (Iio 0) = 0)
+    {r : ℝ} (hr : 0 ≤ r) : Integrable (fun E => Real.exp (-(r * E))) μ := by
+  have hae : ∀ᵐ E ∂μ, 0 ≤ E := by
+    rw [ae_iff]
+    refine measure_mono_null (fun E hE => ?_) h0
+    exact not_le.mp hE
+  refine Integrable.mono' (integrable_const (1 : ℝ))
+    (by fun_prop : Continuous fun E : ℝ => Real.exp (-(r * E))).aestronglyMeasurable ?_
+  filter_upwards [hae] with E hE
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+  exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hr hE))
+
+theorem measure_Icc_eq_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (h0 : μ (Iio 0) = 0) {K m : ℝ}
+    (hK : ∀ r : ℝ, 0 ≤ r → ∫ E, Real.exp (-(r * E)) ∂μ ≤ K * Real.exp (-(m * r)))
+    {a : ℝ} (ha : a < m) : μ (Icc 0 a) = 0 := by
+  set x := μ.real (Icc 0 a) with hx
+  have key : ∀ r : ℝ, 0 ≤ r → Real.exp (-(r * a)) * x ≤ K * Real.exp (-(m * r)) := by
+    intro r hr
+    calc Real.exp (-(r * a)) * x ≤ ∫ E in Icc 0 a, Real.exp (-(r * E)) ∂μ :=
+          setIntegral_ge_of_const_le_real measurableSet_Icc (measure_ne_top _ _)
+            (fun E hE => Real.exp_le_exp.mpr (by
+              have := mul_le_mul_of_nonneg_left hE.2 hr
+              linarith))
+            (integrable_exp_neg_mul h0 hr).integrableOn
+      _ ≤ ∫ E, Real.exp (-(r * E)) ∂μ :=
+          setIntegral_le_integral (integrable_exp_neg_mul h0 hr)
+            (Eventually.of_forall fun _ => (Real.exp_pos _).le)
+      _ ≤ K * Real.exp (-(m * r)) := hK r hr
+  have key' : ∀ r : ℝ, 0 ≤ r → x ≤ K * Real.exp (-((m - a) * r)) := by
+    intro r hr
+    have he : Real.exp (-(m * r)) = Real.exp (-((m - a) * r)) * Real.exp (-(r * a)) := by
+      rw [← Real.exp_add]; ring_nf
+    have h2 : Real.exp (-(r * a)) * x ≤ Real.exp (-(r * a)) * (K * Real.exp (-((m - a) * r))) :=
+      calc Real.exp (-(r * a)) * x ≤ K * Real.exp (-(m * r)) := key r hr
+        _ = Real.exp (-(r * a)) * (K * Real.exp (-((m - a) * r))) := by rw [he]; ring
+    exact le_of_mul_le_mul_left h2 (Real.exp_pos _)
+  have ht : Tendsto (fun r : ℝ => K * Real.exp (-((m - a) * r))) atTop (𝓝 0) := by
+    have hlin : Tendsto (fun r : ℝ => (m - a) * r) atTop atTop :=
+      tendsto_id.const_mul_atTop (by linarith)
+    have := (Real.tendsto_exp_neg_atTop_nhds_zero.comp hlin).const_mul K
+    simpa [Function.comp_def] using this
+  have hx0 : x ≤ 0 := ge_of_tendsto ht (eventually_atTop.2 ⟨0, fun r hr => key' r hr⟩)
+  have hxe : x = 0 := le_antisymm hx0 measureReal_nonneg
+  exact (measureReal_eq_zero_iff).mp hxe
+
+/-- **B1.** Laplace support lemma (strong form, atom at 0 included). -/
+theorem measure_Ico_eq_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (h0 : μ (Iio 0) = 0) {K m : ℝ}
+    (hK : ∀ r : ℝ, 0 ≤ r → ∫ E, Real.exp (-(r * E)) ∂μ ≤ K * Real.exp (-(m * r))) :
+    μ (Ico 0 m) = 0 := by
+  have hU : Ico 0 m ⊆ ⋃ n : ℕ, Icc 0 (m - 1 / ((n : ℝ) + 1)) := by
+    intro E hE
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (K := ℝ) (sub_pos.mpr hE.2)
+    exact mem_iUnion.2 ⟨n, hE.1, by linarith⟩
+  refine measure_mono_null hU (measure_iUnion_null fun n => ?_)
+  refine measure_Icc_eq_zero h0 hK ?_
+  have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := Nat.one_div_pos_of_nat
+  linarith
+
+/-- The form used for the mass gap: no spectral mass in `(0, m)`. -/
+theorem measure_Ioo_eq_zero {μ : Measure ℝ} [IsFiniteMeasure μ] (h0 : μ (Iio 0) = 0) {K m : ℝ}
+    (hK : ∀ r : ℝ, 0 ≤ r → ∫ E, Real.exp (-(r * E)) ∂μ ≤ K * Real.exp (-(m * r))) :
+    μ (Ioo 0 m) = 0 :=
+  measure_mono_null Ioo_subset_Ico_self (measure_Ico_eq_zero h0 hK)
+
+end B1
+
+open MeasureTheory Set Filter Complex
+open scoped ContDiff Topology
+
+namespace P4
+
+/-- Laplace transform of a push-forward (warm-up). -/
+theorem integral_exp_map {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) {t : X → ℝ} (ht : Measurable t)
+    (r : ℝ) :
+    ∫ E, Real.exp (-(r * E)) ∂(μ.map t) =
+      ∫ x, Real.exp (-(r * t x)) ∂μ := by
+  rw [MeasureTheory.integral_map ht.aemeasurable]
+  fun_prop
+
+/-- Integral decomposition into the vacuum atom and
+the positive-energy restriction. -/
+lemma integral_sub_atom_eq_restrict
+    {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (h0 : ν (Iio 0) = 0) {r : ℝ} (hr : 0 ≤ r) :
+    ∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0} =
+      ∫ E, Real.exp (-(r * E)) ∂(ν.restrict (Ioi 0)) := by
+    let f : ℝ → ℝ := fun E => Real.exp (-(r * E))
+
+    have hf : Integrable f ν := by
+      exact B1.integrable_exp_neg_mul h0 hr
+
+    have hneg : ∀ᵐ x ∂ν, x ∉ Iio (0 : ℝ) := by
+      rw [ae_iff]
+      exact measure_mono_null (fun x hx => by simpa using hx) h0
+
+    have hsplit :
+        f =ᵐ[ν]
+          (Set.indicator ({0} : Set ℝ) f +
+            Set.indicator (Ioi 0) f) := by
+      filter_upwards [hneg] with x hx
+      simp only [mem_Iio, not_lt] at hx
+      by_cases hzero : x = 0
+      · subst x
+        simp [f]
+      · have hpos : 0 < x := lt_of_le_of_ne hx (Ne.symm hzero)
+        simp [f, hzero, hpos]
+
+    have hfi : Integrable (Set.indicator ({0} : Set ℝ) f) ν :=
+      hf.indicator (measurableSet_singleton 0)
+
+    have hfp : Integrable (Set.indicator (Ioi 0) f) ν :=
+      hf.indicator measurableSet_Ioi
+
+    have hsum :
+        ∫ x, f x ∂ν =
+          ∫ x, Set.indicator ({0} : Set ℝ) f x ∂ν +
+          ∫ x, Set.indicator (Ioi 0) f x ∂ν := by
+      rw [integral_congr_ae hsplit]
+      simp only [Pi.add_apply]
+      exact integral_add hfi hfp
+
+    have hatom :
+        ∫ x, Set.indicator ({0} : Set ℝ) f x ∂ν =
+          ν.real {0} := by
+      rw [integral_indicator (measurableSet_singleton 0)]
+      simp [f, Real.exp_zero, setIntegral_const]
+      rfl
+
+    have hpositive :
+        ∫ x, Set.indicator (Ioi 0) f x ∂ν =
+          ∫ E, Real.exp (-(r * E)) ∂(ν.restrict (Ioi 0)) := by
+      rw [integral_indicator measurableSet_Ioi]
+
+    rw [hsum, hatom, hpositive]
+    ring
+
+/-- Vacuum-atom version of the Laplace support lemma:
+if the Laplace transform minus the atom
+at `0` decays like `K e^{-m r}`, then `ν` gives no
+mass to `(0, m)`. -/
+theorem measure_Ioo_eq_zero_of_atom {ν : Measure ℝ}
+    [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) {K m : ℝ}
+    (hK : ∀ r : ℝ, 0 ≤ r →
+      |∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0}| ≤
+        K * Real.exp (-(m * r))) :
+    ν (Ioo 0 m) = 0 := by
+  let ν' := ν.restrict (Ioi 0)
+
+  have h0' : ν' (Iio 0) = 0 := by
+    have hdisj : Iio (0 : ℝ) ∩ Ioi 0 = ∅ := by
+      ext x
+      simp
+      intro h; exact h.le
+    simp [ν', Measure.restrict_apply, hdisj]
+
+  have hbound : ∀ r : ℝ, 0 ≤ r →
+      ∫ E, Real.exp (-(r * E)) ∂ν' ≤
+        K * Real.exp (-(m * r)) := by
+    intro r hr
+    have hsplit := integral_sub_atom_eq_restrict h0 hr
+    calc
+      ∫ E, Real.exp (-(r * E)) ∂ν' =
+          ∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0} :=
+        hsplit.symm
+      _ ≤ |∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0}| :=
+        le_abs_self _
+      _ ≤ K * Real.exp (-(m * r)) := hK r hr
+
+  have hmeasure : ν' (Ioo 0 m) = 0 :=
+    B1.measure_Ioo_eq_zero h0' hbound
+
+  have hsubset : Ioo (0 : ℝ) m ⊆ Ioi 0 := by
+    intro x hx
+    exact hx.1
+
+  calc
+    ν (Ioo 0 m) = ν (Ioo 0 m ∩ Ioi 0) := by
+      congr 1
+      exact (Set.inter_eq_left.mpr hsubset).symm
+    _ = ν' (Ioo 0 m) := by
+      simp [ν', Measure.restrict_apply, Set.inter_comm]
+    _ = 0 := hmeasure
+
+end P4
+
+namespace C5b
+
+theorem tendsto_laplace_atTop {ν : Measure ℝ} [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) :
+    Tendsto (fun r : ℝ => ∫ E, Real.exp (-(r * E)) ∂ν) atTop (𝓝 (ν.real {0})) := by
+  have hpos : ∀ᵐ E ∂ν, 0 ≤ E := by
+    rw [ae_iff]
+    convert h0 using 2
+    ext E
+    simp [not_le]
+  rw [← integral_indicator_one (measurableSet_singleton (0 : ℝ))]
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ => (1 : ℝ)) ?_ ?_ ?_ ?_
+  · exact Eventually.of_forall fun r =>
+      (by fun_prop : Continuous fun E : ℝ => Real.exp (-(r * E))).aestronglyMeasurable
+  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with r hr
+    filter_upwards [hpos] with E hE
+    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+    exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr (mul_nonneg hr hE))
+  · exact integrable_const _
+  · filter_upwards [hpos] with E hE
+    rcases hE.lt_or_eq with hE | hE
+    · have hne : E ≠ 0 := hE.ne'
+      have hind : ({0} : Set ℝ).indicator (1 : ℝ → ℝ) E = 0 := by
+        simp [hne]
+      rw [hind]
+      have h1 : Tendsto (fun r : ℝ => -(r * E)) atTop atBot :=
+        tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const hE)
+      exact Real.tendsto_exp_atBot.comp h1
+    · subst hE
+      have hind : ({0} : Set ℝ).indicator (1 : ℝ → ℝ) 0 = 1 := by simp
+      rw [hind]
+      simp
+
+theorem const_eq_atom {ν : Measure ℝ} [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) {K m c : ℝ}
+    (hm : 0 < m)
+    (hK : ∀ r : ℝ, 0 ≤ r → |∫ E, Real.exp (-(r * E)) ∂ν - c| ≤ K * Real.exp (-(m * r))) :
+    c = ν.real {0} := by
+  have hg : Tendsto (fun r : ℝ => K * Real.exp (-(m * r))) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun r : ℝ => -(m * r)) atTop atBot :=
+      tendsto_neg_atTop_atBot.comp (tendsto_id.const_mul_atTop hm)
+    have h2 := (Real.tendsto_exp_atBot.comp h1).const_mul K
+    simpa [Function.comp] using h2
+  have hlim : Tendsto (fun r : ℝ => ∫ E, Real.exp (-(r * E)) ∂ν) atTop (𝓝 c) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero' (Eventually.of_forall fun r => norm_nonneg _) ?_ hg
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with r hr
+    rw [Real.norm_eq_abs]
+    exact hK r hr
+  exact tendsto_nhds_unique hlim (tendsto_laplace_atTop h0)
+
+/-- Ready for C2: the bound with an arbitrary subtracted constant gives the bound with the atom. -/
+theorem bound_with_atom {ν : Measure ℝ} [IsFiniteMeasure ν] (h0 : ν (Iio 0) = 0) {K m c : ℝ}
+    (hm : 0 < m)
+    (hK : ∀ r : ℝ, 0 ≤ r → |∫ E, Real.exp (-(r * E)) ∂ν - c| ≤ K * Real.exp (-(m * r))) :
+    ∀ r : ℝ, 0 ≤ r → |∫ E, Real.exp (-(r * E)) ∂ν - ν.real {0}| ≤ K * Real.exp (-(m * r)) := by
+  rw [← const_eq_atom h0 hm hK]
+  exact hK
+
+end C5b
+
+/-! # C5c: P4 step with the complex bound H2 provides (camp 3a, pure Mathlib)
+= C2 (P4.measure_Ioo_eq_zero_of_atom, verbatim) + C5b (verbatim) + the glue below. Scratch file, no submission. -/
+
+namespace C5c
+
+open MeasureTheory Set Filter
+
+theorem measure_Ioo_eq_zero_of_complex_bound {ν : Measure ℝ} [IsFiniteMeasure ν]
+    (h0 : ν (Iio 0) = 0) {K m : ℝ} {c : ℂ} (hm : 0 < m)
+    (hK : ∀ r : ℝ, 0 ≤ r →
+      ‖((∫ E, Real.exp (-(r * E)) ∂ν : ℝ) : ℂ) - c‖ ≤ K * Real.exp (-(m * r))) :
+    ν (Ioo 0 m) = 0 := by
+  have hre : ∀ r : ℝ, 0 ≤ r →
+      |∫ E, Real.exp (-(r * E)) ∂ν - c.re| ≤ K * Real.exp (-(m * r)) := by
+    intro r hr
+    refine le_trans ?_ (hK r hr)
+    have h := Complex.abs_re_le_norm (((∫ E, Real.exp (-(r * E)) ∂ν : ℝ) : ℂ) - c)
+    simpa using h
+  exact P4.measure_Ioo_eq_zero_of_atom h0 (C5b.bound_with_atom h0 hm hre)
+
+/-- Push-forward form (ν = μ.map t, e.g. μ = energyMomentum.diagonal ψ, t = time). -/
+theorem map_Ioo_eq_zero_of_complex_bound {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    [IsFiniteMeasure μ] {t : X → ℝ} (ht : Measurable t) (h0 : μ.map t (Iio 0) = 0)
+    {K m : ℝ} {c : ℂ} (hm : 0 < m)
+    (hK : ∀ r : ℝ, 0 ≤ r →
+      ‖((∫ x, Real.exp (-(r * t x)) ∂μ : ℝ) : ℂ) - c‖ ≤ K * Real.exp (-(m * r))) :
+    μ.map t (Ioo 0 m) = 0 := by
+  refine measure_Ioo_eq_zero_of_complex_bound (K := K) (c := c) h0 hm ?_
+  intro r hr
+  rw [P4.integral_exp_map μ ht r]
+  exact hK r hr
+
+end C5c
+end C5cPart
+
+section C5S4Part
+/-! # C5 S4 (UNDER C4' (uniform exponent)): spectral gap for each ψ_{b,h} via C5c.
+hclust (n = k = 1) with f = conj h ∘ θ, first term rewritten by S3 (clustering_eq_laplace) to the Laplace
+integral of diagonal ψ_{b,h}; positive energy gives (diagonal ψ).map time (Iio 0) = 0; C5c gives the gap. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+theorem map_time_Iio_zero {H : HilbertSpace} {L : FieldLabels} (θ : WightmanTheory H L) (hW : θ.W0)
+    (ψ : H.carrier) : (θ.energyMomentum.diagonal ψ).map OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (Iio 0) = 0 := by
+  have hcone : (θ.energyMomentum.diagonal ψ) forwardConeᶜ = 0 := by
+    have hid := θ.energyMomentum.diagonalIdentity forwardCone_measurable.compl ψ
+    rw [hW.positiveEnergy] at hid
+    simp only [ContinuousLinearMap.zero_apply, inner_zero_right, Complex.ofReal_eq_zero] at hid
+    rw [Measure.real] at hid
+    exact ((ENNReal.toReal_eq_zero_iff _).mp hid).resolve_right (measure_ne_top _ _)
+  rw [Measure.map_apply time_continuous.measurable measurableSet_Iio]
+  refine measure_mono_null ?_ hcone
+  intro p hp hpc
+  have h1 : OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p < 0 := hp
+  have h2 : ‖spatial p‖ ≤ OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p := hpc
+  linarith [norm_nonneg (spatial p)]
+
+theorem time_refl (y : Spacetime) :
+    OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time y) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)) = -OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time y := by
+  first | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; ring) | simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time] | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time]; linarith) | (simp [OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time, EuclideanSpace.single_apply]; ring)
+
+/-- Time reflection θ on one point. -/
+def refl1 (x : Points 1) : Points 1 :=
+  WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ))
+
+theorem refl1_refl1 (x : Points 1) : refl1 (refl1 x) = x := by
+  have key : ∀ i, (refl1 (refl1 x)).ofLp i = x.ofLp i := by
+    intro i
+    show (x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)) -
+      (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ))) •
+        EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ) = x.ofLp i
+    rw [time_refl, mul_neg, neg_smul, sub_neg_eq_add, sub_add_cancel]
+  first
+  | exact WithLp.ofLp_injective 2 (funext key)
+  | exact WithLp.ofLp_injective (funext key)
+  | (apply PiLp.ext; exact key)
+  | (ext i : 1; exact key i)
+
+theorem refl1_cont : Continuous refl1 := by
+  first
+  | exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i => ((PiLp.continuous_apply 2 _ i).sub
+      ((continuous_const.mul (time_continuous.comp (PiLp.continuous_apply 2 _ i))).smul continuous_const)))
+  | (unfold refl1; fun_prop)
+  | (unfold refl1; continuity)
+
+def refl1H : Points 1 ≃ₜ Points 1 where
+  toFun := refl1
+  invFun := refl1
+  left_inv := refl1_refl1
+  right_inv := refl1_refl1
+  continuous_toFun := refl1_cont
+  continuous_invFun := refl1_cont
+
+theorem time_refl1 (x : Points 1) : OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time ((refl1 x).ofLp 0) = -OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0) :=
+  time_refl (x.ofLp 0)
+
+/-- **C5 S4 with the adjoint partner given** (UNDER C4' (uniform exponent)). -/
+theorem gap_psi_adj {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (hFW_analytic : ∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
+      DifferentiableOn ℂ (fun z => FW v z s) (Hierarchy.orderedTube 2))
+    (hFW_euclid : ∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+      Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s))
+    (hFW_A : ∀ v : Fin 2 → T.Tag,
+      (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N))
+    (hFW_boundary : ∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
+      ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, FW v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
+    (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
+    (hψ_laplace : ∀ (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ),
+      T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2 →
+      Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} →
+      ∀ r : ℝ, 0 ≤ r →
+        (∫ x : Points 1, ∫ y : Points 1,
+            FW (Fin.append a b)
+              (Hierarchy.imaginaryTimes (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2))
+              (Hierarchy.spatialPoints (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2)) *
+            starRingEnd ℂ (h (WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)))) * h y) =
+          ((∫ p, Real.exp (-(r * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ))
+    {m : ℝ} (hm : 0 < m)
+    (hclust : ∀ (a b : Fin 1 → T.Tag) (f h : Points 1 → ℂ),
+        Continuous f → HasCompactSupport f →
+        tsupport f ⊆ {x | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i)) ∧ ∀ i, OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i) < 0} →
+        Continuous h → HasCompactSupport h →
+        tsupport h ⊆ {y | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)) ∧ ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} →
+        ∃ K : ℝ, ∀ r : ℝ, 0 ≤ r →
+          ‖(∫ x : Points 1, ∫ y : Points 1,
+              T.correlation (some T.selected) (Fin.append a b)
+                (WithLp.toLp 2 (Fin.append x.ofLp
+                  (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r))) * f x * h y) -
+            (∫ x : Points 1, T.correlation (some T.selected) a x * f x) *
+            (∫ y : Points 1, T.correlation (some T.selected) b y * h y)‖ ≤
+            K * Real.exp (-m * r))
+    (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ)
+    (hab : T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2)
+    (hc : Continuous h) (hcs : HasCompactSupport h)
+    (hsupp : tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)}) :
+    (T.theory.energyMomentum.diagonal (ψ (b 0) h)).map OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (Ioo 0 m) = 0 := by
+  have hfc : Continuous (fun x => starRingEnd ℂ (h (refl1 x))) :=
+    Complex.continuous_conj.comp (hc.comp refl1_cont)
+  have hfcs : HasCompactSupport (fun x => starRingEnd ℂ (h (refl1 x))) :=
+    (hcs.comp_homeomorph refl1H).comp_left (map_zero _)
+  have hsub : tsupport (fun x => starRingEnd ℂ (h (refl1 x))) ⊆ refl1 ⁻¹' tsupport h :=
+    closure_minimal (fun y hy => subset_tsupport h (fun h0 => hy (by simp [h0])))
+      ((isClosed_tsupport h).preimage refl1_cont)
+  have hfs : tsupport (fun x => starRingEnd ℂ (h (refl1 x))) ⊆
+      {x | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i)) ∧ ∀ i, OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i) < 0} := by
+    intro x hx
+    have h1 : 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time ((refl1 x).ofLp 0) := hsupp (hsub hx) 0
+    rw [time_refl1] at h1
+    refine ⟨Subsingleton.strictMono _, fun i => ?_⟩
+    obtain rfl : i = 0 := Subsingleton.elim i 0
+    show OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp 0) < 0
+    linarith
+  have hhs : tsupport h ⊆ {y | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)) ∧ ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} :=
+    fun y hy => ⟨Subsingleton.strictMono _, hsupp hy⟩
+  obtain ⟨K, hK⟩ := hclust a b _ h hfc hfcs hfs hc hcs hhs
+  refine C5c.map_Ioo_eq_zero_of_complex_bound _ time_continuous.measurable
+    (map_time_Iio_zero T.theory hP.reconstruction.wightman.w0 _) (K := K) hm ?_
+  intro r hr
+  have e := clustering_eq_laplace T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary ψ hψ_laplace
+    a b h hab hc hcs hsupp r hr
+  have h2 := hK r hr
+  rw [neg_mul] at h2
+  first
+  | (rw [← e]; exact h2)
+  | (rw [← e]; convert h2 using 1)
+  | (rw [e] at h2; exact h2)
+
+/-- **C5 S4: spectral gap for every ψ_{b,h}** (UNDER C4' (uniform exponent)): for every b and every continuous
+compactly supported h in positive time, (diagonal ψ_{b,h}).map time (Ioo 0 m) = 0. The adjoint partner a comes from
+`covers` and `adj_adj`. -/
+theorem gap_psi {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (hFW_analytic : ∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
+      DifferentiableOn ℂ (fun z => FW v z s) (Hierarchy.orderedTube 2))
+    (hFW_euclid : ∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+      Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s))
+    (hFW_A : ∀ v : Fin 2 → T.Tag,
+      (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N))
+    (hFW_boundary : ∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
+      ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, FW v (Hierarchy.complexShift r height x)
+          (Hierarchy.spatialPoints x) * Hierarchy.tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
+    (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
+    (hψ_laplace : ∀ (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ),
+      T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2 →
+      Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} →
+      ∀ r : ℝ, 0 ≤ r →
+        (∫ x : Points 1, ∫ y : Points 1,
+            FW (Fin.append a b)
+              (Hierarchy.imaginaryTimes (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2))
+              (Hierarchy.spatialPoints (WithLp.toLp 2 (Fin.append x.ofLp (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r)) : Points 2)) *
+            starRingEnd ℂ (h (WithLp.toLp 2 (fun i => x.ofLp i - (2 * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x.ofLp i)) • EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis (1 : ℝ)))) * h y) =
+          ((∫ p, Real.exp (-(r * OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ))
+    {m : ℝ} (hm : 0 < m)
+    (hclust : ∀ (a b : Fin 1 → T.Tag) (f h : Points 1 → ℂ),
+        Continuous f → HasCompactSupport f →
+        tsupport f ⊆ {x | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i)) ∧ ∀ i, OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (x i) < 0} →
+        Continuous h → HasCompactSupport h →
+        tsupport h ⊆ {y | StrictMono (fun i => OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)) ∧ ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} →
+        ∃ K : ℝ, ∀ r : ℝ, 0 ≤ r →
+          ‖(∫ x : Points 1, ∫ y : Points 1,
+              T.correlation (some T.selected) (Fin.append a b)
+                (WithLp.toLp 2 (Fin.append x.ofLp
+                  (fun i => y.ofLp i + EuclideanSpace.single OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.timeAxis r))) * f x * h y) -
+            (∫ x : Points 1, T.correlation (some T.selected) a x * f x) *
+            (∫ y : Points 1, T.correlation (some T.selected) b y * h y)‖ ≤
+            K * Real.exp (-m * r))
+    (b : Fin 1 → T.Tag) (h : Points 1 → ℂ)
+    (hc : Continuous h) (hcs : HasCompactSupport h)
+    (hsupp : tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)}) :
+    (T.theory.energyMomentum.diagonal (ψ (b 0) h)).map OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (Ioo 0 m) = 0 := by
+  obtain ⟨a0, ha0⟩ := hP.reconstruction.covers (T.theory.adjointLabel (T.toLabel (b 0).1 (b 0).2))
+  have ha0' : T.toLabel a0.1 a0.2 = T.theory.adjointLabel (T.toLabel (b 0).1 (b 0).2) := ha0
+  have hab : T.theory.adjointLabel (T.toLabel ((fun _ : Fin 1 => a0) 0).1 ((fun _ : Fin 1 => a0) 0).2) =
+      T.toLabel (b 0).1 (b 0).2 := by
+    show T.theory.adjointLabel (T.toLabel a0.1 a0.2) = _
+    rw [ha0']
+    exact adj_adj T.theory hP.reconstruction.wightman hP.reconstruction.faithful _
+  exact gap_psi_adj T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary ψ hψ_laplace hm hclust
+    (fun _ => a0) b h hab hc hcs hsupp
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S4Part
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi_adj
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi
