@@ -15384,7 +15384,8 @@ theorem adj_adj {H : HilbertSpace} {Labels : FieldLabels} (θ : WightmanTheory H
     simp [conjugateTest]
   have key : (θ.fields.field l f u).1 = (θ.fields.field (θ.adjointLabel (θ.adjointLabel l)) f u).1 := by
     refine Dense.eq_of_inner_left (𝕜 := ℂ) hW.w1.domain.denseDomain ?_
-    intro w
+    intro w hw
+    lift w to θ.fields.domain using hw
     have h1 := hW.w1.adjoint l f u w
     have h2 := hW.w1.adjoint (θ.adjointLabel l) (conjugateTest f) w u
     rw [hcc] at h2
@@ -15401,4 +15402,6 @@ end C5S4aPart
 -- re-run after infra fault run 51823247724
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
 -- check 3: 𝕜 named in Dense.eq_of_inner_left
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
+-- check 4: intro w hw + lift
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
