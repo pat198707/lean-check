@@ -13603,3 +13603,119 @@ end C4primeR6
 end C4primeR6Part
 
 #print axioms C4primeR6.ae_zero_of_triple_tensor
+
+section C4primeR6bPart
+/-! # C4primeR6b: R6 step (b) for C4' (UNIFORM EXPONENT, a STRONGER assumption than C4).
+For 0 < Im w, H_w(a, s0, s1) := T.continuation v ![a − w, a + w] (s0, s1) is locally integrable on ℝ × (Space × Space):
+joint measurability from C4hs.hjoint_of_A (g0 = g1 = 1); on [−R0, R0] × box(R0 + ‖w‖) Tonelli with the uniform (A)(b)
+bound K·δ^(−N), δ = min (2 Im w) 1, transported to Space × Space by C4zb.bound_prod. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+namespace C4primeR6b
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+theorem norm_shift_le' (a : ℝ) (w : ℂ) : ‖(a : ℂ) - w‖ ≤ |a| + ‖w‖ ∧ ‖(a : ℂ) + w‖ ≤ |a| + ‖w‖ := by
+  refine ⟨(norm_sub_le _ _).trans ?_, (norm_add_le _ _).trans ?_⟩ <;> simp [Complex.norm_real, Real.norm_eq_abs]
+
+theorem Hw_stronglyMeasurable {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    (hana : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2))
+    (hAa : ∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : Fin 2 → Space => T.continuation v z s))
+    {w : ℂ} (hw : 0 < w.im) :
+    StronglyMeasurable (fun q : ℝ × (Space × Space) =>
+      T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2))) := by
+  have h := C4hs.hjoint_of_A T v hana hAa (fun _ => (1 : ℂ)) (fun _ => (1 : ℂ)) measurable_const measurable_const w hw
+  simpa only [mul_one] using h
+
+theorem Hw_integrableOn_box {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    (hana : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2))
+    (hAa : ∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : Fin 2 → Space => T.continuation v z s))
+    (hAb : ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    {w : ℂ} (hw : 0 < w.im) (R0 : ℝ) :
+    IntegrableOn (fun q : ℝ × (Space × Space) =>
+        T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)))
+      (Icc (-R0) R0 ×ˢ (MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0 + ‖w‖}))
+      ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) := by
+  obtain ⟨N, hN⟩ := hAb
+  obtain ⟨K, hK⟩ := hN (R0 + ‖w‖)
+  set B := MeasurableEquiv.finTwoArrow.symm ⁻¹' {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R0 + ‖w‖} with hBdef
+  set Fq := fun q : ℝ × (Space × Space) =>
+    T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)) with hFq
+  have hδ : 0 < min (2 * w.im) 1 := lt_min (by linarith) one_pos
+  -- slice bound for every a ∈ [-R0, R0]
+  have hslice : ∀ a ∈ Icc (-R0) R0,
+      IntegrableOn (fun s : Space × Space => Fq (a, s)) B ((volume : Measure Space).prod volume) ∧
+      ∫ s in B, ‖Fq (a, s)‖ ∂((volume : Measure Space).prod volume) ≤ K * (min (2 * w.im) 1) ^ (-N) := by
+    intro a ha
+    have hab : |a| ≤ R0 := abs_le.2 ⟨ha.1, ha.2⟩
+    have hz : ∀ i, ‖(![(a : ℂ) - w, (a : ℂ) + w] : Fin 2 → ℂ) i‖ ≤ R0 + ‖w‖ := by
+      have := norm_shift_le' a w
+      refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+      · show ‖(a : ℂ) - w‖ ≤ R0 + ‖w‖
+        linarith [this.1]
+      · show ‖(a : ℂ) + w‖ ≤ R0 + ‖w‖
+        linarith [this.2]
+    have hgap : ∀ i j : Fin 2, i < j →
+        min (2 * w.im) 1 ≤ ((![(a : ℂ) - w, (a : ℂ) + w] : Fin 2 → ℂ) j).im -
+          ((![(a : ℂ) - w, (a : ℂ) + w] : Fin 2 → ℂ) i).im := by
+      intro i j hij
+      fin_cases i <;> fin_cases j <;>
+        first
+          | exact absurd hij (by decide)
+          | (show min (2 * w.im) 1 ≤ ((a : ℂ) + w).im - ((a : ℂ) - w).im
+             simp only [Complex.add_im, Complex.sub_im, Complex.ofReal_im]
+             linarith [min_le_left (2 * w.im) 1])
+    have hA := hK _ hδ (min_le_right _ _) _ hz hgap
+    have hb := C4zb.bound_prod (volume : Measure Space) (fun s => T.continuation v ![(a : ℂ) - w, (a : ℂ) + w] s) _ hA
+    exact hb
+  have hmeas : StronglyMeasurable Fq := Hw_stronglyMeasurable T v hana hAa hw
+  have hBm : MeasurableSet B :=
+    (C4si.box_closed (R0 + ‖w‖)).measurableSet.preimage MeasurableEquiv.finTwoArrow.symm.measurable
+  rw [IntegrableOn, ← Measure.prod_restrict]
+  refine (integrable_prod_iff hmeas.aestronglyMeasurable).2 ⟨?_, ?_⟩
+  · rw [ae_restrict_iff' measurableSet_Icc]
+    exact Filter.Eventually.of_forall fun a ha => (hslice a ha).1
+  · have hnm : StronglyMeasurable (fun q : ℝ × (Space × Space) => ‖Fq q‖) := hmeas.norm
+    have hint_m : StronglyMeasurable (fun a : ℝ => ∫ s, ‖Fq (a, s)‖
+        ∂(((volume : Measure Space).prod volume).restrict B)) :=
+      hnm.integral_prod_right'
+    refine Measure.integrableOn_of_bounded (M := K * (min (2 * w.im) 1) ^ (-N)) ?_ hint_m.aestronglyMeasurable ?_
+      |> fun h => (by simpa [IntegrableOn] using h)
+    · simp [Real.volume_Icc]
+    · rw [ae_restrict_iff' measurableSet_Icc]
+      refine Filter.Eventually.of_forall fun a ha => ?_
+      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+      exact (hslice a ha).2
+
+theorem Hw_locallyIntegrable {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C) (v : Fin 2 → T.Tag)
+    (hana : ∀ s : Fin 2 → Space, DifferentiableOn ℂ (fun z => T.continuation v z s) (Hierarchy.orderedTube 2))
+    (hAa : ∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) → Measurable (fun s : Fin 2 → Space => T.continuation v z s))
+    (hAb : ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    {w : ℂ} (hw : 0 < w.im) :
+    LocallyIntegrable (fun q : ℝ × (Space × Space) =>
+        T.continuation v ![(q.1 : ℂ) - w, (q.1 : ℂ) + w] (MeasurableEquiv.finTwoArrow.symm (q.2.1, q.2.2)))
+      ((volume : Measure ℝ).prod ((volume : Measure Space).prod volume)) := by
+  rw [locallyIntegrable_iff]
+  intro k hk
+  obtain ⟨R, hR⟩ := hk.isBounded.subset_closedBall 0
+  refine (Hw_integrableOn_box T v hana hAa hAb hw R).mono_set ?_
+  intro q hq
+  have hq' : ‖q‖ ≤ R := by simpa using hR hq
+  have h1 : ‖q.1‖ ≤ R := (norm_fst_le q).trans hq'
+  have h2 : ‖q.2‖ ≤ R := (norm_snd_le q).trans hq'
+  have h21 : ‖q.2.1‖ ≤ R := (norm_fst_le q.2).trans h2
+  have h22 : ‖q.2.2‖ ≤ R := (norm_snd_le q.2).trans h2
+  have hw0 := norm_nonneg w
+  refine ⟨abs_le.1 (by simpa [Real.norm_eq_abs] using h1), ?_⟩
+  rw [Set.mem_preimage, C4zb.preimage_box]
+  exact ⟨by linarith, by linarith⟩
+
+end C4primeR6b
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end C4primeR6bPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C4primeR6b.Hw_locallyIntegrable
