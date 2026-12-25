@@ -4,7 +4,7 @@ import Mathlib
 open MeasureTheory Set Filter Topology Complex
 open scoped ContDiff
 
-namespace C4M4b
+namespace C4M4c
 
 theorem factor_deriv {t : ℝ → ℝ} (ht : ContDiff ℝ ∞ t) (hs : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t x = 0) :
     ContDiff ℝ ∞ (deriv t) ∧ ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → deriv t x = 0 := by
@@ -95,6 +95,40 @@ theorem hlim_du_iter {f : ℝ → ℂ → ℂ}
   refine Finset.sum_congr rfl fun j _ => ?_
   ring
 
-end C4M4b
+/-- integration by parts on ℝ against a compactly supported smooth real test: no boundary terms. -/
+theorem ibp_test {F F' : ℝ → ℂ} (hF : ∀ x, HasDerivAt F (F' x) x) (hF' : Continuous F')
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hs : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → φ x = 0) :
+    ∫ x, F x * ((deriv φ x : ℝ) : ℂ) = - ∫ x, F' x * ((φ x : ℝ) : ℂ) := by
+  obtain ⟨hd, R', hR'⟩ := factor_deriv hφ hs
+  obtain ⟨R, hR⟩ := hs
+  set S : ℝ := |R| + |R'| + 1 with hSdef
+  have hS : -S ≤ S := by have := abs_nonneg R; have := abs_nonneg R'; linarith
+  have out : ∀ x, x ∉ Ioc (-S) S → x ∉ Icc (-R) R ∧ x ∉ Icc (-R') R' := by
+    intro x hx
+    simp only [mem_Ioc, not_and_or, not_lt, not_le] at hx
+    have h1 := le_abs_self R; have h2 := neg_abs_le R; have h3 := le_abs_self R'; have h4 := neg_abs_le R'
+    have h5 := abs_nonneg R; have h6 := abs_nonneg R'
+    constructor <;> intro hm <;> simp only [mem_Icc] at hm <;> rcases hx with hx | hx <;> linarith [hm.1, hm.2]
+  have z1 : ∀ x, x ∉ Ioc (-S) S → F x * ((deriv φ x : ℝ) : ℂ) = 0 := by
+    intro x hx; rw [hR' x (out x hx).2]; simp
+  have z2 : ∀ x, x ∉ Ioc (-S) S → F' x * ((φ x : ℝ) : ℂ) = 0 := by
+    intro x hx; rw [hR x (out x hx).1]; simp
+  have bS : φ S = 0 := hR S (fun hm => by
+    have := abs_nonneg R; have := abs_nonneg R'; have := le_abs_self R; simp only [mem_Icc] at hm; linarith [hm.2])
+  have bmS : φ (-S) = 0 := hR (-S) (fun hm => by
+    have := abs_nonneg R; have := abs_nonneg R'; have := neg_abs_le R; simp only [mem_Icc] at hm; linarith [hm.1])
+  have hdiff : Differentiable ℝ φ := (contDiff_infty_iff_deriv.mp hφ).1
+  have hv : ∀ x ∈ uIcc (-S) S, HasDerivAt (fun x => ((φ x : ℝ) : ℂ)) ((deriv φ x : ℝ) : ℂ) x :=
+    fun x _ => (hdiff x).hasDerivAt.ofReal_comp
+  have hu : ∀ x ∈ uIcc (-S) S, HasDerivAt F (F' x) x := fun x _ => hF x
+  have hi1 : IntervalIntegrable F' volume (-S) S := hF'.intervalIntegrable _ _
+  have hi2 : IntervalIntegrable (fun x => ((deriv φ x : ℝ) : ℂ)) volume (-S) S :=
+    (continuous_ofReal.comp hd.continuous).intervalIntegrable _ _
+  have key := intervalIntegral.integral_mul_deriv_eq_deriv_mul hu hv hi1 hi2
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero z1, ← setIntegral_eq_integral_of_forall_compl_eq_zero z2,
+    ← intervalIntegral.integral_of_le hS, ← intervalIntegral.integral_of_le hS, key, bS, bmS]
+  simp
 
-#print axioms C4M4b.hlim_du_iter
+end C4M4c
+
+#print axioms C4M4c.ibp_test
