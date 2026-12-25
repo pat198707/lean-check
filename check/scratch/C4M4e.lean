@@ -173,7 +173,7 @@ noncomputable def tf (t0 t1 : ℝ → ℝ) (a u : ℝ) (i j : ℕ) : ℝ :=
   iteratedDeriv i t1 (a + u) * ((-1 : ℝ) ^ j * iteratedDeriv j t0 (a - u))
 
 noncomputable def P (t0 t1 : ℝ → ℝ) (a : ℝ) (k : ℕ) (u : ℝ) : ℝ :=
-  ∑ ij ∈ Finset.antidiagonal k, (k.choose ij.1 : ℝ) * tf t0 t1 a u ij.1 ij.2
+  ∑ ij ∈ (Finset.antidiagonal k : Finset (ℕ × ℕ)), (k.choose ij.1 : ℝ) * tf t0 t1 a u ij.1 ij.2
 
 lemma hasDerivAt_tf {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a u : ℝ) (i j : ℕ) :
     HasDerivAt (fun v => tf t0 t1 a v i j) (tf t0 t1 a u (i+1) j + tf t0 t1 a u i (j+1)) u := by
@@ -194,8 +194,8 @@ lemma hasDerivAt_tf {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContD
 
 lemma hasDerivAt_P {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) (k : ℕ) (u : ℝ) :
     HasDerivAt (P t0 t1 a k) (P t0 t1 a (k+1) u) u := by
-  have hs := HasDerivAt.sum (u := Finset.antidiagonal k) (x := u)
-    (fun ij _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
+  have hs := HasDerivAt.sum (u := (Finset.antidiagonal k : Finset (ℕ × ℕ))) (x := u)
+    (fun (ij : ℕ × ℕ) _ => (hasDerivAt_tf h0 h1 a u ij.1 ij.2).const_mul (k.choose ij.1 : ℝ))
   have key := Finset.sum_antidiagonal_choose_succ_mul (fun i j => tf t0 t1 a u i j) k
   simp only at key
   convert hs using 1
@@ -222,7 +222,7 @@ theorem iteratedDeriv_shear_tensor {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ 
       rw [iteratedDeriv_zero]
       funext u
       simp [P, tf]
-      ring
+      try ring
     | succ k ih =>
       rw [iteratedDeriv_succ, ih]
       funext u
@@ -238,3 +238,4 @@ end C4M4e
 end C4M4e
 
 #print axioms C4M4e.iteratedDeriv_shear_tensor
+-- check2: type ascriptions for antidiagonal
