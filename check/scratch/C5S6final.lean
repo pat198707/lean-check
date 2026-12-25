@@ -16457,3 +16457,113 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S6bPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.vacuum_map_time_Ioo
+
+-- session 144: section C5S6FinalPart (frozen C5 target, UNDER C4' (uniform exponent); plain C4 stays OPEN)
+section C5S6FinalPart
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
+
+theorem c5_camp3a_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order)
+    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
+      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N))
+    {m : ℝ} (hm : 0 < m)
+    (hclust : ∀ (a b : Fin 1 → T.Tag) (f h : Points 1 → ℂ),
+        Continuous f → HasCompactSupport f →
+        tsupport f ⊆ {x | StrictMono (fun i => time (x i)) ∧ ∀ i, time (x i) < 0} →
+        Continuous h → HasCompactSupport h →
+        tsupport h ⊆ {y | StrictMono (fun i => time (y i)) ∧ ∀ i, 0 < time (y i)} →
+        ∃ K : ℝ, ∀ r : ℝ, 0 ≤ r →
+          ‖(∫ x : Points 1, ∫ y : Points 1,
+              T.correlation (some T.selected) (Fin.append a b)
+                (WithLp.toLp 2 (Fin.append x.ofLp
+                  (fun i => y.ofLp i + EuclideanSpace.single timeAxis r))) * f x * h y) -
+            (∫ x : Points 1, T.correlation (some T.selected) a x * f x) *
+            (∫ y : Points 1, T.correlation (some T.selected) b y * h y)‖ ≤
+            K * Real.exp (-m * r))
+    (FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ)
+    (hFW_analytic : ∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
+      DifferentiableOn ℂ (fun z => FW v z s) (orderedTube 2))
+    (hFW_euclid : ∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+      Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s))
+    (hFW_A : ∀ v : Fin 2 → T.Tag,
+      (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
+          Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
+        (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
+        IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
+        ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N))
+    (hFW_boundary : ∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
+      ∀ tests : Fin 2 → TestFunction,
+      Tendsto (fun r => ∫ x : Points 2, FW v (complexShift r height x) (spatialPoints x) *
+        tensorTest tests x) (𝓝[>] 0)
+        (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests)))
+    (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
+    (hψ_laplace : ∀ (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ),
+      T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2 →
+      Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
+      ∀ r : ℝ, 0 ≤ r →
+        (∫ x : Points 1, ∫ y : Points 1,
+            FW (Fin.append a b)
+              (imaginaryTimes (WithLp.toLp 2 (Fin.append x.ofLp
+                (fun i => y.ofLp i + EuclideanSpace.single timeAxis r)) : Points 2))
+              (spatialPoints (WithLp.toLp 2 (Fin.append x.ofLp
+                (fun i => y.ofLp i + EuclideanSpace.single timeAxis r)) : Points 2)) *
+            starRingEnd ℂ (h (WithLp.toLp 2 (fun i =>
+              x.ofLp i - (2 * time (x.ofLp i)) • EuclideanSpace.single timeAxis (1 : ℝ)))) * h y) =
+          ((∫ p, Real.exp (-(r * time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ))
+    (G : T.H.carrier → T.Tag → ℂ → Space → ℂ)
+    (hG_analytic : ∀ (χ : T.H.carrier) (b : T.Tag) (s : Space),
+      DifferentiableOn ℂ (fun z => G χ b z s) {z : ℂ | 0 < z.im})
+    (hG_A : ∀ (χ : T.H.carrier) (b : T.Tag),
+      (∀ z : ℂ, 0 < z.im → Measurable (fun s : Space => G χ b z s)) ∧
+      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : ℂ, ‖z‖ ≤ R → δ ≤ z.im →
+        IntegrableOn (fun s : Space => G χ b z s) {s | ‖s‖ ≤ R} ∧
+        ∫ s in {s : Space | ‖s‖ ≤ R}, ‖G χ b z s‖ ≤ K * δ ^ (-N))
+    (hG_euclid : ∀ (χ : T.H.carrier) (b : T.Tag) (h : Points 1 → ℂ),
+      Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
+        inner ℂ χ (ψ b h) =
+          ∫ y : Points 1, G χ b ((time (y.ofLp 0) : ℂ) * Complex.I) (spatial (y.ofLp 0)) * h y)
+    (hG_boundary : ∀ (χ : T.H.carrier) (b : T.Tag) (f : TestFunction),
+      Tendsto (fun r : ℝ => ∫ x : Spacetime, G χ b ((time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x)
+        (𝓝[>] 0)
+        (𝓝 (inner ℂ χ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1))) :
+    ∀ φ ∈ (Submodule.span ℂ (insert T.theory.fields.vacuum.1
+        (Set.range fun p : T.Tag × TestFunction =>
+          (T.theory.fields.field (T.toLabel p.1.1 p.1.2) p.2 T.theory.fields.vacuum).1))).topologicalClosure,
+      (T.theory.energyMomentum.diagonal φ).map time (Ioo 0 m) = 0 := by
+  intro φ hφ
+  have hW0 := hP.reconstruction.wightman.w0
+  have hW2 := hP.reconstruction.wightman.w2
+  have hsub : (Submodule.span ℂ (insert T.theory.fields.vacuum.1
+        (Set.range fun p : T.Tag × TestFunction =>
+          (T.theory.fields.field (T.toLabel p.1.1 p.1.2) p.2 T.theory.fields.vacuum).1))).topologicalClosure ≤
+      (Submodule.span ℂ (insert T.theory.fields.vacuum.1
+        {v | ∃ (b' : T.Tag) (h : Points 1 → ℂ), Continuous h ∧ HasCompactSupport h ∧
+          tsupport h ⊆ {y | ∀ i, 0 < time (y i)} ∧ v = ψ b' h})).topologicalClosure := by
+    apply Submodule.topologicalClosure_minimal _ _ (Submodule.isClosed_topologicalClosure _)
+    rw [Submodule.span_le]
+    rintro x (rfl | ⟨p, rfl⟩)
+    · exact Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_insert _ _))
+    · exact C5S1.c5_s5_field_mem_closure_span_psi T ψ G hG_analytic hG_A hG_euclid hG_boundary p.1 p.2
+  haveI hfin : ∀ ψ' : T.H.carrier,
+      IsFiniteMeasure ((fun ψ' => (T.theory.energyMomentum.diagonal ψ').map time) ψ') :=
+    fun ψ' => Measure.isFiniteMeasure_map _ _
+  refine C5a.diagonal_eq_zero_on_closedSpan (fun ψ' => (T.theory.energyMomentum.diagonal ψ').map time)
+    (T.theory.energyMomentum.projection (time ⁻¹' Ioo 0 m))
+    (fun ψ' => C5S1.diag_map_time_real T.theory.energyMomentum m ψ') _ ?_ φ (hsub hφ)
+  rintro x (rfl | ⟨b', h, hc, hcs, hsupp, rfl⟩)
+  · exact C5S1.vacuum_map_time_Ioo T.theory hW0 hW2 m
+  · exact C5S1.gap_psi T hP hA FW hFW_analytic hFW_euclid hFW_A hFW_boundary ψ hψ_laplace hm hclust
+      (fun _ => b') h hc hcs hsupp
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end C5S6FinalPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.c5_camp3a_under_c4prime_uniform_exponent
