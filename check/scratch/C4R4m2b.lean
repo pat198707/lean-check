@@ -199,8 +199,82 @@ theorem step_succ {f : ℂ → ℂ} {η η' : ℝ → ℂ}
   convert key using 1
   ring
 
+
+/-! Step 2, closing: L-fold iteration. ψs n is the n-th derivative of the weight ψs 0,
+  all vanishing at t = 1. -/
+
+theorem iteratedDeriv_differentiableOn {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f {z : ℂ | 0 < z.im}) :
+    ∀ m : ℕ, DifferentiableOn ℂ (iteratedDeriv m f) {z : ℂ | 0 < z.im} := by
+  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
+  intro m
+  induction m with
+  | zero => simpa [iteratedDeriv_zero] using hf
+  | succ m ih => rw [iteratedDeriv_succ]; exact ih.deriv hU
+
+theorem iter_ibp {f : ℂ → ℂ} {ψs : ℕ → ℝ → ℂ}
+    (hf : DifferentiableOn ℂ f {z : ℂ | 0 < z.im})
+    (hψ : ∀ n t, HasDerivAt (ψs n) (ψs (n+1) t) t) (h1 : ∀ n, ψs n 1 = 0) :
+    ∀ k : ℕ, ∀ w : ℂ, 0 < w.im →
+      iteratedDeriv k (fun z => ∫ t in (0:ℝ)..1, f (z + (t:ℂ) * I) * ψs 0 t) w =
+        (∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j) f w) +
+          I ^ k * ∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ψs k t := by
+  have hU : IsOpen {z : ℂ | 0 < z.im} := isOpen_lt continuous_const continuous_im
+  have hcont : ∀ n, Continuous (ψs n) := fun n =>
+    continuous_iff_continuousAt.mpr (fun t => (hψ n t).continuousAt)
+  have hD := iteratedDeriv_differentiableOn hf
+  intro k
+  induction k with
+  | zero => intro w _; simp
+  | succ k ih =>
+    intro w hw
+    have hev : iteratedDeriv k (fun z => ∫ t in (0:ℝ)..1, f (z + (t:ℂ) * I) * ψs 0 t) =ᶠ[𝓝 w]
+        fun z => (∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j) f z) +
+          I ^ k * ∫ t in (0:ℝ)..1, f (z + (t:ℂ) * I) * ψs k t := by
+      filter_upwards [hU.mem_nhds hw] with z hz using ih z hz
+    have hsum : HasDerivAt
+        (fun z => ∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j) f z)
+        (∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j+1) f w) w := by
+      apply HasDerivAt.sum
+      intro j _
+      have hd : DifferentiableAt ℂ (iteratedDeriv (k-1-j) f) w :=
+        (hD (k-1-j)).differentiableAt (hU.mem_nhds hw)
+      have := hd.hasDerivAt.const_mul (I ^ (j+1) * ψs j 0)
+      rw [← iteratedDeriv_succ] at this
+      exact this
+    have hP := (primitive_hasDerivAt_ibp hf (hψ k) (hcont (k+1)) (h1 k) hw).const_mul (I ^ k)
+    have htot := hsum.add hP
+    rw [iteratedDeriv_succ, hev.deriv_eq, htot.deriv, Finset.sum_range_succ]
+    have hcongr : (∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k-1-j+1) f w) =
+        ∑ j ∈ Finset.range k, I ^ (j+1) * ψs j 0 * iteratedDeriv (k+1-1-j) f w := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Finset.mem_range] at hj
+      have : k - 1 - j + 1 = k + 1 - 1 - j := by omega
+      rw [this]
+    have hk : k + 1 - 1 - k = 0 := by omega
+    rw [hcongr, hk, iteratedDeriv_zero]
+    ring
+
+/-- Meta §5 item 2: with ψs j 0 = 0 for j < n and ψs n 0 = 1 (weight t^n/n!·η, η = 1 near 0),
+  F^(n+1) = I^(n+1)·(f + R), R = ∫₀¹ f(w+tI)·ψs (n+1) t dt. -/
+theorem iter_ibp_top {f : ℂ → ℂ} {ψs : ℕ → ℝ → ℂ}
+    (hf : DifferentiableOn ℂ f {z : ℂ | 0 < z.im})
+    (hψ : ∀ n t, HasDerivAt (ψs n) (ψs (n+1) t) t) (h1 : ∀ n, ψs n 1 = 0)
+    (n : ℕ) (h0 : ∀ j < n, ψs j 0 = 0) (hn : ψs n 0 = 1) {w : ℂ} (hw : 0 < w.im) :
+    iteratedDeriv (n+1) (fun z => ∫ t in (0:ℝ)..1, f (z + (t:ℂ) * I) * ψs 0 t) w =
+      I ^ (n+1) * (f w + ∫ t in (0:ℝ)..1, f (w + (t:ℂ) * I) * ψs (n+1) t) := by
+  rw [iter_ibp hf hψ h1 (n+1) w hw, Finset.sum_range_succ]
+  have hz : (∑ j ∈ Finset.range n, I ^ (j+1) * ψs j 0 * iteratedDeriv (n+1-1-j) f w) = 0 := by
+    apply Finset.sum_eq_zero
+    intro j hj
+    rw [h0 j (Finset.mem_range.mp hj)]
+    ring
+  have hk : n + 1 - 1 - n = 0 := by omega
+  rw [hz, hk, iteratedDeriv_zero, hn]
+  ring
+
 end C4R4m2
 
-#print axioms C4R4m2.ibp_shift
-#print axioms C4R4m2.primitive_hasDerivAt_ibp
-#print axioms C4R4m2.step_succ
+#print axioms C4R4m2.iter_ibp
+#print axioms C4R4m2.iter_ibp_top
