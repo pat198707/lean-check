@@ -14643,8 +14643,6 @@ theorem hlim_of_A_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
     (fun z0 z1 s0 s1 => T.continuation v ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
     (fun z0 z1 s0 s1 => T'.continuation v' ![z0, z1] (MeasurableEquiv.finTwoArrow.symm (s0, s1)))
     g0 g1 t0 t1 hI hI' hdiff
-
-/-- C4sg's `hint` for `f := smeared (F_T − F_T')`, all heights `y > 0` and factorClass time tests. -/
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi
 
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4hi
@@ -14997,8 +14995,6 @@ theorem ae_zero_all_zeta_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ �
         (MeasurableEquiv.finTwoArrow.symm x.1) = 0
   rw [shear_eq]
   exact hx
-
-/-- Step 2: for a.e. spatial pair, the difference vanishes on the whole tube (shear coordinates). -/
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
 
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
@@ -15091,8 +15087,6 @@ theorem ae_zero_tube_G {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → �
   have hEq := (hd.analyticOnNhd hU).eqOn_zero_of_preconnected_of_frequently_eq_zero
     hconv.isPreconnected hmem hfreq
   exact hEq hw
-
-/-- **R7 for C4' (uniform exponent)**: the C4' target conclusion. -/
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
 
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7
@@ -15233,7 +15227,7 @@ theorem continuation_eq_FW {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ �
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S1cPart
--- check 4: removed stray `open scoped ContDiff in` before an `end`
+-- check 5: removed stray `open scoped ContDiff in` and trailing docstrings before `end`
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.C4primeR7.continuation_eq_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.continuation_eq_FW
