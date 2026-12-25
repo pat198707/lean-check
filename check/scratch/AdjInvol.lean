@@ -993,7 +993,7 @@ theorem adj_adj {H : HilbertSpace} {L : FieldLabels} (W : WightmanTheory H L)
       W.fields.field l f y = W.fields.field (W.adjointLabel (W.adjointLabel l)) f y := by
     intro y
     apply Subtype.ext
-    apply hdense.eq_of_inner_left
+    refine Dense.eq_of_inner_left (𝕜 := ℂ) hdense ?_
     intro x
     have h1 := hadj (W.adjointLabel l) (conjugateTest f) x y
     have h2 := hadj l f y x
