@@ -16036,7 +16036,7 @@ theorem zero_of_ray {G1 : ℂ → ℂ} (hd : DifferentiableOn ℂ G1 {z | 0 < z.
   have han : AnalyticOnNhd ℂ G1 {z | 0 < z.im} := hd.analyticOnNhd hU
   have hc : Continuous fun t : ℝ => (t : ℂ) * I := by fun_prop
   have hcont : ContinuousOn (fun t : ℝ => G1 ((t : ℂ) * I)) (Ioi 0) :=
-    hd.comp hc.continuousOn (fun t ht => by simpa using ht) |>.continuousOn
+    hd.continuousOn.comp hc.continuousOn (fun t ht => by simpa using ht)
   have hall : EqOn (fun t : ℝ => G1 ((t : ℂ) * I)) 0 (Ioi 0) :=
     Measure.eqOn_open_of_ae_eq hray isOpen_Ioi hcont continuousOn_const
   have hfreq : ∃ᶠ z in 𝓝[≠] I, G1 z = 0 := by
@@ -16046,8 +16046,8 @@ theorem zero_of_ray {G1 : ℂ → ℂ} (hd : DifferentiableOn ℂ G1 {z | 0 < z.
       · filter_upwards [self_mem_nhdsWithin] with t ht
         simp only [Set.mem_compl_iff, Set.mem_singleton_iff] at ht ⊢
         intro h; apply ht; have := congrArg Complex.im h; simpa using this
-    have hev : ∀ᶠ t in 𝓝[≠] (1 : ℝ), G1 ((t : ℂ) * I) = 0 := by
-      have : ∀ᶠ t in 𝓝[≠] (1 : ℝ), (0 : ℝ) < t := nhdsWithin_le_nhds (lt_mem_nhds one_pos)
+    have hev : ∀ᶠ t : ℝ in 𝓝[≠] (1 : ℝ), G1 ((t : ℂ) * I) = 0 := by
+      have : ∀ᶠ t : ℝ in 𝓝[≠] (1 : ℝ), (0 : ℝ) < t := nhdsWithin_le_nhds (lt_mem_nhds (one_pos : (0 : ℝ) < 1))
       filter_upwards [this] with t ht
       simpa using hall ht
     exact ht.frequently hev.frequently
@@ -16068,3 +16068,4 @@ end C5S5bPart
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.field_mem_closure_span_psi_of_G
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.ae_zero_of_ray
 -- check 3: re-run after infra fault (run 51829765839)
+-- check 4 (session 141): fixes for run 51830582068 errors (continuousOn comp, ℝ binder in hev)
