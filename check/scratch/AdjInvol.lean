@@ -994,9 +994,10 @@ theorem adj_adj {H : HilbertSpace} {L : FieldLabels} (W : WightmanTheory H L)
     intro y
     apply Subtype.ext
     refine Dense.eq_of_inner_left (𝕜 := ℂ) hdense ?_
-    intro x
-    have h1 := hadj (W.adjointLabel l) (conjugateTest f) x y
-    have h2 := hadj l f y x
+    intro x hx
+    have h1 := hadj (W.adjointLabel l) (conjugateTest f) ⟨x, hx⟩ y
+    have h2 := hadj l f y ⟨x, hx⟩
+    try dsimp only at h1 h2
     rw [conj_conj_test] at h1
     rw [h2, ← inner_conj_symm, h1, inner_conj_symm]
   ext y : 1
