@@ -15398,3 +15398,5 @@ end C5S4aPart
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.clustering_eq_laplace
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
+-- re-run after infra fault run 51823247724
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.adj_adj
