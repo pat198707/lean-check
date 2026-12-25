@@ -15917,6 +15917,101 @@ theorem gap_psi {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
 end C5S4Part
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi_adj
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.gap_psi
--- check 8: noncomputable defs
+section C5S5aPart
+/-! # C5 S5 part a (UNDER C4' (uniform exponent)): orthogonal-complement reduction and the boundary step.
+Not yet S5: the remaining piece (χ ⊥ all ψ_{b,h} ⇒ G χ b = 0 on Im z > 0 for a.e. s) is OPEN. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- Pure Hilbert space: v lies in the closed span of S if every χ orthogonal to S is orthogonal to v. -/
+theorem mem_closure_span_of_orth {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    (S : Set E) (v : E) (h : ∀ χ : E, (∀ u ∈ S, inner ℂ χ u = 0) → inner ℂ χ v = 0) :
+    v ∈ (Submodule.span ℂ S).topologicalClosure := by
+  rw [← Submodule.orthogonal_orthogonal_eq_closure, Submodule.mem_orthogonal]
+  intro χ hχ
+  rw [Submodule.mem_orthogonal'] at hχ
+  exact h χ (fun u hu => hχ u (Submodule.subset_span hu))
+
+theorem spacetime_equiv : ∃ Φ : Spacetime ≃ᵐ ℝ × Space, MeasurePreserving Φ ∧
+    ∀ x : Spacetime, Φ x = (OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time x, spatial x) := by
+  have h1 := EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 4)
+  have h2 := volume_preserving_piFinSuccAbove (fun _ : Fin 4 => ℝ) (Fin.last 3)
+  have h3 : MeasurePreserving (MeasurableEquiv.prodCongr (MeasurableEquiv.refl ℝ)
+      (MeasurableEquiv.toLp 2 (Fin 3 → ℝ))) volume volume :=
+    (MeasurePreserving.id volume).prod (PiLp.volume_preserving_toLp (Fin 3))
+  have hsa3 : ∀ i : Fin 3, (3 : Fin 4).succAbove i = i.castSucc := fun i => Fin.succAbove_last_apply i
+  refine ⟨(((MeasurableEquiv.toLp 2 (Fin 4 → ℝ)).symm.trans
+      (MeasurableEquiv.piFinSuccAbove (fun _ : Fin 4 => ℝ) (Fin.last 3))).trans
+      (MeasurableEquiv.prodCongr (MeasurableEquiv.refl ℝ) (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)))),
+    h3.comp (h2.comp h1), ?_⟩
+  intro x
+  refine Prod.ext rfl ?_
+  first
+    | (simp [spatial, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr]
+       first
+         | (funext i; simp only [Fin.removeNth]; exact congrArg x.ofLp (Fin.succAbove_last_apply i))
+         | (funext i; exact congrArg x.ofLp (hsa3 i))
+         | (ext i; simp [Fin.removeNth, hsa3])
+         | (ext i; rfl))
+    | (ext i; simp [spatial, MeasurableEquiv.piFinSuccAbove, MeasurableEquiv.prodCongr,
+        Fin.removeNth, hsa3])
+    | (ext i; exact congrArg x.ofLp (hsa3 i))
+
+/-- Boundary step: if G χ b vanishes on the upper half plane for a.e. s, then χ ⊥ φ_b(f) Ω (hG_boundary, frozen text). -/
+theorem inner_field_eq_zero_of_G_zero {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (G : T.H.carrier → T.Tag → ℂ → Space → ℂ)
+    (hG_boundary : ∀ (χ : T.H.carrier) (b : T.Tag) (f : TestFunction),
+      Tendsto (fun r : ℝ => ∫ x : Spacetime, G χ b ((OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x)
+        (𝓝[>] 0)
+        (𝓝 (inner ℂ χ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1)))
+    (χ : T.H.carrier) (b : T.Tag)
+    (hz : ∀ᵐ s : Space, ∀ z : ℂ, 0 < z.im → G χ b z s = 0) (f : TestFunction) :
+    inner ℂ χ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 = 0 := by
+  obtain ⟨Φ, hΦ, hΦx⟩ := spacetime_equiv
+  have h2 : ∀ᵐ p : ℝ × Space, ∀ z : ℂ, 0 < z.im → G χ b z p.2 = 0 :=
+    (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℝ)) (ν := (volume : Measure Space))).ae hz
+  have h3 := hΦ.quasiMeasurePreserving.ae h2
+  have hzero : ∀ r : ℝ, 0 < r → ∫ x : Spacetime, G χ b ((OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x = 0 := by
+    intro r hr
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [h3] with x hx
+    rw [hΦx] at hx
+    have him : 0 < ((OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time x : ℂ) + (r : ℂ) * Complex.I).im := by
+      simp [hr]
+    simp only [Pi.zero_apply]
+    rw [hx _ him, zero_mul]
+  have hlim0 : Tendsto (fun r : ℝ => ∫ x : Spacetime, G χ b ((OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x)
+      (𝓝[>] 0) (𝓝 0) :=
+    tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun r hr => (hzero r hr).symm)
+  exact tendsto_nhds_unique (hG_boundary χ b f) hlim0
+
+/-- S5 reduction: if every χ ⊥ Ω and ⊥ all admissible ψ_{b,h} has G χ b = 0 on Im z > 0 for a.e. s, then every
+φ_b(f) Ω lies in the closed span of {Ω} ∪ {ψ_{b,h}}. -/
+theorem field_mem_closure_span_psi_of_G {g : GaugeGroup} {C : WilsonFamily g} (T : Hierarchy C)
+    (ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier)
+    (G : T.H.carrier → T.Tag → ℂ → Space → ℂ)
+    (hG_boundary : ∀ (χ : T.H.carrier) (b : T.Tag) (f : TestFunction),
+      Tendsto (fun r : ℝ => ∫ x : Spacetime, G χ b ((OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x)
+        (𝓝[>] 0)
+        (𝓝 (inner ℂ χ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1)))
+    (hred : ∀ χ : T.H.carrier, inner ℂ χ T.theory.fields.vacuum.1 = 0 →
+      (∀ (b : T.Tag) (h : Points 1 → ℂ), Continuous h → HasCompactSupport h →
+        tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} → inner ℂ χ (ψ b h) = 0) →
+      ∀ b : T.Tag, ∀ᵐ s : Space, ∀ z : ℂ, 0 < z.im → G χ b z s = 0)
+    (b : T.Tag) (f : TestFunction) :
+    (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 ∈
+      (Submodule.span ℂ (insert T.theory.fields.vacuum.1
+        {v | ∃ (b' : T.Tag) (h : Points 1 → ℂ), Continuous h ∧ HasCompactSupport h ∧
+          tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} ∧ v = ψ b' h})).topologicalClosure := by
+  refine mem_closure_span_of_orth _ _ (fun χ hχ => ?_)
+  have hΩ : inner ℂ χ T.theory.fields.vacuum.1 = 0 := hχ _ (Set.mem_insert _ _)
+  have hψ : ∀ (b' : T.Tag) (h : Points 1 → ℂ), Continuous h → HasCompactSupport h →
+      tsupport h ⊆ {y | ∀ i, 0 < OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.time (y i)} → inner ℂ χ (ψ b' h) = 0 :=
+    fun b' h hc hs ht => hχ _ (Set.mem_insert_of_mem _ ⟨b', h, hc, hs, ht, rfl⟩)
+  exact inner_field_eq_zero_of_G_zero T G hG_boundary χ b (hred χ hΩ hψ b) f
+
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1
+end C5S5aPart
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.spacetime_equiv
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.C5S1.field_mem_closure_span_psi_of_G
