@@ -45,3 +45,4 @@ theorem hlim_du {f : ℝ → ℂ → ℂ}
 end C4M4a
 
 #print axioms C4M4a.hlim_du
+-- rerun after infra fault (check1)
