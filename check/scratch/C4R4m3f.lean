@@ -98,4 +98,27 @@ theorem R_l1_bound {f : ℝ → ℂ → ℂ} {ρ : ℝ → ℂ} {S : Set ℝ} {�
 
 end C4R4m3e
 
-#print axioms C4R4m3e.R_l1_bound
+
+namespace C4R4m3f
+open MeasureTheory Set Complex
+open scoped ENNReal
+
+/-- Minkowski/Tonelli over an oriented segment α..β (building block for the wedge-integral
+  primitive H = wedgeIntegral c w R: one horizontal and one vertical segment). -/
+theorem l1_segment {S : Set ℝ} {g : ℝ → ℝ → ℂ} {B : ℝ≥0∞} {α β : ℝ}
+    (hg : AEMeasurable (Function.uncurry g) ((volume.restrict S).prod (volume.restrict (Ι α β))))
+    (hB : ∀ x ∈ Ι α β, ∫⁻ a in S, ‖g a x‖ₑ ≤ B) :
+    ∫⁻ a in S, ‖∫ x in α..β, g a x‖ₑ ≤ B * volume (Ι α β) := by
+  calc ∫⁻ a in S, ‖∫ x in α..β, g a x‖ₑ
+      ≤ ∫⁻ a in S, ∫⁻ x in Ι α β, ‖g a x‖ₑ := by
+        refine lintegral_mono fun a => ?_
+        rw [← ofReal_norm, intervalIntegral.norm_integral_eq_norm_integral_uIoc, ofReal_norm]
+        exact enorm_integral_le_lintegral_enorm _
+    _ = ∫⁻ x in Ι α β, ∫⁻ a in S, ‖g a x‖ₑ :=
+        lintegral_lintegral_swap (f := fun a x => ‖g a x‖ₑ) hg.enorm
+    _ ≤ ∫⁻ _ in Ι α β, B := setLIntegral_mono' measurableSet_uIoc hB
+    _ = B * volume (Ι α β) := setLIntegral_const _ _
+
+end C4R4m3f
+
+#print axioms C4R4m3f.l1_segment
