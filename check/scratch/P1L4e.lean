@@ -1065,8 +1065,43 @@ theorem p1_L4d_spectral_measure_bound_under_c4prime_uniform_exponent {H : Hilber
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4b
+section P1L4e
+-- piece (e), session 158
+/-! # P1 L4 piece (e), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Spectral projections of disjoint measurable regions are orthogonal, so a two-step
+"simple function" combination c₁ P(R) + c₂ P(S) satisfies Pythagoras (toward the operator-norm bound for e^{-tH}). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4c_spectral_measure_linear_under_c4prime_uniform_exponent
+lemma p1_projection_comp_disjoint {H : HilbertSpace} (E : EnergyMomentumMeasure H)
+    {R S : Set Spacetime} (hR : MeasurableSet R) (hS : MeasurableSet S) (hd : Disjoint R S) :
+    (E.projection R).comp (E.projection S) = 0 := by
+  rw [E.intersection hR hS, Set.disjoint_iff_inter_eq_empty.mp hd, E.empty]
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4d_spectral_measure_bound_under_c4prime_uniform_exponent
+lemma p1_projection_inner_disjoint {H : HilbertSpace} (E : EnergyMomentumMeasure H)
+    {R S : Set Spacetime} (hR : MeasurableSet R) (hS : MeasurableSet S) (hd : Disjoint R S)
+    (φ ψ : H.carrier) :
+    inner ℂ (E.projection R φ) (E.projection S ψ) = 0 := by
+  calc inner ℂ (E.projection R φ) (E.projection S ψ)
+      = inner ℂ ((E.projection R).adjoint φ) (E.projection S ψ) := by rw [E.selfAdjoint hR]
+    _ = inner ℂ φ (E.projection R (E.projection S ψ)) :=
+        ContinuousLinearMap.adjoint_inner_left _ _ _
+    _ = inner ℂ φ (((E.projection R).comp (E.projection S)) ψ) := rfl
+    _ = 0 := by rw [p1_projection_comp_disjoint E hR hS hd]; simp
+
+/-- p1.L4 piece (e), UNDER C4' (uniform exponent; hA not needed): for disjoint measurable R, S and
+c₁ c₂ : ℂ, ‖c₁ P(R)φ + c₂ P(S)φ‖² = |c₁|²‖P(R)φ‖² + |c₂|²‖P(S)φ‖². NOT the full step. -/
+theorem p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) {R S : Set Spacetime} (hR : MeasurableSet R) (hS : MeasurableSet S)
+    (hd : Disjoint R S) (c₁ c₂ : ℂ) (φ : H.carrier) :
+    ‖c₁ • E.projection R φ + c₂ • E.projection S φ‖ ^ 2
+      = ‖c₁‖ ^ 2 * ‖E.projection R φ‖ ^ 2 + ‖c₂‖ ^ 2 * ‖E.projection S φ‖ ^ 2 := by
+  have h0 : inner ℂ (c₁ • E.projection R φ) (c₂ • E.projection S φ) = 0 := by
+    rw [inner_smul_left, inner_smul_right, p1_projection_inner_disjoint E hR hS hd]; simp
+  first
+    | (rw [norm_add_sq (𝕜 := ℂ), h0, norm_smul, norm_smul, mul_pow, mul_pow]; simp)
+    | (rw [@norm_add_sq ℂ, h0, norm_smul, norm_smul, mul_pow, mul_pow]; simp)
+    | (rw [norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h0, norm_smul, norm_smul, mul_pow, mul_pow])
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4e
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent
