@@ -1352,7 +1352,7 @@ theorem p1_L4j_projection_cone_superset_under_c4prime_uniform_exponent {H : Hilb
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4j
 section P1L4k
--- piece (k), session 160
+-- piece (k), session 160 (check 2: rerun after infra fault 51995399697)
 /-! # P1 L4 piece (k), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Under positive energy (projection onto the complement of the forward cone is zero), the
 time slabs {kδ ≤ time < (k+1)δ}, k = 0,1,2,..., resolve the identity: Σ_k P(slab_k)φ = φ. These slabs carry the
