@@ -1105,7 +1105,7 @@ theorem p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent {H : HilbertSp
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4e
 section P1L4f
--- piece (f), session 158 (check 4: HasSum type ascription)
+-- piece (f), session 158 (check 5: rerun after infra fault 51985993365)
 /-! # P1 L4 piece (f), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Finite additivity P(R ∪ S) = P(R) + P(S) for disjoint measurable R, S, and the contraction
 bound ‖c₁ P(R)φ + c₂ P(S)φ‖ ≤ ‖φ‖ for |c₁|, |c₂| ≤ 1 (two-step simple functions, toward e^{-tH}). -/
