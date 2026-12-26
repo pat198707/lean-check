@@ -1397,4 +1397,126 @@ theorem p1_L4k_slab_resolution_under_c4prime_uniform_exponent {H : HilbertSpace}
     at hsum
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4k
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4k_slab_resolution_under_c4prime_uniform_exponent
+
+section P1L4l
+-- piece (l), session 161
+/-! # P1 L4 piece (l), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Dyadic refinement bound: the step-function approximation of e^{-tH} on slabs of width 2δ
+differs from the one on slabs of width δ by at most tδ‖φ‖ (the regrouping uses tsum_even_add_odd). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+def p1Slab (δ : ℝ) (k : ℕ) : Set Spacetime :=
+  {p : Spacetime | (k : ℝ) * δ ≤ time p ∧ time p < ((k : ℝ) + 1) * δ}
+
+lemma p1Slab_measurable (δ : ℝ) (k : ℕ) : MeasurableSet (p1Slab δ k) := by
+  have ht : Measurable (fun x : Spacetime => time x) := by
+    unfold time
+    first
+      | exact (PiLp.continuous_apply 2 _ timeAxis).measurable
+      | fun_prop
+      | measurability
+  exact (measurableSet_le measurable_const ht).inter (measurableSet_lt ht measurable_const)
+
+lemma p1Slab_disjoint (δ : ℝ) (hδ : 0 < δ) : Pairwise (Function.onFun Disjoint (p1Slab δ)) := by
+  intro k l hkl
+  rw [Function.onFun, Set.disjoint_left]
+  rintro p ⟨h1, h2⟩ ⟨h3, h4⟩
+  rcases lt_or_gt_of_ne hkl with h | h
+  · have hkl' : (k : ℝ) + 1 ≤ l := by exact_mod_cast h
+    nlinarith
+  · have hkl' : (l : ℝ) + 1 ≤ k := by exact_mod_cast h
+    nlinarith
+
+lemma p1Slab_split (δ : ℝ) (hδ : 0 < δ) (k : ℕ) :
+    p1Slab (2 * δ) k = p1Slab δ (2 * k) ∪ p1Slab δ (2 * k + 1) := by
+  ext p
+  simp only [p1Slab, Set.mem_union, Set.mem_setOf_eq]
+  push_cast
+  constructor
+  · rintro ⟨h1, h2⟩
+    by_cases hc : time p < ((2 * (k : ℝ)) + 1) * δ
+    · left; constructor <;> nlinarith
+    · right; push_neg at hc; constructor <;> nlinarith
+  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> constructor <;> nlinarith
+
+lemma p1_exp_coeff_norm_le (x : ℝ) (hx : 0 ≤ x) : ‖((Real.exp (-x) : ℝ) : ℂ)‖ ≤ 1 := by
+  rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+  calc Real.exp (-x) ≤ Real.exp 0 := Real.exp_le_exp.mpr (by linarith)
+    _ = 1 := Real.exp_zero
+
+lemma p1_exp_sub_le (x y : ℝ) (hx : 0 ≤ x) (hxy : x ≤ y) :
+    |Real.exp (-x) - Real.exp (-y)| ≤ y - x := by
+  have e1 : Real.exp (-y) = Real.exp (-x) * Real.exp (x - y) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have e2 := Real.add_one_le_exp (x - y)
+  have e4 : 0 < Real.exp (-x) := Real.exp_pos _
+  have e3 : Real.exp (-x) ≤ 1 := by
+    calc Real.exp (-x) ≤ Real.exp 0 := Real.exp_le_exp.mpr (by linarith)
+      _ = 1 := Real.exp_zero
+  have e5 : Real.exp (-y) ≤ Real.exp (-x) := Real.exp_le_exp.mpr (by linarith)
+  rw [abs_of_nonneg (by linarith)]
+  nlinarith [mul_le_mul_of_nonneg_left e2 e4.le, mul_nonneg (sub_nonneg.2 e3) (sub_nonneg.2 hxy)]
+
+/-- p1.L4 piece (l), UNDER C4' (uniform exponent; hA not needed). NOT the full step: dyadic refinement bound. -/
+theorem p1_L4l_dyadic_refinement_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (t δ : ℝ) (ht : 0 < t) (hδ : 0 < δ) (φ : H.carrier) :
+    ‖∑' k : ℕ, ((Real.exp (-(t * ((k : ℝ) * (2 * δ)))) : ℝ) : ℂ) • E.projection (p1Slab (2 * δ) k) φ -
+      ∑' j : ℕ, ((Real.exp (-(t * ((j : ℝ) * δ))) : ℝ) : ℂ) • E.projection (p1Slab δ j) φ‖ ≤ (t * δ) * ‖φ‖ := by
+  have hA := p1Slab_measurable δ
+  have hdA := p1Slab_disjoint δ hδ
+  set e : ℕ → ℂ := fun k => ((Real.exp (-(t * ((k : ℝ) * (2 * δ)))) : ℝ) : ℂ) with he
+  set c : ℕ → ℂ := fun j => ((Real.exp (-(t * (((j / 2 : ℕ) : ℝ) * (2 * δ)))) : ℝ) : ℂ) with hc
+  set d : ℕ → ℂ := fun j => ((Real.exp (-(t * ((j : ℝ) * δ))) : ℝ) : ℂ) with hd
+  have hc1 : ∀ j, ‖c j‖ ≤ 1 := fun j => p1_exp_coeff_norm_le _ (by positivity)
+  have hd1 : ∀ j, ‖d j‖ ≤ 1 := fun j => p1_exp_coeff_norm_le _ (by positivity)
+  have he1 : ∀ k, ‖e k‖ ≤ 1 := fun k => p1_exp_coeff_norm_le _ (by positivity)
+  have hce : ∀ k, c (2 * k) = e k := by
+    intro k; simp only [hc, he]
+    rw [show 2 * k / 2 = k by omega]
+  have hco : ∀ k, c (2 * k + 1) = e k := by
+    intro k; simp only [hc, he]
+    rw [show (2 * k + 1) / 2 = k by omega]
+  have hdE : Pairwise (Function.onFun Disjoint (fun k => p1Slab δ (2 * k))) :=
+    fun i j hij => hdA (show 2 * i ≠ 2 * j by omega)
+  have hdO : Pairwise (Function.onFun Disjoint (fun k => p1Slab δ (2 * k + 1))) :=
+    fun i j hij => hdA (show 2 * i + 1 ≠ 2 * j + 1 by omega)
+  have sE := (p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent E (fun k => p1Slab δ (2 * k))
+    (fun k => hA _) hdE e he1 φ).1
+  have sO := (p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent E (fun k => p1Slab δ (2 * k + 1))
+    (fun k => hA _) hdO e he1 φ).1
+  have hsplit : ∀ k, e k • E.projection (p1Slab (2 * δ) k) φ =
+      e k • E.projection (p1Slab δ (2 * k)) φ + e k • E.projection (p1Slab δ (2 * k + 1)) φ := by
+    intro k
+    rw [p1Slab_split δ hδ k, p1_projection_union E (hA _) (hA _) (hdA (show 2 * k ≠ 2 * k + 1 by omega)) φ,
+      smul_add]
+  have hregroup : ∑' k : ℕ, e k • E.projection (p1Slab (2 * δ) k) φ =
+      ∑' j : ℕ, c j • E.projection (p1Slab δ j) φ := by
+    rw [tsum_congr hsplit, tsum_add sE sO]
+    have hE' : (fun k => e k • E.projection (p1Slab δ (2 * k)) φ) =
+        (fun k => (fun j => c j • E.projection (p1Slab δ j) φ) (2 * k)) := by
+      funext k; simp only [hce]
+    have hO' : (fun k => e k • E.projection (p1Slab δ (2 * k + 1)) φ) =
+        (fun k => (fun j => c j • E.projection (p1Slab δ j) φ) (2 * k + 1)) := by
+      funext k; simp only [hco]
+    rw [hE', hO']
+    exact tsum_even_add_odd (by rw [← hE']; exact sE) (by rw [← hO']; exact sO)
+  rw [hregroup]
+  refine p1_L4i_simple_approx_under_c4prime_uniform_exponent E (p1Slab δ) hA hdA c d hc1 hd1 (t * δ)
+    (by positivity) ?_ φ
+  intro j
+  simp only [hc, hd]
+  rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+  have hm1 : 2 * (j / 2) ≤ j := Nat.mul_div_le j 2
+  have hm2 : j ≤ 2 * (j / 2) + 1 := by omega
+  have hm1' : (2 : ℝ) * ((j / 2 : ℕ) : ℝ) ≤ (j : ℝ) := by exact_mod_cast hm1
+  have hm2' : (j : ℝ) ≤ 2 * ((j / 2 : ℕ) : ℝ) + 1 := by exact_mod_cast hm2
+  have h0 : (0 : ℝ) ≤ ((j / 2 : ℕ) : ℝ) := Nat.cast_nonneg _
+  have htd : 0 ≤ t * δ := by positivity
+  have hxy : t * (((j / 2 : ℕ) : ℝ) * (2 * δ)) ≤ t * ((j : ℝ) * δ) := by nlinarith
+  calc |Real.exp (-(t * (((j / 2 : ℕ) : ℝ) * (2 * δ)))) - Real.exp (-(t * ((j : ℝ) * δ)))|
+      ≤ t * ((j : ℝ) * δ) - t * (((j / 2 : ℕ) : ℝ) * (2 * δ)) := p1_exp_sub_le _ _ (by positivity) hxy
+    _ ≤ t * δ := by nlinarith
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4l
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4l_dyadic_refinement_under_c4prime_uniform_exponent
