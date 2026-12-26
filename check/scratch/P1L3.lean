@@ -971,7 +971,7 @@ Apache License
    limitations under the License.
 -/
 
-section P1L2
+section P1L3
 /-! # P1 L0, UNDER C4' (uniform exponent), a STRONGER assumption than C4: frozen target, statement + sorry.
 The uniform-exponent bound `hA` is assumed exactly as in C5/close/C5-target.lean. No other extra assumption:
 besides `hA` the hypotheses are only `T : Hierarchy C` and `T.Properties order`. The conclusion is the conjunction
@@ -980,90 +980,55 @@ namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
 open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
 
-/-- A spacetime point with time coordinate `a` and spatial part `y`. -/
-def p1mk (a : ℝ) (y : Space) : Spacetime :=
-  WithLp.toLp 2 (fun j : Axis => Fin.lastCases (motive := fun _ => ℝ) a (fun i : SpaceAxis => y i) j)
-
-lemma time_p1mk (a : ℝ) (y : Space) : time (p1mk a y) = a := by
-  simp [p1mk, time]
-
-lemma spatial_p1mk (a : ℝ) (y : Space) : spatial (p1mk a y) = y := by
-  ext i
-  simp [p1mk, spatial]
-
-lemma continuous_p1mk (a : ℝ) : Continuous (fun y : Space => p1mk a y) := by
-  have h : Continuous (fun y : Space => (fun j : Axis =>
-      Fin.lastCases (motive := fun _ => ℝ) a (fun i : SpaceAxis => y i) j)) := by
-    refine continuous_pi fun j => ?_
-    refine Fin.lastCases ?_ (fun i => ?_) j
-    · simp only [Fin.lastCases_last]; exact continuous_const
-    · simp only [Fin.lastCases_castSucc]
-      first
-        | exact PiLp.continuous_apply 2 _ i
-        | fun_prop
-        | continuity
-  unfold p1mk
-  first
-    | exact (PiLp.continuous_toLp 2 _).comp h
-    | fun_prop
-    | exact (PiLp.homeomorph 2 _).symm.continuous.comp h
-    | continuity
-
-/-- p1.L2, UNDER C4' (uniform exponent, stronger assumption; hA itself is not needed here):
-hFW_euclid for FW := T.continuation at n = 2, verbatim as in C5-target.lean: for every v and strictly increasing
-times t, s ↦ T.continuation v (t·I) s is continuous. Proof: Reconstructed.root identifies it with the
-selected-phase correlation at the points (t i, s i), which lie in WilsonFamily.separated 2 (the times differ),
-and Reconstructed.smooth gives continuity there. -/
-theorem p1_L2_FW_euclid_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
-    (T : Hierarchy C) (hP : T.Properties order) :
-    ∃ FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ,
-      FW = (fun v z s => T.continuation v z s) ∧
-      (∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
-        Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s)) := by
-  refine ⟨fun v z s => T.continuation v z s, rfl, ?_⟩
-  intro v t ht
-  let X : (Fin 2 → Space) → Points 2 := fun s => WithLp.toLp 2 (fun i => p1mk (t i) (s i))
-  have hXc : Continuous X := by
-    have h : Continuous (fun s : Fin 2 → Space => (fun i => p1mk (t i) (s i))) :=
-      continuous_pi fun i => (continuous_p1mk (t i)).comp (continuous_apply i)
+lemma p1_measurableSet_forwardCone_compl : MeasurableSet (forwardConeᶜ : Set Spacetime) := by
+  have hs : Continuous (fun x : Spacetime => spatial x) := by
+    have h : Continuous (fun x : Spacetime => (fun i : SpaceAxis => x i.castSucc)) :=
+      continuous_pi fun i => by
+        first
+          | exact PiLp.continuous_apply 2 _ i.castSucc
+          | fun_prop
+          | continuity
+    unfold spatial
     first
       | exact (PiLp.continuous_toLp 2 _).comp h
       | fun_prop
-      | exact (PiLp.homeomorph 2 _).symm.continuous.comp h
       | continuity
-  have htime : ∀ s, (fun i => time ((X s).ofLp i)) = t := by
-    intro s; funext i; simp [X, time_p1mk]
-  have hsep : ∀ s, X s ∈ WilsonFamily.separated 2 := by
-    intro s
-    show Function.Injective (X s).ofLp
-    intro i j hij
-    apply ht.injective
-    have := congrArg time hij
-    simpa [X, time_p1mk] using this
-  have heq : ∀ s, T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
-      T.correlation (some T.selected) v (X s) := by
-    intro s
-    have hm : StrictMono fun i => time ((X s) i) := by
-      have := htime s
-      simp only at this
-      intro i j hij
-      have h1 : time ((X s) i) = t i := congrFun this i
-      have h2 : time ((X s) j) = t j := congrFun this j
-      show time ((X s).ofLp i) < time ((X s).ofLp j)
-      rw [h1, h2]; exact ht hij
-    have hr := hP.reconstruction.root v (X s) hm
-    have hi : imaginaryTimes (X s) = fun i => (t i : ℂ) * Complex.I := by
-      funext i; simp [imaginaryTimes, X, time_p1mk]
-    have hs : spatialPoints (X s) = s := by
-      funext i; simp [spatialPoints, X, spatial_p1mk]
-    rw [hi, hs] at hr
-    exact hr
-  have hcont : Continuous (fun s => T.correlation (some T.selected) v (X s)) :=
-    ((hP.reconstruction.smooth (some T.selected) v).continuousOn).comp_continuous hXc hsep
-  simp only
-  exact hcont.congr (fun s => (heq s).symm)
+  have ht : Continuous (fun x : Spacetime => time x) := by
+    unfold time
+    first
+      | exact PiLp.continuous_apply 2 _ timeAxis
+      | fun_prop
+      | continuity
+  have hc : IsClosed (forwardCone : Set Spacetime) := isClosed_le hs.norm ht
+  exact hc.measurableSet.compl
+
+/-- p1.L3, UNDER C4' (uniform exponent, stronger assumption; hA itself is not needed here): spectral form of the
+one-field two-point function. For Φ = φ_b(f) Ω (any tag b, any test f): for every x,
+⟨Φ, U(x) Φ⟩ = charFun (energyMomentum.diagonal Φ) x (the Fourier transform of the spectral measure of Φ,
+from W0.spectralRepresentation), and the spectral measure of Φ gives zero mass to the complement of the closed
+forward cone (from W0.positiveEnergy + diagonalIdentity). -/
+theorem p1_L3_spectral_two_point_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g}
+    {order : ℕ → ℕ} (T : Hierarchy C) (hP : T.Properties order) (b : T.Tag) (f : TestFunction) :
+    (∀ x : Spacetime,
+      inner ℂ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1
+        (T.theory.translations.operator x
+          (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1) =
+      charFun (T.theory.energyMomentum.diagonal
+        (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1) x) ∧
+    T.theory.energyMomentum.diagonal
+        (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 forwardConeᶜ = 0 := by
+  have hW := hP.reconstruction.wightman.w0
+  set Φ := (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 with hΦ
+  refine ⟨fun x => (hW.spectralRepresentation Φ x).symm, ?_⟩
+  have hreal := T.theory.energyMomentum.diagonalIdentity p1_measurableSet_forwardCone_compl Φ
+  rw [hW.positiveEnergy] at hreal
+  simp only [ContinuousLinearMap.zero_apply, inner_zero_right, Complex.ofReal_eq_zero] at hreal
+  first
+    | exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 hreal
+    | exact (measureReal_eq_zero_iff).1 hreal
+    | simpa [Measure.real, ENNReal.toReal_eq_zero_iff, measure_ne_top] using hreal
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
-end P1L2
+end P1L3
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L2_FW_euclid_under_c4prime_uniform_exponent
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L3_spectral_two_point_under_c4prime_uniform_exponent
