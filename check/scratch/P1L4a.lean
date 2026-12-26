@@ -971,65 +971,31 @@ Apache License
    limitations under the License.
 -/
 
-section P1L3
--- rerun after infra fault (run 51974882562)
-/-! # P1 L0, UNDER C4' (uniform exponent), a STRONGER assumption than C4: frozen target, statement + sorry.
-The uniform-exponent bound `hA` is assumed exactly as in C5/close/C5-target.lean. No other extra assumption:
-besides `hA` the hypotheses are only `T : Hierarchy C` and `T.Properties order`. The conclusion is the conjunction
-of the P1 hypotheses of C5-target.lean (hFW_*, hψ_laplace, hG_*), copied verbatim, with FW, ψ, G existentially quantified. -/
+section P1L4a
+
+/-! # P1 L4 piece (a), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Polarisation of the energy-momentum measure: for a measurable region R and any two
+states χ, φ, the matrix element ⟨χ, P(R) φ⟩ is the polarised combination of the four diagonal spectral
+measures of χ ± φ, χ ± iφ evaluated on R. This is the identity needed to define the complex spectral measures
+⟨χ, P(·) φ⟩ (and then e^{-tH} by integration) from `diagonal`. -/
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
-open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
 
-lemma p1_measurableSet_forwardCone_compl : MeasurableSet (forwardConeᶜ : Set Spacetime) := by
-  have hs : Continuous (fun x : Spacetime => spatial x) := by
-    have h : Continuous (fun x : Spacetime => (fun i : SpaceAxis => x i.castSucc)) :=
-      continuous_pi fun i => by
-        first
-          | exact PiLp.continuous_apply 2 _ i.castSucc
-          | fun_prop
-          | continuity
-    unfold spatial
-    first
-      | exact (PiLp.continuous_toLp 2 _).comp h
-      | fun_prop
-      | continuity
-  have ht : Continuous (fun x : Spacetime => time x) := by
-    unfold time
-    first
-      | exact PiLp.continuous_apply 2 _ timeAxis
-      | fun_prop
-      | continuity
-  have hc : IsClosed (forwardCone : Set Spacetime) := isClosed_le hs.norm ht
-  exact hc.measurableSet.compl
-
-/-- p1.L3, UNDER C4' (uniform exponent, stronger assumption; hA itself is not needed here): spectral form of the
-one-field two-point function. For Φ = φ_b(f) Ω (any tag b, any test f): for every x,
-⟨Φ, U(x) Φ⟩ = charFun (energyMomentum.diagonal Φ) x (the Fourier transform of the spectral measure of Φ,
-from W0.spectralRepresentation), and the spectral measure of Φ gives zero mass to the complement of the closed
-forward cone (from W0.positiveEnergy + diagonalIdentity). -/
-theorem p1_L3_spectral_two_point_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g}
-    {order : ℕ → ℕ} (T : Hierarchy C) (hP : T.Properties order) (b : T.Tag) (f : TestFunction) :
-    (∀ x : Spacetime,
-      inner ℂ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1
-        (T.theory.translations.operator x
-          (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1) =
-      charFun (T.theory.energyMomentum.diagonal
-        (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1) x) ∧
-    T.theory.energyMomentum.diagonal
-        (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 forwardConeᶜ = 0 := by
-  have hW := hP.reconstruction.wightman.w0
-  set Φ := (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1 with hΦ
-  refine ⟨fun x => (hW.spectralRepresentation Φ x).symm, ?_⟩
-  have hreal := T.theory.energyMomentum.diagonalIdentity p1_measurableSet_forwardCone_compl Φ
-  rw [hW.positiveEnergy] at hreal
-  simp only [ContinuousLinearMap.zero_apply, inner_zero_right, Complex.ofReal_eq_zero] at hreal
-  first
-    | exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 hreal
-    | exact (measureReal_eq_zero_iff).1 hreal
-    | simpa [Measure.real, ENNReal.toReal_eq_zero_iff, measure_ne_top] using hreal
+theorem p1_L4a_projection_polarization_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) {region : Set Spacetime} (hR : MeasurableSet region)
+    (χ φ : H.carrier) :
+    inner ℂ χ (E.projection region φ) =
+      (((E.diagonal (χ + φ)).real region : ℂ) - ((E.diagonal (χ - φ)).real region : ℂ)
+        - Complex.I * ((E.diagonal (χ + Complex.I • φ)).real region : ℂ)
+        + Complex.I * ((E.diagonal (χ - Complex.I • φ)).real region : ℂ)) / 4 := by
+  rw [E.diagonalIdentity hR (χ + φ), E.diagonalIdentity hR (χ - φ),
+    E.diagonalIdentity hR (χ + Complex.I • φ), E.diagonalIdentity hR (χ - Complex.I • φ)]
+  simp only [map_add, map_sub, map_smul, inner_add_left, inner_add_right, inner_sub_left,
+    inner_sub_right, inner_smul_left, inner_smul_right, Complex.conj_I]
+  linear_combination
+    ((inner ℂ χ (E.projection region φ) - inner ℂ φ (E.projection region χ)) / 2) * Complex.I_sq
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
-end P1L3
+end P1L4a
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L3_spectral_two_point_under_c4prime_uniform_exponent
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4a_projection_polarization_under_c4prime_uniform_exponent
