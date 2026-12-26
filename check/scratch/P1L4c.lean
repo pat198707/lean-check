@@ -972,7 +972,7 @@ Apache License
 -/
 
 section P1L4b
--- check 4: piece (c) linearity added
+-- check 5: piece (c) linearity added (rerun after infra fault run 51978275861)
 
 /-! # P1 L4 piece (b), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. For any two states χ, φ the matrix elements R ↦ ⟨χ, P(R) φ⟩ of the energy-momentum
