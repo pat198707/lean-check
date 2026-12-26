@@ -971,7 +971,7 @@ Apache License
    limitations under the License.
 -/
 
-section P1L1
+section P1L2
 /-! # P1 L0, UNDER C4' (uniform exponent), a STRONGER assumption than C4: frozen target, statement + sorry.
 The uniform-exponent bound `hA` is assumed exactly as in C5/close/C5-target.lean. No other extra assumption:
 besides `hA` the hypotheses are only `T : Hierarchy C` and `T.Properties order`. The conclusion is the conjunction
@@ -980,43 +980,89 @@ namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
 open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
 
-/-- p1.L1, UNDER C4' (uniform exponent, stronger assumption): FW := T.continuation at n = 2 satisfies
-hFW_analytic (from Reconstructed.analytic), hFW_A (from the assumed uniform-exponent bound hA at n = 2) and
-hFW_boundary (from Reconstructed.boundary), each stated verbatim as in C5-target.lean / P1-target.lean. -/
-theorem p1_L1_FW_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
-    (T : Hierarchy C) (hP : T.Properties order)
-    (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
-      (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
-          Measurable (fun s : (Fin n → Space) => T.continuation v z s)) ∧
-      ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin n → ℂ, (∀ i, ‖z i‖ ≤ R) →
-        (∀ i j : Fin n, i < j → δ ≤ (z j).im - (z i).im) →
-        IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
-        ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) :
+/-- A spacetime point with time coordinate `a` and spatial part `y`. -/
+def p1mk (a : ℝ) (y : Space) : Spacetime :=
+  WithLp.toLp 2 (fun j : Axis => Fin.lastCases (motive := fun _ => ℝ) a (fun i : SpaceAxis => y i) j)
+
+lemma time_p1mk (a : ℝ) (y : Space) : time (p1mk a y) = a := by
+  simp [p1mk, time]
+
+lemma spatial_p1mk (a : ℝ) (y : Space) : spatial (p1mk a y) = y := by
+  ext i
+  simp [p1mk, spatial]
+
+lemma continuous_p1mk (a : ℝ) : Continuous (fun y : Space => p1mk a y) := by
+  have h : Continuous (fun y : Space => (fun j : Axis =>
+      Fin.lastCases (motive := fun _ => ℝ) a (fun i : SpaceAxis => y i) j)) := by
+    refine continuous_pi fun j => ?_
+    refine Fin.lastCases ?_ (fun i => ?_) j
+    · simp only [Fin.lastCases_last]; exact continuous_const
+    · simp only [Fin.lastCases_castSucc]
+      first
+        | exact PiLp.continuous_apply 2 _ i
+        | fun_prop
+        | continuity
+  unfold p1mk
+  first
+    | exact (PiLp.continuous_toLp 2 _).comp h
+    | fun_prop
+    | exact (PiLp.homeomorph 2 _).symm.continuous.comp h
+    | continuity
+
+/-- p1.L2, UNDER C4' (uniform exponent, stronger assumption; hA itself is not needed here):
+hFW_euclid for FW := T.continuation at n = 2, verbatim as in C5-target.lean: for every v and strictly increasing
+times t, s ↦ T.continuation v (t·I) s is continuous. Proof: Reconstructed.root identifies it with the
+selected-phase correlation at the points (t i, s i), which lie in WilsonFamily.separated 2 (the times differ),
+and Reconstructed.smooth gives continuity there. -/
+theorem p1_L2_FW_euclid_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+    (T : Hierarchy C) (hP : T.Properties order) :
     ∃ FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ,
       FW = (fun v z s => T.continuation v z s) ∧
-      (∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
-        DifferentiableOn ℂ (fun z => FW v z s) (orderedTube 2)) ∧
-      (∀ v : Fin 2 → T.Tag,
-        (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
-            Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
-        ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : Fin 2 → ℂ, (∀ i, ‖z i‖ ≤ R) →
-          (∀ i j : Fin 2, i < j → δ ≤ (z j).im - (z i).im) →
-          IntegrableOn (fun s : (Fin 2 → Space) => FW v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
-          ∫ s in {s : Fin 2 → Space | ∀ i, ‖s i‖ ≤ R}, ‖FW v z s‖ ≤ K * δ ^ (-N)) ∧
-      (∀ (v : Fin 2 → T.Tag) (height : Fin 2 → ℝ), StrictMono height →
-        ∀ tests : Fin 2 → TestFunction,
-        Tendsto (fun r => ∫ x : Points 2, FW v (complexShift r height x) (spatialPoints x) *
-          tensorTest tests x) (𝓝[>] 0)
-          (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests))) := by
-  refine ⟨fun v z s => T.continuation v z s, rfl, ?_, ?_, ?_⟩
-  · intro v s
-    exact hP.reconstruction.analytic v s
-  · intro v
-    exact hA 2 v
-  · intro v height hh tests
-    exact hP.reconstruction.boundary v height hh tests
+      (∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
+        Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s)) := by
+  refine ⟨fun v z s => T.continuation v z s, rfl, ?_⟩
+  intro v t ht
+  let X : (Fin 2 → Space) → Points 2 := fun s => WithLp.toLp 2 (fun i => p1mk (t i) (s i))
+  have hXc : Continuous X := by
+    have h : Continuous (fun s : Fin 2 → Space => (fun i => p1mk (t i) (s i))) :=
+      continuous_pi fun i => (continuous_p1mk (t i)).comp (continuous_apply i)
+    first
+      | exact (PiLp.continuous_toLp 2 _).comp h
+      | fun_prop
+      | exact (PiLp.homeomorph 2 _).symm.continuous.comp h
+      | continuity
+  have htime : ∀ s, (fun i => time ((X s).ofLp i)) = t := by
+    intro s; funext i; simp [X, time_p1mk]
+  have hsep : ∀ s, X s ∈ WilsonFamily.separated 2 := by
+    intro s
+    show Function.Injective (X s).ofLp
+    intro i j hij
+    apply ht.injective
+    have := congrArg time hij
+    simpa [X, time_p1mk] using this
+  have heq : ∀ s, T.continuation v (fun i => (t i : ℂ) * Complex.I) s =
+      T.correlation (some T.selected) v (X s) := by
+    intro s
+    have hm : StrictMono fun i => time ((X s) i) := by
+      have := htime s
+      simp only at this
+      intro i j hij
+      have h1 : time ((X s) i) = t i := congrFun this i
+      have h2 : time ((X s) j) = t j := congrFun this j
+      rw [h1, h2]; exact ht hij
+    have hr := hP.reconstruction.root v (X s) hm
+    have hi : imaginaryTimes (X s) = fun i => (t i : ℂ) * Complex.I := by
+      funext i; simp [imaginaryTimes, X, time_p1mk]
+    have hs : spatialPoints (X s) = s := by
+      funext i; simp [spatialPoints, X, spatial_p1mk]
+    rw [hi, hs] at hr
+    exact hr
+  have hcont : Continuous (fun s => T.correlation (some T.selected) v (X s)) :=
+    ((hP.reconstruction.smooth (some T.selected) v).continuousOn).comp_continuous hXc hsep
+  simp only
+  exact hcont.congr (fun s => (heq s).symm)
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
-end P1L1
+end P1L2
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L1_FW_under_c4prime_uniform_exponent
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L2_FW_euclid_under_c4prime_uniform_exponent
