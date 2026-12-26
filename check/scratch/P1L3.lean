@@ -972,6 +972,7 @@ Apache License
 -/
 
 section P1L3
+-- rerun after infra fault (run 51974882562)
 /-! # P1 L0, UNDER C4' (uniform exponent), a STRONGER assumption than C4: frozen target, statement + sorry.
 The uniform-exponent bound `hA` is assumed exactly as in C5/close/C5-target.lean. No other extra assumption:
 besides `hA` the hypotheses are only `T : Hierarchy C` and `T.Properties order`. The conclusion is the conjunction
