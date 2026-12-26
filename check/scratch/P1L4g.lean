@@ -1172,4 +1172,66 @@ theorem p1_L4f_two_step_contraction_under_c4prime_uniform_exponent {H : HilbertS
   nlinarith [norm_nonneg (c₁ • E.projection R φ + c₂ • E.projection S φ), norm_nonneg φ]
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4f
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4f_two_step_contraction_under_c4prime_uniform_exponent
+section P1L4g
+-- piece (g), session 159
+/-! # P1 L4 piece (g), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Finite families: P(⋃_{i∈s} R_i) = Σ P(R_i), Pythagoras for Σ c_i P(R_i)φ and the
+contraction bound ‖Σ_{i∈s} c_i P(R_i)φ‖ ≤ ‖φ‖ for |c_i| ≤ 1 (simple functions of energy-momentum, toward e^{-tH}). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+lemma p1_projection_finset_union {H : HilbertSpace} (E : EnergyMomentumMeasure H)
+    {ι : Type*} [DecidableEq ι] (R : ι → Set Spacetime) (hR : ∀ i, MeasurableSet (R i))
+    (hd : Pairwise (Function.onFun Disjoint R)) (s : Finset ι) (φ : H.carrier) :
+    E.projection (⋃ i ∈ s, R i) φ = ∑ i ∈ s, E.projection (R i) φ := by
+  refine Finset.induction_on s ?_ ?_
+  · simp [E.empty]
+  · intro a s ha ih
+    have hm : MeasurableSet (⋃ i ∈ s, R i) := Finset.measurableSet_biUnion s (fun i _ => hR i)
+    have hdis : Disjoint (R a) (⋃ i ∈ s, R i) :=
+      Set.disjoint_iUnion₂_right.mpr (fun i hi => hd (by rintro rfl; exact ha hi))
+    rw [Finset.set_biUnion_insert, p1_projection_union E (hR a) hm hdis, ih, Finset.sum_insert ha]
+
+lemma p1_finset_pythagoras {H : HilbertSpace} (E : EnergyMomentumMeasure H)
+    {ι : Type*} [DecidableEq ι] (R : ι → Set Spacetime) (hR : ∀ i, MeasurableSet (R i))
+    (hd : Pairwise (Function.onFun Disjoint R)) (s : Finset ι) (c : ι → ℂ) (φ : H.carrier) :
+    ‖∑ i ∈ s, c i • E.projection (R i) φ‖ ^ 2 = ∑ i ∈ s, ‖c i‖ ^ 2 * ‖E.projection (R i) φ‖ ^ 2 := by
+  refine Finset.induction_on s ?_ ?_
+  · simp
+  · intro a s ha ih
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    have h0 : inner ℂ (c a • E.projection (R a) φ) (∑ i ∈ s, c i • E.projection (R i) φ) = 0 := by
+      rw [inner_sum]
+      apply Finset.sum_eq_zero
+      intro i hi
+      rw [inner_smul_left, inner_smul_right,
+        p1_projection_inner_disjoint E (hR a) (hR i) (hd (by rintro rfl; exact ha hi))]
+      simp
+    rw [norm_add_sq (𝕜 := ℂ), h0, ih, norm_smul, mul_pow]
+    simp
+
+/-- p1.L4 piece (g), UNDER C4' (uniform exponent; hA not needed): for a pairwise disjoint family of
+measurable regions R_i, a finite set s and coefficients with ‖c_i‖ ≤ 1 on s:
+‖Σ_{i∈s} c_i P(R_i)φ‖ ≤ ‖φ‖. NOT the full step. -/
+theorem p1_L4g_finite_contraction_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) {ι : Type*} [DecidableEq ι] (R : ι → Set Spacetime)
+    (hR : ∀ i, MeasurableSet (R i)) (hd : Pairwise (Function.onFun Disjoint R)) (s : Finset ι)
+    (c : ι → ℂ) (hc : ∀ i ∈ s, ‖c i‖ ≤ 1) (φ : H.carrier) :
+    ‖∑ i ∈ s, c i • E.projection (R i) φ‖ ≤ ‖φ‖ := by
+  have h1 := p1_finset_pythagoras E R hR hd s c φ
+  have h2 := p1_finset_pythagoras E R hR hd s (fun _ => 1) φ
+  simp only [one_smul, norm_one, one_pow, one_mul] at h2
+  rw [← p1_projection_finset_union E R hR hd s φ] at h2
+  have hu := p1_projection_norm_le E (Finset.measurableSet_biUnion s (fun i _ => hR i)) φ
+  have hle : ∑ i ∈ s, ‖c i‖ ^ 2 * ‖E.projection (R i) φ‖ ^ 2 ≤ ∑ i ∈ s, ‖E.projection (R i) φ‖ ^ 2 :=
+    Finset.sum_le_sum (fun i hi => mul_le_of_le_one_left (sq_nonneg _)
+      (by have := hc i hi; nlinarith [norm_nonneg (c i)]))
+  have hsq : ‖∑ i ∈ s, c i • E.projection (R i) φ‖ ^ 2 ≤ ‖φ‖ ^ 2 := by
+    rw [h1]
+    calc _ ≤ _ := hle
+      _ = ‖E.projection (⋃ i ∈ s, R i) φ‖ ^ 2 := h2.symm
+      _ ≤ ‖φ‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hu 2
+  nlinarith [norm_nonneg (∑ i ∈ s, c i • E.projection (R i) φ), norm_nonneg φ]
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4g
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4g_finite_contraction_under_c4prime_uniform_exponent
