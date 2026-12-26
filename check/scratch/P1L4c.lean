@@ -972,7 +972,7 @@ Apache License
 -/
 
 section P1L4b
--- check 3 (after decidability fix)
+-- check 4: piece (c) linearity added
 
 /-! # P1 L4 piece (b), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. For any two states χ, φ the matrix elements R ↦ ⟨χ, P(R) φ⟩ of the energy-momentum
@@ -1011,7 +1011,25 @@ theorem p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent {H : Hilb
        simp [p1SpecMeasure, hR])
     | (unfold p1SpecMeasure; simp [hR])
 
+lemma p1SpecMeasure_apply {H : HilbertSpace} (E : EnergyMomentumMeasure H) (χ φ : H.carrier)
+    {region : Set Spacetime} (hR : MeasurableSet region) :
+    p1SpecMeasure E χ φ region = inner ℂ χ (E.projection region φ) := by
+  classical
+  first
+    | simp [p1SpecMeasure, hR]
+    | (unfold p1SpecMeasure; simp [hR])
+
+/-- p1.L4 piece (c), UNDER C4' (uniform exponent; hA not needed): μ_{χ,φ} is linear in φ. NOT the full step. -/
+theorem p1_L4c_spectral_measure_linear_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (χ φ₁ φ₂ : H.carrier) (c : ℂ) :
+    p1SpecMeasure E χ (c • φ₁ + φ₂) = c • p1SpecMeasure E χ φ₁ + p1SpecMeasure E χ φ₂ := by
+  ext s hs
+  rw [VectorMeasure.add_apply, VectorMeasure.smul_apply, p1SpecMeasure_apply E _ _ hs,
+    p1SpecMeasure_apply E _ _ hs, p1SpecMeasure_apply E _ _ hs]
+  simp [map_add, map_smul, inner_add_right, inner_smul_right]
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4b
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4c_spectral_measure_linear_under_c4prime_uniform_exponent
