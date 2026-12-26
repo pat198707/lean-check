@@ -1235,7 +1235,7 @@ theorem p1_L4g_finite_contraction_under_c4prime_uniform_exponent {H : HilbertSpa
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4g
 section P1L4h
--- piece (h), session 159 (check 2: rerun after infra fault 51991929709)
+-- piece (h), session 159 (check 3: rerun after infra faults 51991929709, 51992437194)
 /-! # P1 L4 piece (h), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Countable simple functions of energy-momentum: for a pairwise disjoint sequence of measurable
 regions and coefficients ‖c_i‖ ≤ 1 the series Σ c_i P(R_i)φ converges and its sum has norm ≤ ‖φ‖. -/
