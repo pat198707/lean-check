@@ -1272,4 +1272,37 @@ theorem p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent {H : 
       (fun i _ => hc i) φ)
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4h
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent
+section P1L4i
+-- piece (i), session 160
+/-! # P1 L4 piece (i), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Uniform approximation estimate for countable simple functions of energy-momentum: if two
+coefficient sequences (bounded by 1) differ by at most ε > 0 everywhere, the two series differ in norm by at most ε‖φ‖.
+This is the Cauchy estimate needed to define e^{-tH} as a limit of step-function operators. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- p1.L4 piece (i), UNDER C4' (uniform exponent; hA not needed). NOT the full step. -/
+theorem p1_L4i_simple_approx_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (R : ℕ → Set Spacetime) (hR : ∀ i, MeasurableSet (R i))
+    (hd : Pairwise (Function.onFun Disjoint R)) (c d : ℕ → ℂ) (hc : ∀ i, ‖c i‖ ≤ 1) (hdd : ∀ i, ‖d i‖ ≤ 1)
+    (ε : ℝ) (hε : 0 < ε) (hcd : ∀ i, ‖c i - d i‖ ≤ ε) (φ : H.carrier) :
+    ‖∑' i, c i • E.projection (R i) φ - ∑' i, d i • E.projection (R i) φ‖ ≤ ε * ‖φ‖ := by
+  have hc' := (p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent E R hR hd c hc φ).1
+  have hd' := (p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent E R hR hd d hdd φ).1
+  have hb : ∀ i, ‖(c i - d i) / (ε : ℂ)‖ ≤ 1 := by
+    intro i
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hε.le, div_le_one hε]
+    exact hcd i
+  have he := p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent E R hR hd
+    (fun i => (c i - d i) / (ε : ℂ)) hb φ
+  have hε0 : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hε.ne'
+  have heq : ∑' i, c i • E.projection (R i) φ - ∑' i, d i • E.projection (R i) φ =
+      (ε : ℂ) • ∑' i, ((c i - d i) / (ε : ℂ)) • E.projection (R i) φ := by
+    rw [← he.1.tsum_const_smul, ← hc'.tsum_sub hd']
+    refine tsum_congr (fun i => ?_)
+    rw [smul_smul, mul_div_cancel₀ _ hε0, sub_smul]
+  rw [heq, norm_smul, Complex.norm_real, Real.norm_of_nonneg hε.le]
+  exact mul_le_mul_of_nonneg_left he.2 hε.le
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4i
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4i_simple_approx_under_c4prime_uniform_exponent
