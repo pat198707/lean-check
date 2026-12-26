@@ -1105,7 +1105,7 @@ theorem p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent {H : HilbertSp
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4e
 section P1L4f
--- piece (f), session 158 (check 3: onFun + omega fix)
+-- piece (f), session 158 (check 4: HasSum type ascription)
 /-! # P1 L4 piece (f), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Finite additivity P(R ∪ S) = P(R) + P(S) for disjoint measurable R, S, and the contraction
 bound ‖c₁ P(R)φ + c₂ P(S)φ‖ ≤ ‖φ‖ for |c₁|, |c₂| ≤ 1 (two-step simple functions, toward e^{-tH}). -/
@@ -1140,8 +1140,8 @@ lemma p1_projection_union {H : HilbertSpace} (E : EnergyMomentumMeasure H)
   have h := E.countablyAdditive f hf hdisj φ
   rw [hU] at h
   have h2 : HasSum (fun i => E.projection (f i) φ) (E.projection R φ + E.projection S φ) := by
-    have hs := hasSum_sum_of_ne_finset_zero (s := ({0, 1} : Finset ℕ))
-      (f := fun i => E.projection (f i) φ) (by
+    have hs : HasSum (fun i => E.projection (f i) φ)
+        (∑ i ∈ ({0, 1} : Finset ℕ), E.projection (f i) φ) := hasSum_sum_of_ne_finset_zero (by
         intro i hi
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
         simp [f, hi.1, hi.2, E.empty])
