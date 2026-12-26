@@ -1399,7 +1399,7 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4k
 
 section P1L4l
--- piece (l), session 161 (check 2: tsum_add renamed)
+-- piece (l), session 161 (check 3: tsum_add renamed; rerun after infra fault 51998122379)
 /-! # P1 L4 piece (l), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Dyadic refinement bound: the step-function approximation of e^{-tH} on slabs of width 2δ
 differs from the one on slabs of width δ by at most tδ‖φ‖ (the regrouping uses tsum_even_add_odd). -/
