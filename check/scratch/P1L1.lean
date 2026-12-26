@@ -971,7 +971,7 @@ Apache License
    limitations under the License.
 -/
 
-section P1L0
+section P1L1
 /-! # P1 L0, UNDER C4' (uniform exponent), a STRONGER assumption than C4: frozen target, statement + sorry.
 The uniform-exponent bound `hA` is assumed exactly as in C5/close/C5-target.lean. No other extra assumption:
 besides `hA` the hypotheses are only `T : Hierarchy C` and `T.Properties order`. The conclusion is the conjunction
@@ -980,7 +980,10 @@ namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
 open OMA.S_wpc_yang_mills_existence_and_mass_gap.YangMills.Hierarchy
 
-theorem p1_spectral_data_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
+/-- p1.L1, UNDER C4' (uniform exponent, stronger assumption): FW := T.continuation at n = 2 satisfies
+hFW_analytic (from Reconstructed.analytic), hFW_A (from the assumed uniform-exponent bound hA at n = 2) and
+hFW_boundary (from Reconstructed.boundary), each stated verbatim as in C5-target.lean / P1-target.lean. -/
+theorem p1_L1_FW_under_c4prime_uniform_exponent {g : GaugeGroup} {C : WilsonFamily g} {order : ℕ → ℕ}
     (T : Hierarchy C) (hP : T.Properties order)
     (hA : ∀ (n : ℕ) (v : Fin n → T.Tag),
       (∀ z : Fin n → ℂ, StrictMono (fun i => (z i).im) →
@@ -990,10 +993,9 @@ theorem p1_spectral_data_under_c4prime_uniform_exponent {g : GaugeGroup} {C : Wi
         IntegrableOn (fun s : (Fin n → Space) => T.continuation v z s) {s | ∀ i, ‖s i‖ ≤ R} ∧
         ∫ s in {s : Fin n → Space | ∀ i, ‖s i‖ ≤ R}, ‖T.continuation v z s‖ ≤ K * δ ^ (-N)) :
     ∃ FW : (Fin 2 → T.Tag) → (Fin 2 → ℂ) → (Fin 2 → Space) → ℂ,
+      FW = (fun v z s => T.continuation v z s) ∧
       (∀ (v : Fin 2 → T.Tag) (s : Fin 2 → Space),
         DifferentiableOn ℂ (fun z => FW v z s) (orderedTube 2)) ∧
-      (∀ (v : Fin 2 → T.Tag) (t : Fin 2 → ℝ), StrictMono t →
-        Continuous (fun s : Fin 2 → Space => FW v (fun i => (t i : ℂ) * Complex.I) s)) ∧
       (∀ v : Fin 2 → T.Tag,
         (∀ z : Fin 2 → ℂ, StrictMono (fun i => (z i).im) →
             Measurable (fun s : (Fin 2 → Space) => FW v z s)) ∧
@@ -1005,40 +1007,16 @@ theorem p1_spectral_data_under_c4prime_uniform_exponent {g : GaugeGroup} {C : Wi
         ∀ tests : Fin 2 → TestFunction,
         Tendsto (fun r => ∫ x : Points 2, FW v (complexShift r height x) (spatialPoints x) *
           tensorTest tests x) (𝓝[>] 0)
-          (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests))) ∧
-    ∃ ψ : T.Tag → (Points 1 → ℂ) → T.H.carrier,
-      (∀ (a b : Fin 1 → T.Tag) (h : Points 1 → ℂ),
-        T.theory.adjointLabel (T.toLabel (a 0).1 (a 0).2) = T.toLabel (b 0).1 (b 0).2 →
-        Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
-        ∀ r : ℝ, 0 ≤ r →
-          (∫ x : Points 1, ∫ y : Points 1,
-              FW (Fin.append a b)
-                (imaginaryTimes (WithLp.toLp 2 (Fin.append x.ofLp
-                  (fun i => y.ofLp i + EuclideanSpace.single timeAxis r)) : Points 2))
-                (spatialPoints (WithLp.toLp 2 (Fin.append x.ofLp
-                  (fun i => y.ofLp i + EuclideanSpace.single timeAxis r)) : Points 2)) *
-              starRingEnd ℂ (h (WithLp.toLp 2 (fun i =>
-                x.ofLp i - (2 * time (x.ofLp i)) • EuclideanSpace.single timeAxis (1 : ℝ)))) * h y) =
-            ((∫ p, Real.exp (-(r * time p)) ∂(T.theory.energyMomentum.diagonal (ψ (b 0) h)) : ℝ) : ℂ)) ∧
-    ∃ G : T.H.carrier → T.Tag → ℂ → Space → ℂ,
-      (∀ (χ : T.H.carrier) (b : T.Tag) (s : Space),
-        DifferentiableOn ℂ (fun z => G χ b z s) {z : ℂ | 0 < z.im}) ∧
-      (∀ (χ : T.H.carrier) (b : T.Tag),
-        (∀ z : ℂ, 0 < z.im → Measurable (fun s : Space => G χ b z s)) ∧
-        ∃ N : ℝ, ∀ R : ℝ, ∃ K : ℝ, ∀ δ : ℝ, 0 < δ → δ ≤ 1 → ∀ z : ℂ, ‖z‖ ≤ R → δ ≤ z.im →
-          IntegrableOn (fun s : Space => G χ b z s) {s | ‖s‖ ≤ R} ∧
-          ∫ s in {s : Space | ‖s‖ ≤ R}, ‖G χ b z s‖ ≤ K * δ ^ (-N)) ∧
-      (∀ (χ : T.H.carrier) (b : T.Tag) (h : Points 1 → ℂ),
-        Continuous h → HasCompactSupport h → tsupport h ⊆ {y | ∀ i, 0 < time (y i)} →
-          inner ℂ χ (ψ b h) =
-            ∫ y : Points 1, G χ b ((time (y.ofLp 0) : ℂ) * Complex.I) (spatial (y.ofLp 0)) * h y) ∧
-      (∀ (χ : T.H.carrier) (b : T.Tag) (f : TestFunction),
-        Tendsto (fun r : ℝ => ∫ x : Spacetime, G χ b ((time x : ℂ) + (r : ℂ) * Complex.I) (spatial x) * f x)
-          (𝓝[>] 0)
-          (𝓝 (inner ℂ χ (T.theory.fields.field (T.toLabel b.1 b.2) f T.theory.fields.vacuum).1))) := by
-  sorry
+          (𝓝 (T.theory.fields.vacuumExpectation (fun i => T.toLabel (v i).1 (v i).2) tests))) := by
+  refine ⟨fun v z s => T.continuation v z s, rfl, ?_, ?_, ?_⟩
+  · intro v s
+    exact hP.reconstruction.analytic v s
+  · intro v
+    exact hA 2 v
+  · intro v height hh tests
+    exact hP.reconstruction.boundary v height hh tests
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
-end P1L0
+end P1L1
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_spectral_data_under_c4prime_uniform_exponent
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L1_FW_under_c4prime_uniform_exponent
