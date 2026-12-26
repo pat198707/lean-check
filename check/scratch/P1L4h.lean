@@ -1234,4 +1234,42 @@ theorem p1_L4g_finite_contraction_under_c4prime_uniform_exponent {H : HilbertSpa
   nlinarith [norm_nonneg (∑ i ∈ s, c i • E.projection (R i) φ), norm_nonneg φ]
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4g
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4g_finite_contraction_under_c4prime_uniform_exponent
+section P1L4h
+-- piece (h), session 159
+/-! # P1 L4 piece (h), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Countable simple functions of energy-momentum: for a pairwise disjoint sequence of measurable
+regions and coefficients ‖c_i‖ ≤ 1 the series Σ c_i P(R_i)φ converges and its sum has norm ≤ ‖φ‖. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- p1.L4 piece (h), UNDER C4' (uniform exponent; hA not needed). NOT the full step. -/
+theorem p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (R : ℕ → Set Spacetime) (hR : ∀ i, MeasurableSet (R i))
+    (hd : Pairwise (Function.onFun Disjoint R)) (c : ℕ → ℂ) (hc : ∀ i, ‖c i‖ ≤ 1) (φ : H.carrier) :
+    Summable (fun i => c i • E.projection (R i) φ) ∧
+      ‖∑' i, c i • E.projection (R i) φ‖ ≤ ‖φ‖ := by
+  have hP := E.countablyAdditive R hR hd φ
+  have hS : Summable (fun i => c i • E.projection (R i) φ) := by
+    rw [summable_iff_vanishing_norm]
+    intro ε hε
+    obtain ⟨s, hs⟩ := (summable_iff_vanishing_norm.mp hP.summable) ε hε
+    refine ⟨s, fun t ht => ?_⟩
+    have h1 := p1_finset_pythagoras E R hR hd t c φ
+    have h2 := p1_finset_pythagoras E R hR hd t (fun _ => 1) φ
+    simp only [one_smul, norm_one, one_pow, one_mul] at h2
+    have hle : ∑ i ∈ t, ‖c i‖ ^ 2 * ‖E.projection (R i) φ‖ ^ 2 ≤ ∑ i ∈ t, ‖E.projection (R i) φ‖ ^ 2 :=
+      Finset.sum_le_sum (fun i _ => mul_le_of_le_one_left (sq_nonneg _)
+        (by have := hc i; nlinarith [norm_nonneg (c i)]))
+    have hsq : ‖∑ i ∈ t, c i • E.projection (R i) φ‖ ^ 2 ≤ ‖∑ i ∈ t, E.projection (R i) φ‖ ^ 2 := by
+      rw [h1, h2]; exact hle
+    have hlt := hs t ht
+    nlinarith [norm_nonneg (∑ i ∈ t, c i • E.projection (R i) φ),
+      norm_nonneg (∑ i ∈ t, E.projection (R i) φ)]
+  refine ⟨hS, ?_⟩
+  have ht := hS.hasSum.tendsto_sum_nat
+  exact le_of_tendsto' ht.norm (fun n =>
+    p1_L4g_finite_contraction_under_c4prime_uniform_exponent E R hR hd (Finset.range n) c
+      (fun i _ => hc i) φ)
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4h
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4h_countable_simple_contraction_under_c4prime_uniform_exponent
