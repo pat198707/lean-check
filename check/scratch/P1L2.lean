@@ -1049,6 +1049,7 @@ theorem p1_L2_FW_euclid_under_c4prime_uniform_exponent {g : GaugeGroup} {C : Wil
       intro i j hij
       have h1 : time ((X s) i) = t i := congrFun this i
       have h2 : time ((X s) j) = t j := congrFun this j
+      show time ((X s).ofLp i) < time ((X s).ofLp j)
       rw [h1, h2]; exact ht hij
     have hr := hP.reconstruction.root v (X s) hm
     have hi : imaginaryTimes (X s) = fun i => (t i : ℂ) * Complex.I := by
