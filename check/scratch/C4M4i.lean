@@ -1,5 +1,5 @@
 import Mathlib
--- rerun after infra fault (run 51869564448)
+-- check3: fix line 469 (rw already closed goal)
 /-! c4.M4 piece (Session 147): the tensor-test class is closed under d/dx, and hlim (stuck-pack form) transfers to the
   u-derivative test ∂_u (t0 ⊗ t1) = t0 ⊗ t1' - t0' ⊗ t1  (u = (q2-q1)/2, a = (q1+q2)/2, ∂_u = ∂_{q2} - ∂_{q1}). -/
 open MeasureTheory Set Filter Topology Complex
@@ -466,7 +466,7 @@ theorem ibp_limit (k : ℕ) {G : ℝ → ℕ → ℂ → ℂ} {f : ℝ → ℂ �
   · rw [Complex.real_smul]
     simp only [mul_assoc]
     rw [integral_const_mul]
-    ring
+    all_goals ring
   · intro a u
     have him : 0 < ((u : ℂ) + (y : ℂ) * I).im := by simpa using hy'
     rw [hGk a _ him]
