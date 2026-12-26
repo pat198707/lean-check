@@ -971,31 +971,34 @@ Apache License
    limitations under the License.
 -/
 
-section P1L4a
+section P1L4b
 
-/-! # P1 L4 piece (a), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
-NOT the full step p1.L4. Polarisation of the energy-momentum measure: for a measurable region R and any two
-states χ, φ, the matrix element ⟨χ, P(R) φ⟩ is the polarised combination of the four diagonal spectral
-measures of χ ± φ, χ ± iφ evaluated on R. This is the identity needed to define the complex spectral measures
-⟨χ, P(·) φ⟩ (and then e^{-tH} by integration) from `diagonal`. -/
+/-! # P1 L4 piece (b), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. For any two states χ, φ the matrix elements R ↦ ⟨χ, P(R) φ⟩ of the energy-momentum
+projections form a Mathlib complex measure (countably additive from `countablyAdditive`, zero on ∅). -/
 namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
 
-theorem p1_L4a_projection_polarization_under_c4prime_uniform_exponent {H : HilbertSpace}
-    (E : EnergyMomentumMeasure H) {region : Set Spacetime} (hR : MeasurableSet region)
-    (χ φ : H.carrier) :
-    inner ℂ χ (E.projection region φ) =
-      (((E.diagonal (χ + φ)).real region : ℂ) - ((E.diagonal (χ - φ)).real region : ℂ)
-        - Complex.I * ((E.diagonal (χ + Complex.I • φ)).real region : ℂ)
-        + Complex.I * ((E.diagonal (χ - Complex.I • φ)).real region : ℂ)) / 4 := by
-  rw [E.diagonalIdentity hR (χ + φ), E.diagonalIdentity hR (χ - φ),
-    E.diagonalIdentity hR (χ + Complex.I • φ), E.diagonalIdentity hR (χ - Complex.I • φ)]
-  simp only [map_add, map_sub, map_smul, inner_add_left, inner_add_right, inner_sub_left,
-    inner_sub_right, inner_smul_left, inner_smul_right, Complex.conj_I]
-  linear_combination
-    ((inner ℂ χ (E.projection region φ) - inner ℂ φ (E.projection region χ)) / 2) * Complex.I_sq
+/-- The complex spectral measure μ_{χ,φ}(R) = ⟨χ, P(R) φ⟩ (0 on non-measurable sets). -/
+noncomputable def p1SpecMeasure {H : HilbertSpace} (E : EnergyMomentumMeasure H) (χ φ : H.carrier) :
+    MeasureTheory.ComplexMeasure Spacetime where
+  measureOf' s := if MeasurableSet s then inner ℂ χ (E.projection s φ) else 0
+  empty' := by simp [E.empty]
+  not_measurable' s hs := by simp [hs]
+  m_iUnion' f hf hdisj := by
+    have h := (innerSL ℂ χ).hasSum (E.countablyAdditive f hf hdisj φ)
+    simp only [innerSL_apply_apply] at h
+    simpa [hf, MeasurableSet.iUnion hf] using h
+
+theorem p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (χ φ : H.carrier) :
+    ∃ μ : MeasureTheory.ComplexMeasure Spacetime,
+      ∀ region : Set Spacetime, MeasurableSet region → μ region = inner ℂ χ (E.projection region φ) := by
+  refine ⟨p1SpecMeasure E χ φ, fun region hR => ?_⟩
+  show (if MeasurableSet region then inner ℂ χ (E.projection region φ) else 0) = _
+  simp [hR]
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
-end P1L4a
+end P1L4b
 
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4a_projection_polarization_under_c4prime_uniform_exponent
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent
