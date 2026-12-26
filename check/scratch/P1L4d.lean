@@ -1,4 +1,4 @@
--- Session 157: piece (d) added on top of (c).
+-- Session 157: piece (d) added on top of (c); rerun after infra fault 51981054392.
 import Mathlib
 
 -- SPDX-License-Identifier: Apache-2.0
