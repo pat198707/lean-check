@@ -1105,7 +1105,7 @@ theorem p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent {H : HilbertSp
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4e
 section P1L4f
--- piece (f), session 158
+-- piece (f), session 158 (check 2: onFun fix)
 /-! # P1 L4 piece (f), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Finite additivity P(R ∪ S) = P(R) + P(S) for disjoint measurable R, S, and the contraction
 bound ‖c₁ P(R)φ + c₂ P(S)φ‖ ≤ ‖φ‖ for |c₁|, |c₂| ≤ 1 (two-step simple functions, toward e^{-tH}). -/
@@ -1120,7 +1120,7 @@ lemma p1_projection_union {H : HilbertSpace} (E : EnergyMomentumMeasure H)
   let f : ℕ → Set Spacetime := fun i => if i = 0 then R else if i = 1 then S else ∅
   have hf : ∀ i, MeasurableSet (f i) := by
     intro i; simp only [f]; split_ifs <;> simp [hR, hS]
-  have hdisj : Pairwise (Disjoint on f) := by
+  have hdisj : Pairwise (Function.onFun Disjoint f) := by
     intro i j hij
     simp only [Function.onFun, f]
     split_ifs <;> first | exact hd | exact hd.symm | simp | simp_all | (subst_vars; omega)
@@ -1133,7 +1133,7 @@ lemma p1_projection_union {H : HilbertSpace} (E : EnergyMomentumMeasure H)
       split_ifs at hi
       · exact Or.inl hi
       · exact Or.inr hi
-      · exact absurd hi (Set.notMem_empty x)
+      · simp at hi
     · rintro (h | h)
       · exact ⟨0, by simpa [f] using h⟩
       · exact ⟨1, by simpa [f] using h⟩
