@@ -1351,4 +1351,50 @@ theorem p1_L4j_projection_cone_superset_under_c4prime_uniform_exponent {H : Hilb
   simpa using hu.symm
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4j
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4j_projection_cone_superset_under_c4prime_uniform_exponent
+section P1L4k
+-- piece (k), session 160
+/-! # P1 L4 piece (k), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Under positive energy (projection onto the complement of the forward cone is zero), the
+time slabs {kδ ≤ time < (k+1)δ}, k = 0,1,2,..., resolve the identity: Σ_k P(slab_k)φ = φ. These slabs carry the
+step-function approximations Σ_k e^{-t k δ} P(slab_k)φ of the damping operator. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+/-- p1.L4 piece (k), UNDER C4' (uniform exponent; hA not needed). NOT the full step. -/
+theorem p1_L4k_slab_resolution_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (hpos : E.projection forwardConeᶜ = 0) (δ : ℝ) (hδ : 0 < δ)
+    (φ : H.carrier) :
+    HasSum (fun k : ℕ => E.projection {p : Spacetime | (k : ℝ) * δ ≤ time p ∧ time p < ((k : ℝ) + 1) * δ} φ) φ := by
+  let R : ℕ → Set Spacetime := fun k => {p : Spacetime | (k : ℝ) * δ ≤ time p ∧ time p < ((k : ℝ) + 1) * δ}
+  show HasSum (fun k => E.projection (R k) φ) φ
+  have ht : Measurable (fun x : Spacetime => time x) := by
+    unfold time
+    first
+      | exact (PiLp.continuous_apply 2 _ timeAxis).measurable
+      | fun_prop
+      | measurability
+  have hR : ∀ k, MeasurableSet (R k) := fun k =>
+    (measurableSet_le measurable_const ht).inter (measurableSet_lt ht measurable_const)
+  have hd : Pairwise (Function.onFun Disjoint R) := by
+    intro k l hkl
+    rw [Function.onFun, Set.disjoint_left]
+    rintro p ⟨h1, h2⟩ ⟨h3, h4⟩
+    rcases lt_or_gt_of_ne hkl with h | h
+    · have hkl' : (k : ℝ) + 1 ≤ l := by exact_mod_cast h
+      nlinarith
+    · have hkl' : (l : ℝ) + 1 ≤ k := by exact_mod_cast h
+      nlinarith
+  have hsub : forwardCone ⊆ ⋃ k, R k := by
+    intro p hp
+    have h0 : 0 ≤ time p := le_trans (norm_nonneg _) hp
+    have ha : 0 ≤ time p / δ := div_nonneg h0 hδ.le
+    simp only [R, Set.mem_iUnion, Set.mem_setOf_eq]
+    refine ⟨⌊time p / δ⌋₊, ?_, ?_⟩
+    · exact (le_div_iff₀ hδ).mp (Nat.floor_le ha)
+    · exact (div_lt_iff₀ hδ).mp (Nat.lt_floor_add_one _)
+  have hsum := E.countablyAdditive R hR hd φ
+  rwa [p1_L4j_projection_cone_superset_under_c4prime_uniform_exponent E hpos (MeasurableSet.iUnion hR) hsub φ]
+    at hsum
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4k
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4k_slab_resolution_under_c4prime_uniform_exponent
