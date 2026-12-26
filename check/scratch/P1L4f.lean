@@ -1104,4 +1104,72 @@ theorem p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent {H : HilbertSp
     | (rw [norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h0, norm_smul, norm_smul, mul_pow, mul_pow])
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4e
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent
+section P1L4f
+-- piece (f), session 158
+/-! # P1 L4 piece (f), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Finite additivity P(R ∪ S) = P(R) + P(S) for disjoint measurable R, S, and the contraction
+bound ‖c₁ P(R)φ + c₂ P(S)φ‖ ≤ ‖φ‖ for |c₁|, |c₂| ≤ 1 (two-step simple functions, toward e^{-tH}). -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+lemma p1_projection_union {H : HilbertSpace} (E : EnergyMomentumMeasure H)
+    {R S : Set Spacetime} (hR : MeasurableSet R) (hS : MeasurableSet S) (hd : Disjoint R S)
+    (φ : H.carrier) :
+    E.projection (R ∪ S) φ = E.projection R φ + E.projection S φ := by
+  classical
+  let f : ℕ → Set Spacetime := fun i => if i = 0 then R else if i = 1 then S else ∅
+  have hf : ∀ i, MeasurableSet (f i) := by
+    intro i; simp only [f]; split_ifs <;> simp [hR, hS]
+  have hdisj : Pairwise (Disjoint on f) := by
+    intro i j hij
+    simp only [Function.onFun, f]
+    split_ifs <;> first | exact hd | exact hd.symm | simp | simp_all | (subst_vars; omega)
+  have hU : (⋃ i, f i) = R ∪ S := by
+    ext x
+    simp only [Set.mem_iUnion, Set.mem_union]
+    constructor
+    · rintro ⟨i, hi⟩
+      simp only [f] at hi
+      split_ifs at hi
+      · exact Or.inl hi
+      · exact Or.inr hi
+      · exact absurd hi (Set.notMem_empty x)
+    · rintro (h | h)
+      · exact ⟨0, by simpa [f] using h⟩
+      · exact ⟨1, by simpa [f] using h⟩
+  have h := E.countablyAdditive f hf hdisj φ
+  rw [hU] at h
+  have h2 : HasSum (fun i => E.projection (f i) φ) (E.projection R φ + E.projection S φ) := by
+    have hs := hasSum_sum_of_ne_finset_zero (s := ({0, 1} : Finset ℕ))
+      (f := fun i => E.projection (f i) φ) (by
+        intro i hi
+        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+        simp [f, hi.1, hi.2, E.empty])
+    rw [Finset.sum_pair (by norm_num)] at hs
+    simpa [f] using hs
+  exact h.unique h2
+
+/-- p1.L4 piece (f), UNDER C4' (uniform exponent; hA not needed): for disjoint measurable R, S and
+‖c₁‖ ≤ 1, ‖c₂‖ ≤ 1: ‖c₁ P(R)φ + c₂ P(S)φ‖ ≤ ‖φ‖. NOT the full step. -/
+theorem p1_L4f_two_step_contraction_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) {R S : Set Spacetime} (hR : MeasurableSet R) (hS : MeasurableSet S)
+    (hd : Disjoint R S) {c₁ c₂ : ℂ} (hc₁ : ‖c₁‖ ≤ 1) (hc₂ : ‖c₂‖ ≤ 1) (φ : H.carrier) :
+    ‖c₁ • E.projection R φ + c₂ • E.projection S φ‖ ≤ ‖φ‖ := by
+  have e := p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent E hR hS hd c₁ c₂ φ
+  have e1 := p1_L4e_disjoint_pythagoras_under_c4prime_uniform_exponent E hR hS hd 1 1 φ
+  simp only [one_smul, norm_one, one_pow, one_mul] at e1
+  have hu := p1_projection_norm_le E (hR.union hS) φ
+  rw [p1_projection_union E hR hS hd] at hu
+  have hu2 : ‖E.projection R φ + E.projection S φ‖ ^ 2 ≤ ‖φ‖ ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) hu 2
+  have hq1 : ‖c₁‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg c₁]
+  have hq2 : ‖c₂‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg c₂]
+  have hx2 : ‖c₁ • E.projection R φ + c₂ • E.projection S φ‖ ^ 2 ≤ ‖φ‖ ^ 2 := by
+    rw [e]
+    have a1 := mul_le_of_le_one_left (sq_nonneg ‖E.projection R φ‖) hq1
+    have a2 := mul_le_of_le_one_left (sq_nonneg ‖E.projection S φ‖) hq2
+    linarith
+  nlinarith [norm_nonneg (c₁ • E.projection R φ + c₂ • E.projection S φ), norm_nonneg φ]
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4f
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4f_two_step_contraction_under_c4prime_uniform_exponent
