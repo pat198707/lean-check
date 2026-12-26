@@ -1399,7 +1399,7 @@ end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4k
 
 section P1L4l
--- piece (l), session 161
+-- piece (l), session 161 (check 2: tsum_add renamed)
 /-! # P1 L4 piece (l), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. Dyadic refinement bound: the step-function approximation of e^{-tH} on slabs of width 2δ
 differs from the one on slabs of width δ by at most tδ‖φ‖ (the regrouping uses tsum_even_add_odd). -/
@@ -1492,7 +1492,11 @@ theorem p1_L4l_dyadic_refinement_under_c4prime_uniform_exponent {H : HilbertSpac
       smul_add]
   have hregroup : ∑' k : ℕ, e k • E.projection (p1Slab (2 * δ) k) φ =
       ∑' j : ℕ, c j • E.projection (p1Slab δ j) φ := by
-    rw [tsum_congr hsplit, tsum_add sE sO]
+    rw [tsum_congr hsplit]
+    first
+      | rw [Summable.tsum_add sE sO]
+      | rw [sE.tsum_add sO]
+      | rw [tsum_add sE sO]
     have hE' : (fun k => e k • E.projection (p1Slab δ (2 * k)) φ) =
         (fun k => (fun j => c j • E.projection (p1Slab δ j) φ) (2 * k)) := by
       funext k; simp only [hce]
@@ -1500,7 +1504,11 @@ theorem p1_L4l_dyadic_refinement_under_c4prime_uniform_exponent {H : HilbertSpac
         (fun k => (fun j => c j • E.projection (p1Slab δ j) φ) (2 * k + 1)) := by
       funext k; simp only [hco]
     rw [hE', hO']
-    exact tsum_even_add_odd (by rw [← hE']; exact sE) (by rw [← hO']; exact sO)
+    have sE' : Summable (fun k => (fun j => c j • E.projection (p1Slab δ j) φ) (2 * k)) := by rw [← hE']; exact sE
+    have sO' : Summable (fun k => (fun j => c j • E.projection (p1Slab δ j) φ) (2 * k + 1)) := by rw [← hO']; exact sO
+    first
+      | exact tsum_even_add_odd sE' sO'
+      | exact Summable.tsum_even_add_odd sE' sO'
   rw [hregroup]
   refine p1_L4i_simple_approx_under_c4prime_uniform_exponent E (p1Slab δ) hA hdA c d hc1 hd1 (t * δ)
     (by positivity) ?_ φ
