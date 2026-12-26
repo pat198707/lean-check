@@ -972,6 +972,7 @@ Apache License
 -/
 
 section P1L4b
+-- check 3 (after decidability fix)
 
 /-! # P1 L4 piece (b), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
 NOT the full step p1.L4. For any two states χ, φ the matrix elements R ↦ ⟨χ, P(R) φ⟩ of the energy-momentum
@@ -981,22 +982,34 @@ open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Com
 
 /-- The complex spectral measure μ_{χ,φ}(R) = ⟨χ, P(R) φ⟩ (0 on non-measurable sets). -/
 noncomputable def p1SpecMeasure {H : HilbertSpace} (E : EnergyMomentumMeasure H) (χ φ : H.carrier) :
-    MeasureTheory.ComplexMeasure Spacetime where
-  measureOf' s := if MeasurableSet s then inner ℂ χ (E.projection s φ) else 0
-  empty' := by simp [E.empty]
-  not_measurable' s hs := by simp [hs]
-  m_iUnion' f hf hdisj := by
-    have h := (innerSL ℂ χ).hasSum (E.countablyAdditive f hf hdisj φ)
-    simp only [innerSL_apply_apply] at h
-    simpa [hf, MeasurableSet.iUnion hf] using h
+    MeasureTheory.ComplexMeasure Spacetime := by
+  classical
+  exact
+  { measureOf' := fun s => if MeasurableSet s then inner ℂ χ (E.projection s φ) else 0
+    empty' := by simp [E.empty]
+    not_measurable' := fun s hs => by simp [hs]
+    m_iUnion' := fun f hf hdisj => by
+      have h0 := E.countablyAdditive f hf hdisj φ
+      have h : HasSum (fun i => inner ℂ χ (E.projection (f i) φ))
+          (inner ℂ χ (E.projection (⋃ i, f i) φ)) := by
+        first
+          | exact (innerSL ℂ χ).hasSum h0
+          | exact h0.mapL (innerSL ℂ χ)
+          | simpa using (innerSL ℂ χ).hasSum h0
+      rw [if_pos (MeasurableSet.iUnion hf)]
+      simpa only [if_pos (hf _)] using h }
 
 theorem p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent {H : HilbertSpace}
     (E : EnergyMomentumMeasure H) (χ φ : H.carrier) :
     ∃ μ : MeasureTheory.ComplexMeasure Spacetime,
       ∀ region : Set Spacetime, MeasurableSet region → μ region = inner ℂ χ (E.projection region φ) := by
   refine ⟨p1SpecMeasure E χ φ, fun region hR => ?_⟩
-  show (if MeasurableSet region then inner ℂ χ (E.projection region φ) else 0) = _
-  simp [hR]
+  classical
+  first
+    | simp [p1SpecMeasure, hR]
+    | (show (p1SpecMeasure E χ φ).measureOf' region = _
+       simp [p1SpecMeasure, hR])
+    | (unfold p1SpecMeasure; simp [hR])
 
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4b
