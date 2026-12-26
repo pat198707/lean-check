@@ -425,4 +425,55 @@ theorem ibp_tensor_pairing (k : ℕ) {G : ℝ → ℕ → ℂ → ℂ} (y : ℝ)
 end C4M4h
 end C4M4h
 
-#print axioms C4M4h.ibp_tensor_pairing
+/-! ## C4M4i (Session 153): the honest derivative-test limit. If G a k = c · f a on Im > 0 (e.g. G = F - I^L H, c = I^L),
+  then the pairing of G a 0 at height y against ∂_u^k of the shear test u ↦ t0(a-u) t1(a+u) tends to 0 as y → 0+.
+  (This is NOT the tensor-pairing limit for G itself; see Session 152 notes.) -/
+section C4M4i
+namespace C4M4i
+open C4M4b2 C4M4d C4M4e C4M4f C4M4g C4M4h
+
+theorem ibp_limit (k : ℕ) {G : ℝ → ℕ → ℂ → ℂ} {f : ℝ → ℂ → ℂ} (c : ℂ)
+    (hGk : ∀ a : ℝ, ∀ w : ℂ, 0 < w.im → G a k w = c * f a w)
+    (hlim : ∀ t0 t1 : ℝ → ℝ, ContDiff ℝ ∞ t0 → (∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t0 x = 0) →
+      ContDiff ℝ ∞ t1 → (∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t1 x = 0) →
+      Tendsto (fun y : ℝ => ∫ q : ℝ × ℝ, f ((q.1 + q.2) / 2) ((((q.2 - q.1) / 2 : ℝ) : ℂ) + y * I)
+        * ((t0 q.1 * t1 q.2 : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0))
+    (hG : ∀ y : ℝ, 0 < y → ∀ a : ℝ, ∀ j < k, ∀ u : ℝ,
+      HasDerivAt (G a j) (G a (j+1) ((u : ℂ) + (y : ℂ) * I)) ((u : ℂ) + (y : ℂ) * I))
+    (hc : ∀ y : ℝ, 0 < y → ∀ a : ℝ, ∀ j ≤ k, Continuous (fun u : ℝ => G a j ((u : ℂ) + (y : ℂ) * I)))
+    {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (hs0 : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t0 x = 0)
+    (h1 : ContDiff ℝ ∞ t1) (hs1 : ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t1 x = 0)
+    (hI0 : ∀ y : ℝ, 0 < y → Integrable (fun p : ℝ × ℝ => G p.1 0 ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((iteratedDeriv k (fun u => t0 (p.1 - u) * t1 (p.1 + u)) p.2 : ℝ) : ℂ)))
+    (hIk : ∀ y : ℝ, 0 < y → Integrable (fun p : ℝ × ℝ => G p.1 k ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((t0 (p.1 - p.2) * t1 (p.1 + p.2) : ℝ) : ℂ))) :
+    Tendsto (fun y : ℝ => ∫ p : ℝ × ℝ, G p.1 0 ((p.2 : ℂ) + (y : ℂ) * I) *
+        ((iteratedDeriv k (fun u => t0 (p.1 - u) * t1 (p.1 + u)) p.2 : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0) := by
+  have hl := (hlim t0 t1 h0 hs0 h1 hs1).const_mul ((-1 : ℂ) ^ k * ((1 / 2 : ℝ) : ℂ) * c)
+  rw [mul_zero] at hl
+  refine hl.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  have hy' : (0 : ℝ) < y := hy
+  have hker : ∀ p : ℝ × ℝ, iteratedDeriv k (fun u => t0 (p.1 - u) * t1 (p.1 + u)) p.2 =
+      ∑ j ∈ Finset.range (k + 1), (k.choose j : ℝ) * (-1 : ℝ) ^ (k - j)
+        * iteratedDeriv (k - j) t0 (p.1 - p.2) * iteratedDeriv j t1 (p.1 + p.2) := fun p => by
+    rw [C4M4e.iteratedDeriv_shear_tensor h0 h1 p.1 k]
+  have hI0' := hI0 y hy'
+  simp_rw [hker] at hI0' ⊢
+  rw [ibp_tensor_pairing k y (hG y hy') (hc y hy') h0 h1 hs1 hI0' (hIk y hy')
+    (fun q => c * f ((q.1 + q.2) / 2) ((((q.2 - q.1) / 2 : ℝ) : ℂ) + y * I))]
+  · rw [Complex.real_smul]
+    simp only [mul_assoc]
+    rw [integral_const_mul]
+    ring
+  · intro a u
+    have him : 0 < ((u : ℂ) + (y : ℂ) * I).im := by simpa using hy'
+    rw [hGk a _ him]
+    have e1 : ((a - u) + (a + u)) / 2 = a := by ring
+    have e2 : ((a + u) - (a - u)) / 2 = u := by ring
+    simp only [e1, e2]
+
+end C4M4i
+end C4M4i
+
+#print axioms C4M4i.ibp_limit
