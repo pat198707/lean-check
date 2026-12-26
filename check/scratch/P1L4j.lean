@@ -1305,4 +1305,50 @@ theorem p1_L4i_simple_approx_under_c4prime_uniform_exponent {H : HilbertSpace}
   exact mul_le_mul_of_nonneg_left he.2 hε.le
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4i
-#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4i_simple_approx_under_c4prime_uniform_exponent
+section P1L4j
+-- piece (j), session 160
+/-! # P1 L4 piece (j), UNDER C4' (uniform exponent, stronger assumption; hA not needed here).
+NOT the full step p1.L4. Positive energy (projection onto the complement of the closed forward cone is zero, as in
+W0.positiveEnergy) implies that the projection onto any measurable region containing the forward cone fixes every vector.
+Used to see that the step-function damping operators sum over a cover of the cone. -/
+namespace OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+open OMA.S_wpc_yang_mills_existence_and_mass_gap YangMills MeasureTheory Set Complex Filter Topology
+
+lemma p1_measurableSet_forwardCone_compl : MeasurableSet (forwardConeᶜ : Set Spacetime) := by
+  have hs : Continuous (fun x : Spacetime => spatial x) := by
+    have h : Continuous (fun x : Spacetime => (fun i : SpaceAxis => x i.castSucc)) :=
+      continuous_pi fun i => by
+        first
+          | exact PiLp.continuous_apply 2 _ i.castSucc
+          | fun_prop
+          | continuity
+    unfold spatial
+    first
+      | exact (PiLp.continuous_toLp 2 _).comp h
+      | fun_prop
+      | continuity
+  have ht : Continuous (fun x : Spacetime => time x) := by
+    unfold time
+    first
+      | exact PiLp.continuous_apply 2 _ timeAxis
+      | fun_prop
+      | continuity
+  have hc : IsClosed (forwardCone : Set Spacetime) := isClosed_le hs.norm ht
+  exact hc.measurableSet.compl
+
+/-- p1.L4 piece (j), UNDER C4' (uniform exponent; hA not needed). NOT the full step. -/
+theorem p1_L4j_projection_cone_superset_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (hpos : E.projection forwardConeᶜ = 0)
+    {S : Set Spacetime} (hS : MeasurableSet S) (hsub : forwardCone ⊆ S) (φ : H.carrier) :
+    E.projection S φ = φ := by
+  have hu := p1_projection_union E hS hS.compl disjoint_compl_right φ
+  rw [union_compl_self, E.univ] at hu
+  have h0 : E.projection Sᶜ = 0 := by
+    have hset : Sᶜ = forwardConeᶜ ∩ Sᶜ := (inter_eq_right.mpr (compl_subset_compl.mpr hsub)).symm
+    rw [hset, ← E.intersection p1_measurableSet_forwardCone_compl hS.compl, hpos,
+      ContinuousLinearMap.zero_comp]
+  rw [h0] at hu
+  simpa using hu.symm
+end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
+end P1L4j
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4j_projection_cone_superset_under_c4prime_uniform_exponent
