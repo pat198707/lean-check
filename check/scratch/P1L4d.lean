@@ -1,4 +1,4 @@
--- Session 157: rerun after two infra faults (file changed by this comment).
+-- Session 157: piece (d) added on top of (c).
 import Mathlib
 
 -- SPDX-License-Identifier: Apache-2.0
@@ -1029,8 +1029,44 @@ theorem p1_L4c_spectral_measure_linear_under_c4prime_uniform_exponent {H : Hilbe
     p1SpecMeasure_apply E _ _ hs, p1SpecMeasure_apply E _ _ hs]
   simp [map_add, map_smul, inner_add_right, inner_smul_right]
 
+/-- Spectral projections are contractions (from idempotence + self-adjointness). -/
+lemma p1_projection_norm_le {H : HilbertSpace} (E : EnergyMomentumMeasure H)
+    {region : Set Spacetime} (hR : MeasurableSet region) (φ : H.carrier) :
+    ‖E.projection region φ‖ ≤ ‖φ‖ := by
+  have hidem : E.projection region (E.projection region φ) = E.projection region φ := by
+    have h := E.intersection hR hR
+    rw [Set.inter_self] at h
+    simpa using congrArg (fun A : H.Operator => A φ) h
+  have hsa : inner ℂ (E.projection region φ) (E.projection region φ)
+      = inner ℂ φ (E.projection region φ) := by
+    calc inner ℂ (E.projection region φ) (E.projection region φ)
+        = inner ℂ ((E.projection region).adjoint φ) (E.projection region φ) := by
+          rw [E.selfAdjoint hR]
+      _ = inner ℂ φ (E.projection region (E.projection region φ)) :=
+          ContinuousLinearMap.adjoint_inner_left _ _ _
+      _ = inner ℂ φ (E.projection region φ) := by rw [hidem]
+  have h1 : ‖E.projection region φ‖ ^ 2 ≤ ‖φ‖ * ‖E.projection region φ‖ := by
+    have h := norm_inner_le_norm (𝕜 := ℂ) φ (E.projection region φ)
+    rw [← hsa, inner_self_eq_norm_sq_to_K] at h
+    simpa [norm_pow] using h
+  by_cases h0 : ‖E.projection region φ‖ = 0
+  · rw [h0]; exact norm_nonneg _
+  · have hpos : 0 < ‖E.projection region φ‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm h0)
+    exact le_of_mul_le_mul_right (by nlinarith) hpos
+
+/-- p1.L4 piece (d), UNDER C4' (uniform exponent; hA not needed): |μ_{χ,φ}(R)| ≤ ‖χ‖‖φ‖ on measurable R. NOT the full step. -/
+theorem p1_L4d_spectral_measure_bound_under_c4prime_uniform_exponent {H : HilbertSpace}
+    (E : EnergyMomentumMeasure H) (χ φ : H.carrier) {region : Set Spacetime}
+    (hR : MeasurableSet region) :
+    ‖p1SpecMeasure E χ φ region‖ ≤ ‖χ‖ * ‖φ‖ := by
+  rw [p1SpecMeasure_apply E _ _ hR]
+  exact (norm_inner_le_norm (𝕜 := ℂ) _ _).trans
+    (mul_le_mul_of_nonneg_left (p1_projection_norm_le E hR φ) (norm_nonneg _))
+
 end OMA.R_wpc_yang_mills_existence_and_mass_gap_R12
 end P1L4b
 
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4b_spectral_complex_measure_under_c4prime_uniform_exponent
 #print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4c_spectral_measure_linear_under_c4prime_uniform_exponent
+
+#print axioms OMA.R_wpc_yang_mills_existence_and_mass_gap_R12.p1_L4d_spectral_measure_bound_under_c4prime_uniform_exponent
